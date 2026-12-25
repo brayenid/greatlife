@@ -5860,7 +5860,7 @@ export function performRoutineInspection(state: GameState): GameState {
 
 export function executeCaseAction(
   state: GameState,
-  action: 'gather' | 'witness' | 'bribe' | 'execute'
+  action: 'gather' | 'witness' | 'bribe' | 'compromise' | 'execute'
 ): GameState {
   const ac = state.activeCase;
   if (!ac) return state;
@@ -5868,6 +5868,7 @@ export function executeCaseAction(
   const country = JSON.parse(JSON.stringify(state.countries[char.countryId])) as Country;
   const labels = CASE_LABELS[ac.careerId] ?? CASE_LABELS.police;
   const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [];
+  const isBurnout = char.stress >= 90;
 
   if (action === 'bribe' && ac.bribeOffered) {
     const pay = ac.bribeAmount ?? 6000;
@@ -5892,34 +5893,60 @@ export function executeCaseAction(
   }
 
   if (action === 'gather' || action === 'witness') {
+    if (ac.progress >= 100) {
+      return {
+        ...state,
+        lastActionFeedback: 'Progres sudah mencapai 100%! Langsung pilih opsi eksekusi akhir di bawah.',
+      };
+    }
+    if (ac.stepsLeft <= 0) {
+      return {
+        ...state,
+        lastActionFeedback: 'Sisa langkah habis (0)! Anda wajib langsung mengambil keputusan eksekusi akhir.',
+      };
+    }
+
     const nextCase = { ...ac };
-    const gain =
+    let gain =
       action === 'gather'
         ? randRange(22, 34) + Math.round((char.smarts - 50) * 0.18) - (ac.difficulty - 1) * 4
         : randRange(16, 28) + Math.round((char.reputation - 50) * 0.14);
-    nextCase.progress = clamp(nextCase.progress + Math.max(10, gain), 0, 100);
-    nextCase.stepsLeft -= 1;
+
+    let obstacleNote = '';
+    if (isBurnout) {
+      gain = Math.round(gain * 0.65);
+      obstacleNote += ' (Burnout: efektivitas turun!)';
+    }
+    if (Math.random() < 0.24) {
+      gain = Math.max(6, Math.round(gain * 0.5));
+      char.stress = clamp(char.stress + 3, 0, 100);
+      obstacleNote += ' Hambatan mendadak: saksi/sumber sempat bungkam (Stres +3).';
+    }
+
+    nextCase.progress = clamp(nextCase.progress + Math.max(6, gain), 0, 100);
+    nextCase.stepsLeft = Math.max(0, nextCase.stepsLeft - 1);
     char.stress = clamp(char.stress + (action === 'gather' ? 6 : 4), 0, 100);
     if (action === 'gather') char.health = clamp(char.health - 2, 0, 100);
     if (action === 'witness') char.heat = clamp(char.heat + 2, 0, 100);
 
     if (nextCase.stepsLeft <= 0 && nextCase.progress < 70) {
       char.reputation = clamp(char.reputation - 5, 0, 100);
-      const expMsg = `Waktu penyelidikan "${ac.title}" habis sebelum bukti cukup (${nextCase.progress}%). Kasus menguap (Rep -5).`;
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) - 5, 0, 100);
+      const expMsg = `Waktu penanganan "${ac.title}" habis sebelum kesiapan cukup (${nextCase.progress}%). Misi menguap (Rep -5, Kinerja -5).`;
       return {
         ...state,
         character: char,
         activeCase: null,
         lastActionFeedback: expMsg,
         timeline: [
-          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Kasus Kedaluwarsa: ${ac.title}`, detail: expMsg, mood: 'bad', statChanges: [{ label: 'Rep -5', tone: 'neg' }] },
+          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Kasus Kedaluwarsa: ${ac.title}`, detail: expMsg, mood: 'bad', statChanges: [{ label: 'Rep -5', tone: 'neg' }, { label: 'Kinerja -5', tone: 'neg' }] },
           ...state.timeline,
         ],
       };
     }
 
     const actLabel = action === 'gather' ? labels.gatherLabel : labels.witnessLabel;
-    const msg = `${actLabel}: progres bukti naik ke ${nextCase.progress}% (sisa ${nextCase.stepsLeft} langkah).`;
+    const msg = `${actLabel}: progres naik ke ${nextCase.progress}% (sisa ${nextCase.stepsLeft} langkah).${obstacleNote}`;
     return {
       ...state,
       character: char,
@@ -5928,7 +5955,49 @@ export function executeCaseAction(
     };
   }
 
-  const successOdds = clamp(ac.progress / 100 + (char.smarts - 50) * 0.002 - (ac.difficulty - 1) * 0.05, 0.15, 0.96);
+  if (action === 'compromise') {
+    const compOdds = clamp(ac.progress / 100 + 0.16 - (isBurnout ? 0.14 : 0), 0.35, 0.96);
+    const ok = Math.random() < compOdds;
+    if (ok) {
+      const repGain = randRange(3, 5);
+      char.reputation = clamp(char.reputation + repGain, 0, 100);
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) + 6, 0, 100);
+      char.stress = clamp(char.stress + 2, 0, 100);
+      char.casesSolved = (char.casesSolved ?? 0) + 1;
+      const msg = `Tuntas Terukur! Anda menyelesaikan "${ac.title}" lewat pendekatan kompromi yang aman. Rep +${repGain}, Kinerja +6 (Stres +2).`;
+      statChanges.push({ label: `Rep +${repGain}`, tone: 'pos' }, { label: 'Kinerja +6', tone: 'pos' }, { label: 'Stres +2', tone: 'neg' });
+      return {
+        ...state,
+        character: char,
+        activeCase: null,
+        lastActionFeedback: msg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Tuntas Terukur: ${ac.title}`, detail: msg, mood: 'good', statChanges },
+          ...state.timeline,
+        ],
+      };
+    }
+    char.reputation = clamp(char.reputation - 3, 0, 100);
+    char.careerPerformance = clamp((char.careerPerformance ?? 50) - 3, 0, 100);
+    char.stress = clamp(char.stress + 4, 0, 100);
+    const failC = `Pendekatan kompromi untuk "${ac.title}" dinilai kurang tegas dan tidak memuaskan (Rep -3, Kinerja -3).`;
+    return {
+      ...state,
+      character: char,
+      activeCase: null,
+      lastActionFeedback: failC,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Kompromi Gagal: ${ac.title}`, detail: failC, mood: 'bad', statChanges: [{ label: 'Rep -3', tone: 'neg' }] },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  const successOdds = clamp(
+    ac.progress / 100 + (char.smarts - 50) * 0.002 - (ac.difficulty - 1) * 0.05 - (isBurnout ? 0.18 : 0),
+    0.15,
+    0.96
+  );
   const won = Math.random() < successOdds;
   if (won) {
     const repGain = randRange(8, 13);

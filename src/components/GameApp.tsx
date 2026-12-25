@@ -2310,10 +2310,15 @@ export function GameApp() {
                           <div className="space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-950">
-                                Kasus Aktif · Sisa {ac.stepsLeft} Langkah
+                                Misi Aktif · Sisa {Math.max(0, ac.stepsLeft)} Langkah
                               </span>
-                              <span className="text-xs font-semibold text-stone-900">Bukti {ac.progress}%</span>
+                              <span className="text-xs font-semibold text-stone-900">Progres {ac.progress}%</span>
                             </div>
+                            {character.stress >= 90 && (
+                              <div className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                                Peringatan Burnout (Stres {character.stress}%): efektivitas investigasi & peluang sukses turun!
+                              </div>
+                            )}
                             <div>
                               <div className="text-xs font-medium text-stone-900">{ac.title}</div>
                               <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
@@ -2327,30 +2332,40 @@ export function GameApp() {
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                               <button
+                                disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
                                 onClick={() => setGame((g) => (g ? executeCaseAction(g, 'gather') : g))}
-                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left"
+                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <div className="text-[11px] font-medium text-stone-900">{labels.gatherLabel}</div>
-                                <div className="text-[11px] text-stone-500">Bukti naik besar · Stres +6, Health -2</div>
+                                <div className="text-[11px] text-stone-500">Progres naik besar · Stres +6, Health -2</div>
                               </button>
                               <button
+                                disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
                                 onClick={() => setGame((g) => (g ? executeCaseAction(g, 'witness') : g))}
-                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left"
+                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
                               >
                                 <div className="text-[11px] font-medium text-stone-900">{labels.witnessLabel}</div>
-                                <div className="text-[11px] text-stone-500">Bukti naik sedang · Stres +4, Heat +2</div>
+                                <div className="text-[11px] text-stone-500">Progres naik sedang · Stres +4, Heat +2</div>
                               </button>
                               <button
                                 onClick={() => setGame((g) => (g ? executeCaseAction(g, 'execute') : g))}
-                                className={`p-2 rounded-xl border-2 text-left sm:col-span-2 ${
+                                className={`p-2 rounded-xl border text-left ${
                                   ac.progress >= 70
                                     ? 'bg-emerald-700 border-emerald-900 text-white'
                                     : 'bg-amber-50 border-amber-600 text-stone-900'
                                 }`}
                               >
-                                <div className="text-xs font-medium">
-                                  {labels.executeLabel} {ac.progress >= 70 ? '(Bukti Kuat!)' : '(Bukti Belum 70% — Berisiko Gagal)'}
+                                <div className="text-xs font-medium">{labels.executeLabel}</div>
+                                <div className={`text-[10px] mt-0.5 ${ac.progress >= 70 ? 'text-emerald-100' : 'text-stone-600'}`}>
+                                  {ac.progress >= 70 ? 'Tegas · Kinerja +12, Rep tinggi' : 'Bukti < 70% · Berisiko gagal'}
                                 </div>
+                              </button>
+                              <button
+                                onClick={() => setGame((g) => (g ? executeCaseAction(g, 'compromise') : g))}
+                                className="p-2 rounded-xl bg-stone-50 border border-stone-300 hover:bg-stone-100 text-left"
+                              >
+                                <div className="text-xs font-medium text-stone-900">Pendekatan Terukur</div>
+                                <div className="text-[10px] text-stone-600 mt-0.5">Lebih aman · Kinerja +6, Stres +2</div>
                               </button>
                               {ac.bribeOffered && (
                                 <button

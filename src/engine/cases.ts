@@ -4,7 +4,17 @@ const rr = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const cid = () => Math.random().toString(36).slice(2, 10);
 
-export const CASE_CAREERS: CareerId[] = ['police', 'prosecutor', 'judge', 'military', 'journalist'];
+export const CASE_CAREERS: CareerId[] = [
+  'police',
+  'prosecutor',
+  'judge',
+  'military',
+  'journalist',
+  'doctor',
+  'entrepreneur',
+  'teacher',
+  'artist',
+];
 
 export interface CaseActionLabels {
   routineLabel: string;
@@ -50,6 +60,34 @@ export const CASE_LABELS: Record<string, CaseActionLabels> = {
     witnessLabel: 'Wawancara Whistleblower',
     executeLabel: 'Terbitkan Investigasi Eksklusif',
   },
+  doctor: {
+    routineLabel: 'Visite Klinis & Observasi Pasien',
+    routineHint: 'Pantau kasus klinis kompleks (peluang memicu Kasus Medis Kritis)',
+    gatherLabel: 'Analisis Lab & Diagnostik Lanjut',
+    witnessLabel: 'Konsultasi Tim Spesialis',
+    executeLabel: 'Lakukan Tindakan Operasi Kritis',
+  },
+  entrepreneur: {
+    routineLabel: 'Riset Pasar & Peluang Tender',
+    routineHint: 'Cari peluang kontrak strategis (peluang memicu Proyek Ekspansi)',
+    gatherLabel: 'Uji Kelayakan & Riset Kompetitor',
+    witnessLabel: 'Lobi Investor & Mitra Bisnis',
+    executeLabel: 'Eksekusi Peluncuran Proyek',
+  },
+  teacher: {
+    routineLabel: 'Evaluasi Kurikulum & Proposal Riset',
+    routineHint: 'Ajukan kajian akademik (peluang memicu Proyek Riset Nasional)',
+    gatherLabel: 'Pengumpulan Data & Eksperimen',
+    witnessLabel: 'Peer Review & Kolaborasi Dosen',
+    executeLabel: 'Publikasi Riset & Akreditasi',
+  },
+  artist: {
+    routineLabel: 'Eksplorasi Konsep & Audisi Karya',
+    routineHint: 'Kembangkan ide kreatif (peluang memicu Produksi Karya Besar)',
+    gatherLabel: 'Produksi & Penyempurnaan Karya',
+    witnessLabel: 'Promosi Media & Kolaborasi',
+    executeLabel: 'Rilis Karya Utama ke Publik',
+  },
 };
 
 const CASE_TEMPLATES: Record<string, { title: string; desc: string }[]> = {
@@ -72,6 +110,22 @@ const CASE_TEMPLATES: Record<string, { title: string; desc: string }[]> = {
   journalist: [
     { title: 'Skandal Dana Bansos Fiktif', desc: 'Data lapangan menunjukkan ribuan penerima bantuan tidak pernah ada.' },
     { title: 'Kebocoran Dokumen Lobi Gelap', desc: 'Sumber anonim menyerahkan berkas kontrak negara yang penuh konflik kepentingan.' },
+  ],
+  doctor: [
+    { title: 'Operasi Jantung Risiko Tinggi', desc: 'Pasien VIP mengalami komplikasi langka yang menuntut akurasi diagnostik sempurna.' },
+    { title: 'Wabah Infeksi Misterius Daerah', desc: 'Rumah sakit menerima lonjakan pasien dengan gejala akut yang belum teridentifikasi.' },
+  ],
+  entrepreneur: [
+    { title: 'Tender Infrastruktur Digital Nasional', desc: 'Kontrak bernilai besar terbuka, namun persaingan ketat dan margin risiko tinggi.' },
+    { title: 'Ekspansi Pasar Regional', desc: 'Peluang membuka cabang baru dengan dukungan investor, butuh persiapan matang.' },
+  ],
+  teacher: [
+    { title: 'Hibah Riset Pendidikan Nasional', desc: 'Kementerian membuka seleksi riset unggulan yang bisa melambungkan reputasi akademik.' },
+    { title: 'Reformasi Kurikulum & Akreditasi', desc: 'Institusi menunjuk Anda memimpin tim evaluasi standar mutu pendidikan.' },
+  ],
+  artist: [
+    { title: 'Produksi Album & Tur Nasional', desc: 'Label besar menawarkan slot utama — kesuksesannya akan menentukan puncak karier.' },
+    { title: 'Film Festival Internasional', desc: 'Proyek sinema ambisius dengan ekspektasi tinggi dari kritikus dan penonton.' },
   ],
 };
 
