@@ -271,6 +271,7 @@ export function GameApp() {
   const [activeNewsId, setActiveNewsId] = useState<string | null>(null);
   const [showElectionPicker, setShowElectionPicker] = useState(false);
   const [subPage, setSubPage] = useState<string | null>(null);
+  const [socialSubTab, setSocialSubTab] = useState<'feed' | 'inbox' | 'monetize'>('feed');
   const [collapseOldYears, setCollapseOldYears] = useState(true);
   const [hasSavedGame, setHasSavedGame] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -1739,186 +1740,321 @@ export function GameApp() {
                         </div>
                       </div>
 
-                      {sm.creatorRevenueLastYear > 0 && (
-                        <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5">
-                          Monetisasi Konten Kreator tahun lalu: +${sm.creatorRevenueLastYear.toLocaleString()}
-                        </p>
+                      {/* 3-TAB NAVIGATION */}
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 border border-stone-200">
+                        {(
+                          [
+                            { id: 'feed', label: 'Timeline' },
+                            { id: 'inbox', label: `Interaksi (${(sm.interactions ?? []).length})` },
+                            { id: 'monetize', label: 'Monetisasi' },
+                          ] as const
+                        ).map((t) => (
+                          <button
+                            key={t.id}
+                            onClick={() => setSocialSubTab(t.id)}
+                            className={`py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                              socialSubTab === t.id
+                                ? 'bg-stone-900 text-white shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {sm.ongoingRivalHandle && (
+                        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-800">
+                          <strong>Rivalitas Aktif:</strong> Perseteruan dengan <strong>{sm.ongoingRivalHandle}</strong> masih berlangsung. Balas dengan data atau lakukan Klarifikasi untuk meredakannya.
+                        </div>
                       )}
 
-                      <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2.5 space-y-1 text-[11px] text-stone-700">
-                        <div><strong>Lingkup:</strong> {ctx.scopeSummary}</div>
-                        <div><strong>Profesi:</strong> {ctx.careerNote}</div>
-                        <div><strong>Kondisi:</strong> {ctx.conditionNote}</div>
-                      </div>
+                      {socialSubTab === 'feed' && (
+                        <div className="space-y-3">
+                          {/* POSTING ACTIONS */}
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Buat Konten</div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {(
+                                [
+                                  { id: 'educational', t: 'Edukasi & Profesi', d: 'Berbasis Smarts · +Rep, Stres +4', tone: 'normal' },
+                                  { id: 'lifestyle', t: 'Daily Vlog & Hiburan', d: 'Cepat naik Follower · Happy +3, Stres +3', tone: 'normal' },
+                                  { id: 'live_stream', t: 'Live Stream & Q&A', d: 'Engagement tinggi + saweran · Health -3', tone: 'normal' },
+                                  { id: 'hot_take', t: 'Opini Panas & Sensasi', d: 'Viral besar, risiko cancel & jejak digital!', tone: 'danger' },
+                                  { id: 'pr_clarify', t: 'Klarifikasi & PR Krisis', d: 'Pulihkan Sentimen +10..16, redam rivalitas', tone: 'pr' },
+                                ] as const
+                              ).map((act) => {
+                                const st = getActionStatus(game, `social:post:${act.id}`, 2);
+                                return (
+                                  <button
+                                    key={act.id}
+                                    disabled={st.blocked}
+                                    onClick={() => setGame((g) => (g ? postSocialContent(g, act.id) : g))}
+                                    className={`p-2.5 rounded-xl border text-left transition disabled:opacity-45 disabled:cursor-not-allowed ${
+                                      act.tone === 'danger'
+                                        ? 'bg-rose-50 border-rose-200 hover:border-rose-500'
+                                        : act.tone === 'pr'
+                                          ? 'bg-sky-50 border-sky-200 hover:border-sky-600 sm:col-span-2'
+                                          : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
+                                    }`}
+                                  >
+                                    <div className="text-xs font-medium text-stone-900">{act.t}</div>
+                                    <div className="text-[11px] text-stone-600 mt-0.5">{act.d}</div>
+                                    {st.blocked ? (
+                                      <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
+                                    ) : st.factor < 1 ? (
+                                      <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%)</div>
+                                    ) : null}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
 
-                      {/* NICHE SELECTOR */}
-                      <div className="space-y-1.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Lingkup Konten</div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {SOCIAL_NICHES.map((n) => (
-                            <button
-                              key={n.id}
-                              onClick={() => setGame((g) => (g ? changeSocialNiche(g, n.id) : g))}
-                              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
-                                sm.niche === n.id
-                                  ? 'bg-stone-900 text-[#FAF7F0] border-stone-900'
-                                  : 'bg-white text-stone-700 border-stone-300 hover:border-stone-900'
-                              }`}
-                            >
-                              {n.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      {/* POSTING ACTIONS */}
-                      <div className="space-y-1.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Unggah Konten</div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          {(
-                            [
-                              { id: 'educational', t: 'Edukasi & Profesi', d: 'Stabil, +Reputasi, riset bikin Stres +4', bad: false },
-                              { id: 'lifestyle', t: 'Daily Vlog & Hiburan', d: 'Ikut Looks & Happy, Stres +3', bad: false },
-                              { id: 'live_stream', t: 'Live Stream & Q&A', d: 'Engagement tinggi + saweran, Health -3 & Stres +6', bad: false },
-                              { id: 'hot_take', t: 'Opini Panas / Sensasi', d: 'Peluang viral besar, risiko cancel & sanksi etik!', bad: true },
-                            ] as const
-                          ).map((act) => {
-                            const st = getActionStatus(game, `social:post:${act.id}`, 2);
-                            return (
-                              <button
-                                key={act.id}
-                                disabled={st.blocked}
-                                onClick={() => setGame((g) => (g ? postSocialContent(g, act.id) : g))}
-                                className={`p-2.5 rounded-xl border-2 text-left transition disabled:opacity-45 disabled:cursor-not-allowed ${
-                                  act.bad
-                                    ? 'bg-rose-50 border-rose-200 hover:border-rose-600'
-                                    : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
-                                }`}
-                              >
-                                <div className="text-xs font-medium text-stone-900">{act.t}</div>
-                                <div className="text-[11px] text-stone-600 mt-0.5">{act.d}</div>
-                                {st.blocked ? (
-                                  <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
-                                ) : st.factor < 1 ? (
-                                  <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%)</div>
-                                ) : null}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* FOLLOWER INTERACTIONS INBOX */}
-                    <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                          Interaksi Follower ({(sm.interactions ?? []).length})
-                        </h3>
-                        <span className="text-[11px] text-stone-500">Muncul dari konten & aktivitas tahunan</span>
-                      </div>
-                      {(sm.interactions ?? []).length === 0 ? (
-                        <p className="text-xs text-stone-500">
-                          Belum ada pesan atau komentar baru. Unggah konten atau lanjutkan tahun untuk memicu interaksi follower.
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          {(sm.interactions ?? []).map((it) => {
-                            const badgeMap = {
-                              praise: 'bg-emerald-100 text-emerald-800',
-                              question: 'bg-sky-100 text-sky-800',
-                              criticism: 'bg-rose-100 text-rose-800',
-                              endorse: 'bg-amber-100 text-amber-900',
-                              collab: 'bg-purple-100 text-purple-800',
-                            };
-                            const labelMap = {
-                              praise: 'Pujian',
-                              question: 'Pertanyaan',
-                              criticism: 'Kritik',
-                              endorse: 'Tawaran Endorse',
-                              collab: 'Ajakan Collab',
-                            };
-                            return (
-                              <div key={it.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-3 space-y-2">
-                                <div className="flex items-center justify-between gap-2">
-                                  <span className="text-xs font-medium text-stone-900">{it.fromHandle}</span>
-                                  <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${badgeMap[it.kind]}`}>
-                                    {labelMap[it.kind]}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-stone-700 leading-snug">“{it.message}”</p>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {it.kind === 'endorse' ? (
-                                    <>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'accept') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
+                          {/* TIMELINE POST CARDS */}
+                          <div className="space-y-2">
+                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
+                              Riwayat Unggahan ({(sm.recentPosts ?? []).length})
+                            </div>
+                            {(sm.recentPosts ?? []).length === 0 ? (
+                              <p className="text-xs text-stone-500 bg-[#FAF7F0] border border-stone-200 rounded-xl p-3">
+                                Belum ada unggahan terbaru. Buat konten di atas untuk mulai membangun timeline Anda.
+                              </p>
+                            ) : (
+                              <div className="space-y-2">
+                                {(sm.recentPosts ?? []).map((p) => (
+                                  <div key={p.id} className="rounded-xl border border-stone-200 bg-white p-3 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <div className="flex items-center gap-1.5 min-w-0">
+                                        <span className="text-xs font-semibold text-stone-900 truncate">{sm.handle}</span>
+                                        <span className="text-[11px] text-stone-400">· {p.year}</span>
+                                      </div>
+                                      <span
+                                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                          p.mood === 'viral'
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : p.mood === 'backlash'
+                                              ? 'bg-rose-100 text-rose-800'
+                                              : 'bg-stone-100 text-stone-700'
+                                        }`}
                                       >
-                                        Terima (+${(it.offerMoney ?? 300).toLocaleString()})
-                                      </button>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[11px] font-semibold"
-                                      >
-                                        Tolak (+Sentimen)
-                                      </button>
-                                    </>
-                                  ) : it.kind === 'collab' ? (
-                                    <>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'accept') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
-                                      >
-                                        Terima Collab
-                                      </button>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[11px] font-semibold"
-                                      >
-                                        Tolak
-                                      </button>
-                                    </>
-                                  ) : it.kind === 'criticism' ? (
-                                    <>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'warm') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
-                                      >
-                                        Klarifikasi Tenang
-                                      </button>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'firm') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-400 text-amber-900 text-[11px] font-semibold"
-                                      >
-                                        Bantah Tegas
-                                      </button>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-semibold"
-                                      >
-                                        Blokir
-                                      </button>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'warm') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
-                                      >
-                                        Balas Ramah
-                                      </button>
-                                      <button
-                                        onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
-                                        className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-semibold"
-                                      >
-                                        Abaikan
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
+                                        {p.mood === 'viral' ? 'Trending' : p.mood === 'backlash' ? 'Kontroversi' : 'Organik'}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-stone-800 leading-relaxed">{p.caption}</p>
+                                    <div className="flex items-center gap-4 text-[11px] text-stone-500 pt-0.5">
+                                      <span>♥ {formatFollowers(p.likes)}</span>
+                                      <span>💬 {formatFollowers(p.comments)}</span>
+                                      <span>↻ {formatFollowers(p.reposts)}</span>
+                                    </div>
+                                    <div className="rounded-lg bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 text-[11px] text-stone-700">
+                                      <strong className="text-stone-900">{p.topCommentHandle}:</strong> {p.topCommentText}
+                                    </div>
+                                  </div>
+                                ))}
                               </div>
-                            );
-                          })}
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {socialSubTab === 'inbox' && (
+                        <div className="space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
+                              Kotak Masuk & Komentar ({(sm.interactions ?? []).length})
+                            </span>
+                            <span className="text-[11px] text-stone-500">Tiap balasan berdampak</span>
+                          </div>
+                          {(sm.interactions ?? []).length === 0 ? (
+                            <p className="text-xs text-stone-500 bg-[#FAF7F0] border border-stone-200 rounded-xl p-3">
+                              Belum ada pesan atau komentar baru. Unggah konten atau lanjutkan tahun untuk memicu interaksi.
+                            </p>
+                          ) : (
+                            <div className="space-y-2">
+                              {(sm.interactions ?? []).map((it) => {
+                                const badgeMap = {
+                                  praise: 'bg-emerald-100 text-emerald-800',
+                                  question: 'bg-sky-100 text-sky-800',
+                                  criticism: 'bg-rose-100 text-rose-800',
+                                  endorse: 'bg-amber-100 text-amber-900',
+                                  collab: 'bg-purple-100 text-purple-800',
+                                };
+                                const labelMap = {
+                                  praise: 'Pujian',
+                                  question: 'Pertanyaan',
+                                  criticism: 'Kritik',
+                                  endorse: 'Tawaran Endorse',
+                                  collab: 'Ajakan Collab',
+                                };
+                                return (
+                                  <div key={it.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-3 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-xs font-medium text-stone-900">{it.fromHandle}</span>
+                                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${badgeMap[it.kind]}`}>
+                                        {labelMap[it.kind]}
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-stone-700 leading-snug">“{it.message}”</p>
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {it.kind === 'endorse' ? (
+                                        <>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'accept') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
+                                          >
+                                            Terima (+${(it.offerMoney ?? 300).toLocaleString()})
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[11px] font-semibold"
+                                          >
+                                            Tolak (+Sentimen)
+                                          </button>
+                                        </>
+                                      ) : it.kind === 'collab' ? (
+                                        <>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'accept') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
+                                          >
+                                            Terima Collab
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[11px] font-semibold"
+                                          >
+                                            Tolak
+                                          </button>
+                                        </>
+                                      ) : it.kind === 'criticism' ? (
+                                        <>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'warm') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
+                                          >
+                                            Klarifikasi Tenang
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'data') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-sky-100 border border-sky-400 text-sky-900 text-[11px] font-semibold"
+                                          >
+                                            Balas Data
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'firm') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-400 text-amber-900 text-[11px] font-semibold"
+                                          >
+                                            Serang Balik
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-semibold"
+                                          >
+                                            Blokir
+                                          </button>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'warm') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-stone-900 text-[#FAF7F0] text-[11px] font-semibold"
+                                          >
+                                            Balas Ramah
+                                          </button>
+                                          <button
+                                            onClick={() => setGame((g) => (g ? respondSocialInteraction(g, it.id, 'ignore') : g))}
+                                            className="px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-semibold"
+                                          >
+                                            Abaikan
+                                          </button>
+                                        </>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {socialSubTab === 'monetize' && (
+                        <div className="space-y-3">
+                          {sm.creatorRevenueLastYear > 0 && (
+                            <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1.5">
+                              Total Monetisasi & Brand Deal tahun lalu: +${sm.creatorRevenueLastYear.toLocaleString()}
+                            </p>
+                          )}
+
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2.5 space-y-1.5 text-[11px] text-stone-700">
+                            <div className="flex items-center justify-between">
+                              <strong>Loyalitas Fandom</strong>
+                              <span className="font-semibold text-stone-900">{sm.fandomLevel ?? 20}%</span>
+                            </div>
+                            <div className="h-1.5 rounded-full bg-stone-200 overflow-hidden">
+                              <div className="h-full bg-emerald-600" style={{ width: `${sm.fandomLevel ?? 20}%` }} />
+                            </div>
+                            <div className="pt-1"><strong>Lingkup:</strong> {ctx.scopeSummary}</div>
+                            <div><strong>Profesi:</strong> {ctx.careerNote}</div>
+                            <div><strong>Kondisi:</strong> {ctx.conditionNote}</div>
+                          </div>
+
+                          {/* ACTIVE BRAND DEALS */}
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
+                              Kontrak Brand Aktif ({(sm.activeBrandDeals ?? []).length}/3)
+                            </div>
+                            {(sm.activeBrandDeals ?? []).length === 0 ? (
+                              <p className="text-xs text-stone-500 bg-[#FAF7F0] border border-stone-200 rounded-xl p-2.5">
+                                Belum ada kontrak brand aktif. Terima tawaran Endorse di tab Interaksi (min. 1K pengikut).
+                              </p>
+                            ) : (
+                              <div className="space-y-1.5">
+                                {(sm.activeBrandDeals ?? []).map((d) => (
+                                  <div key={d.id} className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 flex items-center justify-between gap-2">
+                                    <div>
+                                      <div className="text-xs font-medium text-stone-900">{d.brandName} ({d.tier.toUpperCase()})</div>
+                                      <div className="text-[11px] text-stone-600">Sisa {d.yearsLeft} thn · Min. Sentimen {d.minSentiment}%</div>
+                                    </div>
+                                    <span className="text-xs font-semibold text-emerald-800">+${d.annualPay.toLocaleString()}/thn</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* NICHE SELECTOR */}
+                          <div className="space-y-1.5">
+                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Lingkup Konten</div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {SOCIAL_NICHES.map((n) => (
+                                <button
+                                  key={n.id}
+                                  onClick={() => setGame((g) => (g ? changeSocialNiche(g, n.id) : g))}
+                                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition ${
+                                    sm.niche === n.id
+                                      ? 'bg-stone-900 text-[#FAF7F0] border-stone-900'
+                                      : 'bg-white text-stone-700 border-stone-300 hover:border-stone-900'
+                                  }`}
+                                >
+                                  {n.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* DIGITAL FOOTPRINT */}
+                          {(sm.digitalFootprintFlags ?? []).length > 0 && (
+                            <div className="rounded-xl bg-rose-50 border border-rose-200 p-2.5 space-y-1">
+                              <div className="text-[11px] font-semibold uppercase tracking-wider text-rose-800">Jejak Digital Permanen</div>
+                              <ul className="list-disc list-inside text-[11px] text-rose-700 space-y-0.5">
+                                {(sm.digitalFootprintFlags ?? []).map((f, idx) => (
+                                  <li key={idx}>{f}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>

@@ -56,6 +56,7 @@ import {
   getRecommendedNiche,
   getSocialContext,
   SOCIAL_NICHES,
+  buildSocialPostRecord,
 } from '@/engine/social';
 import {
   buildEntertainmentSession,
@@ -4755,13 +4756,14 @@ export function changeSocialNiche(state: GameState, niche: SocialNiche): GameSta
 
 export function postSocialContent(
   state: GameState,
-  style: 'educational' | 'lifestyle' | 'hot_take' | 'live_stream'
+  style: 'educational' | 'lifestyle' | 'hot_take' | 'live_stream' | 'pr_clarify'
 ): GameState {
   const labels = {
-    educational: 'Konten Edukasi / Profesi',
-    lifestyle: 'Daily Vlog / Hiburan',
-    hot_take: 'Opini Panas / Sensasi',
+    educational: 'Konten Edukasi & Profesi',
+    lifestyle: 'Daily Vlog & Hiburan',
+    hot_take: 'Opini Panas & Sensasi',
     live_stream: 'Live Stream & Q&A',
+    pr_clarify: 'Klarifikasi & PR Krisis',
   };
   return guardedAction(state, `social:post:${style}`, 2, labels[style], () => {
     const sm0 = state.character.socialMedia;
@@ -4770,18 +4772,35 @@ export function postSocialContent(
     const char = {
       ...state.character,
       parents: { ...state.character.parents },
-      socialMedia: { ...sm0, interactions: [...(sm0.interactions ?? [])] },
+      socialMedia: {
+        ...sm0,
+        interactions: [...(sm0.interactions ?? [])],
+        recentPosts: [...(sm0.recentPosts ?? [])],
+        digitalFootprintFlags: [...(sm0.digitalFootprintFlags ?? [])],
+      },
     };
     const sm = char.socialMedia;
     const ctx = getSocialContext(char);
     const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [];
     let msg = '';
     let mood: TimelineEntry['mood'] = 'good';
+    let postMood: 'viral' | 'good' | 'neutral' | 'backlash' = 'good';
 
     sm.postsCount += 1;
     const scale = Math.max(1, Math.round((40 + sm.followers * 0.08) * ctx.growthMultiplier));
 
-    if (style === 'educational') {
+    if (style === 'pr_clarify') {
+      const sentGain = randRange(10, 16);
+      sm.sentiment = clamp(sm.sentiment + sentGain, 0, 100);
+      sm.engagement = clamp(sm.engagement + randRange(3, 6), 0, 100);
+      char.heat = clamp(char.heat - 4, 0, 100);
+      char.stress = clamp(char.stress + 4, 0, 100);
+      const clearedRival = sm.ongoingRivalHandle ? ` Perseteruan dengan ${sm.ongoingRivalHandle} mereda.` : '';
+      sm.ongoingRivalHandle = undefined;
+      postMood = 'good';
+      msg = `Klarifikasi terbuka & PR Krisis diterima publik: Sentimen +${sentGain}, Heat -4 (Stres +4).${clearedRival}`;
+      statChanges.push({ label: `Sentimen +${sentGain}`, tone: 'pos' }, { label: 'Heat -4', tone: 'pos' }, { label: 'Stres +4', tone: 'neg' });
+    } else if (style === 'educational') {
       const fGain = Math.round(scale * (0.6 + char.smarts / 140));
       const repGain = randRange(1, 3);
       sm.followers += fGain;
@@ -4789,6 +4808,7 @@ export function postSocialContent(
       sm.sentiment = clamp(sm.sentiment + randRange(3, 6), 0, 100);
       char.reputation = clamp(char.reputation + repGain, 0, 100);
       char.stress = clamp(char.stress + 4, 0, 100);
+      postMood = char.smarts >= 80 && Math.random() < 0.3 ? 'viral' : 'good';
       msg = `Konten edukasi/profesi mendapat respons positif: +${fGain.toLocaleString()} follower, Reputasi +${repGain}, tapi risetnya bikin Stres +4.`;
       statChanges.push({ label: `Follower +${fGain.toLocaleString()}`, tone: 'pos' }, { label: `Rep +${repGain}`, tone: 'pos' }, { label: 'Stres +4', tone: 'neg' });
     } else if (style === 'lifestyle') {
@@ -4815,6 +4835,7 @@ export function postSocialContent(
         sm.sentiment = clamp(sm.sentiment - randRange(2, 6), 0, 100);
         char.heat = clamp(char.heat + 5, 0, 100);
         char.stress = clamp(char.stress + 6, 0, 100);
+        postMood = 'viral';
         msg = `VIRAL! Opini panasmu memicu perdebatan luas: +${fGain.toLocaleString()} follower, tapi sebagian netizen geram (Heat +5, Stres +6).`;
         statChanges.push({ label: `Follower +${fGain.toLocaleString()}`, tone: 'pos' }, { label: 'Heat +5', tone: 'neg' }, { label: 'Stres +6', tone: 'neg' });
       } else {
@@ -4825,6 +4846,11 @@ export function postSocialContent(
         char.heat = clamp(char.heat + 10, 0, 100);
         char.stress = clamp(char.stress + 9, 0, 100);
         mood = 'bad';
+        postMood = 'backlash';
+        sm.digitalFootprintFlags = [
+          `Blunder Opini Panas (${state.currentYear})`,
+          ...(sm.digitalFootprintFlags ?? []),
+        ].slice(0, 5);
         let extra = '';
         if (char.age < 18) {
           char.parents.obedience = clamp((char.parents.obedience ?? 75) - 8, 0, 100);
@@ -4833,7 +4859,7 @@ export function postSocialContent(
           const { sanctionNote } = applyEthicsCareerSanction(char, 10, 'konten kontroversial di media sosial');
           extra = sanctionNote;
         }
-        msg = `BLUNDER & DICANCEL! Postinganmu diserbu hujatan (-${fLoss.toLocaleString()} follower, Rep -5, Heat +10).${extra}`;
+        msg = `BLUNDER & DICANCEL! Postinganmu diserbu hujatan (-${fLoss.toLocaleString()} follower, Rep -5, Heat +10). Jejak digital tercatat!${extra}`;
         statChanges.push({ label: `Follower -${fLoss.toLocaleString()}`, tone: 'neg' }, { label: 'Rep -5', tone: 'neg' }, { label: 'Heat +10', tone: 'neg' });
       }
     } else {
@@ -4845,12 +4871,15 @@ export function postSocialContent(
       char.money += giftMoney;
       char.health = clamp(char.health - 3, 0, 100);
       char.stress = clamp(char.stress + 6, 0, 100);
+      postMood = fGain >= 250 ? 'viral' : 'good';
       msg = `Live stream & Q&A ramai penonton: +${fGain.toLocaleString()} follower${giftMoney > 0 ? `, saweran/gift +$${giftMoney.toLocaleString()}` : ''}, tapi melelahkan (Health -3, Stres +6).`;
       statChanges.push({ label: `Follower +${fGain.toLocaleString()}`, tone: 'pos' });
       if (giftMoney > 0) statChanges.push({ label: `+$${giftMoney.toLocaleString()}`, tone: 'pos' });
       statChanges.push({ label: 'Health -3', tone: 'neg' }, { label: 'Stres +6', tone: 'neg' });
     }
 
+    const postRec = buildSocialPostRecord(char, style, state.currentYear, postMood);
+    sm.recentPosts = [postRec, ...(sm.recentPosts ?? [])].slice(0, 8);
     sm.verified = sm.followers >= 50000;
     if (sm.interactions.length < 5) {
       sm.interactions = [generateFollowerInteraction(char, state.currentYear), ...sm.interactions].slice(0, 5);
@@ -4880,7 +4909,7 @@ export function postSocialContent(
 export function respondSocialInteraction(
   state: GameState,
   interactionId: string,
-  response: 'warm' | 'firm' | 'accept' | 'ignore'
+  response: 'warm' | 'data' | 'firm' | 'accept' | 'ignore'
 ): GameState {
   const sm0 = state.character.socialMedia;
   if (!sm0 || !sm0.isActive) return state;
@@ -4892,6 +4921,7 @@ export function respondSocialInteraction(
     socialMedia: {
       ...sm0,
       interactions: sm0.interactions.filter((i) => i.id !== interactionId),
+      activeBrandDeals: [...(sm0.activeBrandDeals ?? [])],
     },
   };
   const sm = char.socialMedia;
@@ -4910,9 +4940,24 @@ export function respondSocialInteraction(
       if (ctx.highScrutiny) {
         const { sanctionNote } = applyEthicsCareerSanction(char, 8, `menerima endorse komersial (${item.fromHandle})`);
         extra = sanctionNote;
+      } else if (sm.followers >= 1000 && (sm.activeBrandDeals ?? []).length < 3) {
+        const tier = sm.followers >= 150000 ? 'ambassador' : sm.followers >= 25000 ? 'nasional' : 'umkm';
+        const annualPay = Math.round(pay * (tier === 'ambassador' ? 1.8 : tier === 'nasional' ? 1.3 : 0.9));
+        sm.activeBrandDeals = [
+          ...(sm.activeBrandDeals ?? []),
+          {
+            id: `deal_${uid()}`,
+            brandName: item.fromHandle.replace(/^@/, ''),
+            tier,
+            annualPay,
+            yearsLeft: tier === 'ambassador' ? 3 : 2,
+            minSentiment: tier === 'ambassador' ? 50 : 35,
+          },
+        ];
+        extra = ` Kontrak brand (${tier.toUpperCase()}) aktif selama ${tier === 'ambassador' ? 3 : 2} thn (+$${annualPay.toLocaleString()}/thn)!`;
       }
       msg = `Menerima endorse dari ${item.fromHandle}: +$${pay.toLocaleString()}, namun sebagian audiens merasa akunmu makin komersial.${extra}`;
-      mood = extra ? 'bad' : 'good';
+      mood = ctx.highScrutiny ? 'bad' : 'good';
       statChanges.push({ label: `+$${pay.toLocaleString()}`, tone: 'pos' }, { label: 'Sentimen -4', tone: 'neg' }, { label: 'Stres +3', tone: 'neg' });
     } else {
       sm.sentiment = clamp(sm.sentiment + 3, 0, 100);
@@ -4937,17 +4982,38 @@ export function respondSocialInteraction(
       sm.sentiment = clamp(sm.sentiment + 6, 0, 100);
       sm.engagement = clamp(sm.engagement + 3, 0, 100);
       char.stress = clamp(char.stress + 4, 0, 100);
+      if (sm.ongoingRivalHandle === item.fromHandle) sm.ongoingRivalHandle = undefined;
       msg = `Mengklarifikasi kritik ${item.fromHandle} dengan kepala dingin. Netizen menghargai sikap dewasamu (Sentimen +6, Stres +4).`;
       mood = 'good';
       statChanges.push({ label: 'Sentimen +6', tone: 'pos' }, { label: 'Stres +4', tone: 'neg' });
+    } else if (response === 'data') {
+      const smartOk = Math.random() < clamp(0.3 + char.smarts / 120, 0.25, 0.92);
+      if (smartOk) {
+        const fGain = Math.max(35, Math.round(sm.followers * 0.05));
+        sm.followers += fGain;
+        sm.sentiment = clamp(sm.sentiment + 5, 0, 100);
+        char.reputation = clamp(char.reputation + 3, 0, 100);
+        char.stress = clamp(char.stress + 4, 0, 100);
+        if (sm.ongoingRivalHandle === item.fromHandle) sm.ongoingRivalHandle = undefined;
+        msg = `Balasan berbasis data membungkam ${item.fromHandle}! Netizen terpukau (+${fGain} follower, Rep +3, Sentimen +5).`;
+        mood = 'good';
+        statChanges.push({ label: `Follower +${fGain}`, tone: 'pos' }, { label: 'Rep +3', tone: 'pos' });
+      } else {
+        sm.sentiment = clamp(sm.sentiment - 4, 0, 100);
+        char.stress = clamp(char.stress + 5, 0, 100);
+        msg = `Argumen datamu terhadap ${item.fromHandle} kurang kuat dan malah dikoreksi netizen (Sentimen -4, Stres +5).`;
+        mood = 'bad';
+        statChanges.push({ label: 'Sentimen -4', tone: 'neg' }, { label: 'Stres +5', tone: 'neg' });
+      }
     } else if (response === 'firm') {
-      const fGain = Math.max(25, Math.round(sm.followers * 0.04));
+      const fGain = Math.max(35, Math.round(sm.followers * 0.06));
       sm.followers += fGain;
-      sm.engagement = clamp(sm.engagement + 8, 0, 100);
-      sm.sentiment = clamp(sm.sentiment - 3, 0, 100);
+      sm.engagement = clamp(sm.engagement + 10, 0, 100);
+      sm.sentiment = clamp(sm.sentiment - 4, 0, 100);
+      sm.ongoingRivalHandle = item.fromHandle;
       char.heat = clamp(char.heat + 3, 0, 100);
       char.stress = clamp(char.stress + 5, 0, 100);
-      msg = `Membantah tegas ${item.fromHandle}. Fans membelamu (+${fGain} follower), tapi drama memanas (Heat +3, Stres +5).`;
+      msg = `Serang balik ${item.fromHandle}! Engagement meledak (+${fGain} follower), tapi rivalitas dengan ${item.fromHandle} kini memanas (Heat +3, Stres +5).`;
       statChanges.push({ label: `Follower +${fGain}`, tone: 'pos' }, { label: 'Heat +3', tone: 'neg' });
     } else {
       sm.sentiment = clamp(sm.sentiment - 2, 0, 100);

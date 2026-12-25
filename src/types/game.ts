@@ -408,6 +408,28 @@ export interface SocialInteraction {
   createdYear: number;
 }
 
+export interface SocialPostRecord {
+  id: string;
+  year: number;
+  style: 'educational' | 'lifestyle' | 'live_stream' | 'hot_take' | 'pr_clarify';
+  caption: string;
+  likes: number;
+  comments: number;
+  reposts: number;
+  topCommentHandle: string;
+  topCommentText: string;
+  mood: 'viral' | 'good' | 'neutral' | 'backlash';
+}
+
+export interface SocialBrandDeal {
+  id: string;
+  brandName: string;
+  tier: 'umkm' | 'nasional' | 'ambassador';
+  annualPay: number;
+  yearsLeft: number;
+  minSentiment: number;
+}
+
 export interface SocialMediaState {
   isActive: boolean;
   handle: string;
@@ -419,6 +441,11 @@ export interface SocialMediaState {
   verified: boolean;
   creatorRevenueLastYear: number;
   interactions: SocialInteraction[];
+  recentPosts?: SocialPostRecord[];
+  activeBrandDeals?: SocialBrandDeal[];
+  digitalFootprintFlags?: string[];
+  ongoingRivalHandle?: string;
+  fandomLevel?: number;
 }
 
 export type Gender = 'male' | 'female';

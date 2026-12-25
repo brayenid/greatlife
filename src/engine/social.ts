@@ -1,9 +1,11 @@
 import {
   CareerId,
   CharacterState,
+  SocialBrandDeal,
   SocialInteraction,
   SocialMediaState,
   SocialNiche,
+  SocialPostRecord,
 } from '@/types/game';
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -314,30 +316,137 @@ export function applySocialMediaTick(char: CharacterState, currentYear: number):
     next.creatorRevenueLastYear = 0;
   }
 
-  // Dampak reputasi jika follower sangat besar & sentimen bagus
+  // Brand deals tahunan & evaluasi skandal
+  let dealRevenue = 0;
+  const dealNotes: string[] = [];
+  const nextDeals: SocialBrandDeal[] = [];
+  for (const deal of next.activeBrandDeals ?? []) {
+    if (next.sentiment < deal.minSentiment || char.heat >= 70) {
+      dealNotes.push(`Brand ${deal.brandName} memutus kontrak karena sentimen/isu negatif!`);
+      continue;
+    }
+    dealRevenue += deal.annualPay;
+    if (deal.yearsLeft > 1) {
+      nextDeals.push({ ...deal, yearsLeft: deal.yearsLeft - 1 });
+    } else {
+      dealNotes.push(`Kontrak dengan ${deal.brandName} tuntas dengan baik.`);
+    }
+  }
+  next.activeBrandDeals = nextDeals;
+  creatorRevenue += dealRevenue;
+  next.creatorRevenueLastYear = creatorRevenue;
+
+  // Fandom loyalitas tumbuh bila engagement & sentimen konsisten baik
+  const curFandom = next.fandomLevel ?? 20;
+  next.fandomLevel = clamp(
+    curFandom + (next.engagement >= 65 && next.sentiment >= 60 ? rr(4, 9) : next.sentiment < 35 ? rr(-10, -4) : rr(-2, 2)),
+    0,
+    100
+  );
+
+  // Dampak reputasi jika follower sangat besar & sentimen bagus (fandom meredam kejatuhan)
   if (next.followers >= 10000 && next.sentiment >= 65) {
     char.reputation = clamp(char.reputation + (next.followers >= 100000 ? 3 : 1), 0, 100);
   } else if (next.followers >= 5000 && next.sentiment < 30) {
-    char.reputation = clamp(char.reputation - 3, 0, 100);
+    const repDrop = (next.fandomLevel ?? 0) >= 65 ? 1 : 3;
+    char.reputation = clamp(char.reputation - repDrop, 0, 100);
   }
 
-  // Tambah 1 interaksi organik baru tiap tahun (maksimal 5 di inbox)
-  if (next.interactions.length < 5 && (next.followers >= 50 || ctx.isCreatorHustle)) {
+  // Alur lanjutan rivalitas jika sedang ada rival aktif
+  if (next.ongoingRivalHandle && next.interactions.length < 5 && Math.random() < 0.48) {
+    next.interactions = [
+      {
+        id: `int_${rid()}`,
+        fromHandle: next.ongoingRivalHandle,
+        kind: 'criticism' as const,
+        message: `Masih ingat debat kita? Publik belum lupa pernyataanmu kemarin — berani debat terbuka lagi?`,
+        createdYear: currentYear,
+      },
+      ...next.interactions,
+    ].slice(0, 5);
+  } else if (next.interactions.length < 5 && (next.followers >= 50 || ctx.isCreatorHustle)) {
+    // Tambah 1 interaksi organik baru tiap tahun (maksimal 5 di inbox)
     next.interactions = [generateFollowerInteraction(char, currentYear), ...next.interactions].slice(0, 5);
   }
 
   char.socialMedia = next;
 
   let note = '';
-  if (ctx.isCreatorHustle) {
+  if (ctx.isCreatorHustle || dealRevenue > 0) {
     const dir = followerDelta >= 0 ? `+${followerDelta.toLocaleString()}` : `${followerDelta.toLocaleString()}`;
     note = ` Sosmed (${next.handle}): ${dir} follower (total ${next.followers.toLocaleString()})${
       creatorRevenue > 0 ? `, monetisasi +$${creatorRevenue.toLocaleString()}` : ''
-    }.`;
+    }.${dealNotes.length ? ' ' + dealNotes.join(' ') : ''}`;
   } else if (followerDelta <= -200) {
     note = ` Sosmed (${next.handle}): gelombang unfollow (${followerDelta.toLocaleString()} follower) akibat sentimen negatif.`;
+  } else if (dealNotes.length > 0) {
+    note = ` ${dealNotes.join(' ')}`;
   }
   return { creatorRevenue, note };
+}
+
+export function buildSocialPostRecord(
+  char: CharacterState,
+  style: SocialPostRecord['style'],
+  year: number,
+  mood: SocialPostRecord['mood']
+): SocialPostRecord {
+  const followers = char.socialMedia?.followers ?? 100;
+  const eng = char.socialMedia?.engagement ?? 50;
+  const mult = mood === 'viral' ? 3.2 : mood === 'backlash' ? 2.4 : mood === 'good' ? 1.2 : 0.7;
+  const baseReach = Math.max(12, Math.round((followers * (eng / 100) * 0.18 + rr(10, 45)) * mult));
+  const likes = Math.max(5, Math.round(baseReach * (mood === 'backlash' ? 0.35 : 0.85)));
+  const comments = Math.max(2, Math.round(baseReach * (mood === 'backlash' ? 0.42 : 0.14)));
+  const reposts = Math.max(1, Math.round(baseReach * (mood === 'viral' ? 0.25 : 0.08)));
+
+  const careerCaption: Partial<Record<CareerId, string>> = {
+    doctor: 'Berbagi edukasi medis & tips pencegahan penyakit dari ruang praktik hari ini.',
+    politician: 'Memaparkan gagasan kebijakan publik dan menjawab langsung aspirasi warga.',
+    entrepreneur: 'Membagikan pelajaran strategi bisnis, cashflow, dan ekspansi usaha.',
+    teacher: 'Merangkum riset pendidikan dan tips belajar efektif untuk generasi muda.',
+    journalist: 'Menyajikan ringkasan data lapangan dan fakta terbaru di balik layar berita.',
+    artist: 'Cuplikan di balik layar proses kreatif karya terbaru untuk para penggemar.',
+  };
+
+  const captionMap: Record<SocialPostRecord['style'], string> = {
+    educational: careerCaption[char.careerId] ?? 'Utas analisis mendalam berbasis data soal isu terkini.',
+    lifestyle: 'Keseharian, momen santai, dan vlog singkat bersama orang-orang terdekat.',
+    live_stream: 'Sesi Live Q&A interaktif — menjawab pertanyaan langsung dari penonton!',
+    hot_take: 'Opini tajam dan blak-blakan menanggapi isu hangat yang sedang ramai dibahas.',
+    pr_clarify: 'Pernyataan resmi & klarifikasi terbuka untuk meluruskan isu yang beredar di publik.',
+  };
+
+  const topCommentByMood: Record<SocialPostRecord['mood'], { h: string; t: string }[]> = {
+    viral: [
+      { h: '@netizen_kritis', t: 'Utas paling masuk akal tahun ini! Wajib masuk FYP & trending.' },
+      { h: '@publik_cerdas', t: 'Akhirnya ada yang berani bicara setegas dan sejelas ini!' },
+    ],
+    good: [
+      { h: '@pengikut_setia', t: 'Kontennya selalu bermanfaat dan bikin nambah wawasan, lanjutkan!' },
+      { h: '@warga_digital', t: 'Keren banget penjelasannya, langsung aku simpan & bagikan.' },
+    ],
+    neutral: [
+      { h: '@pengamat_santai', t: 'Menarik juga sudut pandangnya, kita lihat perkembangannya.' },
+    ],
+    backlash: [
+      { h: '@watchdog_id', t: 'Pernyataan ini tidak sensitif! Wajar kalau publik ramai-ramai protes.' },
+      { h: '@komentar_pedas', t: 'Jejak digital itu abadi. Semoga segera ada klarifikasi resmi.' },
+    ],
+  };
+
+  const topC = pick(topCommentByMood[mood]);
+  return {
+    id: `post_${rid()}`,
+    year,
+    style,
+    caption: captionMap[style],
+    likes,
+    comments,
+    reposts,
+    topCommentHandle: topC.h,
+    topCommentText: topC.t,
+    mood,
+  };
 }
 
 export function formatFollowers(n: number): string {
