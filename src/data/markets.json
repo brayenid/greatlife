@@ -1,0 +1,69 @@
+[
+  {
+    "id": "gov_bond",
+    "name": "Obligasi Negara",
+    "symbol": "SBN",
+    "category": "bond",
+    "mode": "investment",
+    "basePrice": 1000,
+    "volatility": 0.03,
+    "annualYield": 0.055,
+    "description": "Instrumen aman berimbal hasil tetap. Terdampak jika stabilitas negara anjlok."
+  },
+  {
+    "id": "index_fund",
+    "name": "Indeks Saham Nasional",
+    "symbol": "IDX-50",
+    "category": "index",
+    "mode": "investment",
+    "basePrice": 2500,
+    "volatility": 0.12,
+    "annualYield": 0.03,
+    "description": "Portofolio terdiversifikasi yang mengikuti pertumbuhan GDP negara."
+  },
+  {
+    "id": "rental_property",
+    "name": "Properti Sewa Kota",
+    "symbol": "PROP",
+    "category": "property",
+    "mode": "investment",
+    "basePrice": 45000,
+    "volatility": 0.07,
+    "annualYield": 0.075,
+    "description": "Aset riil dengan pendapatan sewa tahunan stabil dan tahan inflasi."
+  },
+  {
+    "id": "tech_stock",
+    "name": "Saham Teknologi & AI",
+    "symbol": "TECH",
+    "category": "stock",
+    "mode": "trading",
+    "basePrice": 850,
+    "volatility": 0.28,
+    "annualYield": 0.005,
+    "description": "Saham pertumbuhan tinggi dengan fluktuasi tajam mengikuti siklus bisnis."
+  },
+  {
+    "id": "gold_comm",
+    "name": "Komoditas Emas & Energi",
+    "symbol": "GOLD",
+    "category": "commodity",
+    "mode": "trading",
+    "basePrice": 1800,
+    "volatility": 0.18,
+    "annualYield": 0,
+    "description": "Aset lindung nilai yang sering melonjak saat inflasi atau krisis politik."
+  },
+  {
+    "id": "crypto_coin",
+    "name": "Aset Kripto Global",
+    "symbol": "CRYP",
+    "category": "crypto",
+    "mode": "trading",
+    "basePrice": 1200,
+    "volatility": 0.45,
+    "annualYield": 0,
+    "requiresLaw": "cryptoTrading",
+    "description": "Sangat volatil. Ilegal di negara yang melarang perdagangan kripto."
+  }
+]

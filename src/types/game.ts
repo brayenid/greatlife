@@ -1,0 +1,687 @@
+export type TimeScale = 'YEAR' | 'QUARTER';
+
+export type CareerId =
+  | 'unemployed'
+  | 'politician'
+  | 'police'
+  | 'prosecutor'
+  | 'judge'
+  | 'military'
+  | 'journalist'
+  | 'doctor'
+  | 'teacher'
+  | 'athlete'
+  | 'artist'
+  | 'criminal'
+  | 'entrepreneur';
+
+export type SocialClass = 'lower' | 'middle' | 'upper';
+
+export type GovernmentType =
+  | 'presidential_democracy'
+  | 'parliamentary_democracy'
+  | 'liberal_republic'
+  | 'authoritarian_one_party';
+
+export type LawKey =
+  | 'gambling'
+  | 'gunOwnership'
+  | 'pressFreedom'
+  | 'deathPenalty'
+  | 'cryptoTrading'
+  | 'antiCorruptionAgency';
+
+export interface CountryLaws {
+  gambling: boolean;
+  gunOwnership: boolean;
+  pressFreedom: boolean;
+  deathPenalty: boolean;
+  cryptoTrading: boolean;
+  antiCorruptionAgency: boolean;
+}
+
+export interface ParliamentFaction {
+  id: string;
+  name: string;
+  seats: number; // total across factions = 100
+  ideology: 'progressive' | 'centrist' | 'conservative' | 'nationalist' | 'oligarch';
+  loyalty: number; // 0-100 loyalty to player when in power
+}
+
+export type MinisterPortfolio = 'hukum' | 'keuangan' | 'pertahanan' | 'kesehatan' | 'komunikasi';
+
+export interface PresidentProfile {
+  name: string;
+  leaderTitle?: string; // 'Presiden' | 'Perdana Menteri' | 'Presiden Federal' | 'Ketua Partai'
+  termYear: number; // 1..termLength
+  termLength?: number; // 4, 5, atau 8
+  technocratWeight: number; // 0-100
+  innerCircleWeight: number; // 0-100
+  popularityWeight: number; // 0-100
+  neededPortfolio: MinisterPortfolio;
+  styleLabel: string;
+}
+
+export interface ActiveCase {
+  id: string;
+  careerId: CareerId;
+  title: string;
+  description: string;
+  sourceLabel: string;
+  progress: number; // 0-100
+  stepsLeft: number;
+  difficulty: number; // 1-3
+  bribeOffered?: boolean;
+  bribeAmount?: number;
+}
+
+export interface PendingPoliticalOffer {
+  id: string;
+  kind: 'minister' | 'vp_running_mate';
+  presidentName: string;
+  portfolio?: MinisterPortfolio;
+  portfolioTitle?: string;
+  title: string;
+  description: string;
+  coalitionBonus?: number;
+}
+
+export interface Country {
+  id: string;
+  name: string;
+  flag: string;
+  tagline: string;
+  governmentType: GovernmentType;
+  currencySymbol: string;
+  laws: CountryLaws;
+  economy: {
+    taxRate: number; // 0.05 - 0.55
+    inheritanceTax: number; // 0.0 - 0.4
+    inflation: number; // 0.01 - 0.15
+    costOfLiving: number; // annual base cost
+    healthcareSubsidy: number; // 0-100
+    educationSubsidy: number; // 0-100
+    businessClimate: number; // 0-100
+    gdpGrowth: number; // -0.05 to 0.08
+  };
+  politics: {
+    stability: number; // 0-100
+    publicTrust: number; // 0-100
+    ruleOfLaw: number; // 0-100
+    corruption: number; // 0-100
+    factions: ParliamentFaction[];
+  };
+  president?: PresidentProfile;
+}
+
+export interface CareerTier {
+  tier: number;
+  title: string;
+  salary: number; // annual gross
+  minSmarts: number;
+  minReputation?: number;
+  minAge?: number;
+  maxAge?: number;
+  isSidekick?: boolean; // e.g., Wakil Bupati, Wakil Gubernur, Wakil Presiden
+  isHeadOfState?: boolean; // Presiden / PM
+  isPoliticalOffice?: boolean;
+  isAppointive?: boolean; // ditunjuk Presiden (Menteri), bukan pemilu
+  stressPerYear: number;
+  reputationPerYear: number;
+  heatPerYear?: number;
+}
+
+export interface CareerAction {
+  id: string;
+  label: string;
+  description: string;
+  minTier?: number;
+  cost?: number;
+  isIllegal?: boolean;
+  riskHint: string;
+  effects: {
+    money?: [number, number];
+    health?: [number, number];
+    happiness?: [number, number];
+    smarts?: [number, number];
+    stress?: [number, number];
+    reputation?: [number, number];
+    heat?: [number, number];
+    addFlag?: string;
+  };
+  failChanceBase?: number; // 0-1
+  failText?: string;
+  successText: string;
+}
+
+export interface CareerTransitionRule {
+  fromCareer: CareerId | 'any';
+  minFromTier?: number;
+  targetTier: number;
+  minReputation?: number;
+  minSmarts?: number;
+  minMoney?: number;
+  maxHeat?: number;
+  requiresCorruptionAbove?: number;
+  label: string;
+  description: string;
+}
+
+export interface CareerDefinition {
+  id: CareerId;
+  name: string;
+  cluster: 'law_security' | 'politics' | 'public_media' | 'economy_underground';
+  description: string;
+  entryCost: number;
+  minAge: number;
+  maxEntryAge?: number;
+  requiresCleanRecord?: boolean;
+  tiers: CareerTier[];
+  actions: CareerAction[];
+  transitions: CareerTransitionRule[];
+}
+
+export type AssetCategory = 'bond' | 'index' | 'property' | 'stock' | 'commodity' | 'crypto';
+
+export interface MarketAsset {
+  id: string;
+  name: string;
+  symbol: string;
+  category: AssetCategory;
+  mode: 'investment' | 'trading';
+  basePrice: number;
+  volatility: number; // 0.02 - 0.45
+  annualYield: number; // dividend / rent yield e.g., 0.05
+  requiresLaw?: LawKey;
+  description: string;
+}
+
+export interface PortfolioHolding {
+  assetId: string;
+  units: number;
+  avgBuyPrice: number;
+}
+
+export interface EventOutcome {
+  id: string;
+  weight: number;
+  weightModifiers?: {
+    stat?: 'smarts' | 'health' | 'reputation' | 'heat' | 'stress' | 'corruption' | 'ruleOfLaw';
+    multiplier: number; // e.g., +0.5 per 10 points above 50
+  }[];
+  narrative: string;
+  effects: {
+    money?: [number, number];
+    health?: [number, number];
+    happiness?: [number, number];
+    smarts?: [number, number];
+    stress?: [number, number];
+    reputation?: [number, number];
+    heat?: [number, number];
+    stability?: [number, number];
+    addFlags?: string[];
+    removeFlags?: string[];
+    triggerCrisis?: CrisisType;
+    promoteCareer?: boolean;
+    fireCareer?: boolean;
+    killCharacter?: string; // cause of death
+  };
+}
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  hint: string;
+  minMoney?: number;
+  requiresFlag?: string;
+  outcomes: EventOutcome[];
+}
+
+export interface GameEvent {
+  id: string;
+  title: string;
+  description: string;
+  category: 'life' | 'career' | 'politics' | 'economy' | 'crisis' | 'flag_followup';
+  mood: 'neutral' | 'tense' | 'happy' | 'danger';
+  minAge?: number;
+  maxAge?: number;
+  careers?: CareerId[];
+  excludeCareers?: CareerId[];
+  minCareerTier?: number;
+  maxCareerTier?: number;
+  excludeHighOffice?: boolean;
+  requiredFlags?: string[];
+  excludeFlags?: string[];
+  excludedFlags?: string[];
+  requiresLaw?: { key: LawKey; value: boolean };
+  weight: number;
+  cooldownYears?: number;
+  choices: EventChoice[];
+}
+
+export type CrisisType = 'ELECTION' | 'PARLIAMENT_BILL' | 'COUP_CRISIS' | 'MAJOR_CASE';
+
+export interface ActiveCrisis {
+  type: CrisisType;
+  title: string;
+  description: string;
+  quarter: number; // 1 to 4
+  maxQuarters: number;
+  progress: number; // 0-100 (e.g., vote share or bill support)
+  targetTier?: number; // for ELECTION
+  winThreshold?: number; // ambang suara untuk menang (makin tinggi jabatan makin sulit)
+  isReelection?: boolean;
+  prep?: number; // kesiapan debat 0-45
+  adUses?: number;
+  mediaUsed?: string[];
+  rivalName?: string;
+  rivalStyle?: string;
+  bill?: {
+    lawKey: LawKey;
+    targetValue: boolean;
+    billName: string;
+    systemicScore: number; // 0-100
+    legitimacyCost: number;
+  };
+}
+
+export interface TimelineEntry {
+  id: string;
+  year: number;
+  age: number;
+  quarter?: number; // present during Dynamic Zoom
+  type: 'year_anchor' | 'quarter_event' | 'decision' | 'career' | 'finance' | 'politics' | 'death';
+  title: string;
+  detail: string;
+  mood?: 'neutral' | 'good' | 'bad' | 'crisis';
+  statChanges?: { label: string; tone: 'pos' | 'neg' | 'neutral' }[];
+}
+
+export type EducationStage = 'baby' | 'sd' | 'smp' | 'sma' | 'university' | 'adult';
+
+export type DegreeLevel = 'S1' | 'S2' | 'S3';
+
+export interface DegreeRecord {
+  level: DegreeLevel;
+  major: UniversityMajor;
+  title: string;
+  year: number;
+}
+
+export type UniversityMajor =
+  | 'none'
+  | 'law_politics'
+  | 'medicine'
+  | 'economics'
+  | 'media_arts'
+  | 'education';
+
+export interface ParentsState {
+  fatherName: string;
+  motherName: string;
+  fatherJob: string;
+  motherJob: string;
+  fatherAge?: number;
+  motherAge?: number;
+  fatherAlive?: boolean;
+  motherAlive?: boolean;
+  fatherDeathYear?: number;
+  motherDeathYear?: number;
+  fatherDeathCause?: string;
+  motherDeathCause?: string;
+  relationship: number; // 0-100
+  obedience: number; // 0-100 (kepatuhan anak ke orang tua)
+  allowanceCutOff: boolean;
+  annualAllowance: number;
+  suggestedMajor: UniversityMajor;
+}
+
+export interface SideHustle {
+  id: string;
+  name: string;
+  description: string;
+  minAge: number;
+  minSmarts?: number;
+  isIllegal?: boolean;
+  payRange: [number, number];
+  stressRange: [number, number];
+  smartsGain?: [number, number];
+  reputationGain?: [number, number];
+  heatGain?: [number, number];
+}
+
+export interface FamilyHeir {
+  name: string;
+  age: number;
+  smarts: number;
+  health: number;
+}
+
+export interface ChildState {
+  id: string;
+  name: string;
+  gender: Gender;
+  age: number;
+  smarts: number;
+  health: number;
+  relationship: number; // 0-100
+  otherParentName?: string;
+  isAlive: boolean;
+  deathYear?: number;
+  deathCause?: string;
+  educationStage?: EducationStage;
+  majorId?: UniversityMajor;
+  degrees?: string[];
+  careerId?: CareerId;
+  careerTier?: number;
+  careerTitle?: string;
+  savings?: number;
+  relationshipStatus?: 'single' | 'dating' | 'married';
+  partnerName?: string;
+  partnerAge?: number;
+  childrenCount?: number;
+}
+
+export interface DeceasedNpcRecord {
+  id: string;
+  name: string;
+  role: 'Ayah' | 'Ibu' | 'Pasangan' | 'Teman' | 'Anak';
+  ageAtDeath: number;
+  year: number;
+  cause: string;
+}
+
+export type SocialNiche =
+  | 'teen_life'
+  | 'campus_vibe'
+  | 'career_edu'
+  | 'politics_public'
+  | 'entertainment'
+  | 'underground';
+
+export interface SocialInteraction {
+  id: string;
+  fromHandle: string;
+  kind: 'praise' | 'criticism' | 'endorse' | 'collab' | 'question';
+  message: string;
+  offerMoney?: number;
+  createdYear: number;
+}
+
+export interface SocialMediaState {
+  isActive: boolean;
+  handle: string;
+  niche: SocialNiche;
+  followers: number;
+  engagement: number; // 0-100
+  sentiment: number; // 0-100
+  postsCount: number;
+  verified: boolean;
+  creatorRevenueLastYear: number;
+  interactions: SocialInteraction[];
+}
+
+export type Gender = 'male' | 'female';
+
+export interface PartnerState {
+  name: string;
+  gender: Gender;
+  age: number;
+  job: string;
+  careerId?: CareerId;
+  status: 'dating' | 'engaged' | 'married';
+  affection: number; // 0-100
+  loyalty: number; // 0-100
+  mood: number; // 0-100 (suasana hati pasangan)
+  intimacyOpenness: number; // 0-100 (keterbukaan terhadap keintiman)
+  materialism: number; // 0-100 (preferensi hadiah mewah vs perhatian)
+  isPregnant?: boolean;
+  fertility?: number; // 0-100 tingkat kesuburan
+  yearsTogether: number;
+}
+
+export interface ExPartnerRecord {
+  name: string;
+  job: string;
+  endedBadly: boolean;
+}
+
+export interface FriendState {
+  id: string;
+  name: string;
+  gender: Gender;
+  age: number;
+  origin: 'school' | 'university' | 'work' | 'neighborhood';
+  careerId: CareerId;
+  jobTitle: string;
+  closeness: number; // 0-100
+  trust: number; // 0-100
+  attraction: number; // 0-100
+  wealth: number; // how much friend can realistically lend
+  debtOwed: number; // amount player owes this friend
+  rebelliousness?: number; // 0-100 kecenderungan nakal/ikut bolos
+  fertility?: number; // 0-100 tingkat kesuburan
+  isOfficialContact?: boolean; // kontak pejabat/bawahan saat menjabat
+  relationshipStatus?: 'single' | 'dating' | 'married';
+  partnerName?: string;
+  lastInteractedYear?: number;
+}
+
+export interface EducatorNpc {
+  id: string;
+  name: string;
+  gender: Gender;
+  age: number;
+  role: string;
+  stage: EducationStage;
+  strictness: number; // 0-100 ketegasan
+  warmth: number; // 0-100 keramahan/kedekatan
+  integrity: number; // 0-100 integritas
+}
+
+export interface HealthCondition {
+  id: string;
+  label: string;
+  symptom: string;
+  detected: boolean;
+  yearsToCritical: number;
+  earlyCost: number;
+  lateCost: number;
+}
+
+export interface CharacterState {
+  name: string;
+  avatarSeed?: string;
+  gender: Gender;
+  age: number;
+  birthYear: number;
+  socialClass: SocialClass;
+  countryId: string;
+  educationStage: EducationStage;
+  universityMajor: UniversityMajor;
+  universityYearsLeft: number;
+  hasDegree: boolean;
+  activeDegreeLevel?: DegreeLevel;
+  degrees?: DegreeRecord[];
+  parents: ParentsState;
+  partner: PartnerState | null;
+  exPartners?: ExPartnerRecord[];
+  friends?: FriendState[];
+  activeSideHustleIds: string[];
+  careerId: CareerId;
+  careerTier: number; // 1-based; 0 if unemployed
+  yearsInCareer: number;
+  yearsInTier?: number; // masa dinas di pangkat/jabatan saat ini
+  careerPerformance?: number; // 0-100 kinerja & rekam jejak kerja
+  casesSolved?: number; // jumlah kasus/audit tuntas (Polisi, Jaksa, Hakim, Militer, Jurnalis)
+  lastPromotionFailYear?: number;
+  lastMinisterRejectYear?: number;
+  previousCareers: CareerId[];
+  money: number;
+  health: number; // 0-100
+  happiness: number; // 0-100
+  smarts: number; // 0-100
+  looks: number; // 0-100 (daya tarik / penampilan)
+  luck?: number; // 0-100 keberuntungan
+  fertility?: number; // 0-100 tingkat kesuburan
+  educator?: EducatorNpc | null;
+  stress: number; // 0-100
+  reputation: number; // 0-100
+  officeTermYearsLeft?: number; // sisa tahun periode jabatan politik
+  officeTermsServed?: number; // periode yang sudah dijalani di jabatan saat ini
+  isPoliticalElder?: boolean; // pensiun sebagai Tokoh Politik
+  partyId?: string; // identitas partai / faksi politik
+  peakPoliticalTier?: number; // jabatan politik tertinggi yang pernah dicapai
+  ministerPortfolio?: MinisterPortfolio; // portofolio jika sedang menjabat Menteri
+  approvalRating?: number; // 0-100 Acceptance Rate (tingkat penerimaan publik politisi)
+  fitness?: number; // 0-100 kebugaran
+  diet?: number; // 0-100 gizi
+  sleepQuality?: number; // 0-100 kualitas tidur
+  hasInsurance?: boolean;
+  lastCheckupYear?: number;
+  conditions?: HealthCondition[];
+  publicEthics?: number; // 0-100 (integritas moral/etik untuk aparat, militer, politisi)
+  heat: number; // 0-100 (wanted / scandal level)
+  lifestyle: 'frugal' | 'balanced' | 'luxury';
+  hasScar: boolean;
+  criminalRecord: boolean;
+  flags: string[];
+  heir: FamilyHeir | null;
+  children?: ChildState[];
+  deceasedNpcs?: DeceasedNpcRecord[];
+  socialMedia?: SocialMediaState;
+  peakCareerTitle: string;
+  lawsChangedCount: number;
+}
+
+export interface ObituarySummary {
+  causeOfDeath: string;
+  finalAge: number;
+  finalNetWorth: number;
+  peakCareerTitle: string;
+  lawsChangedCount: number;
+  legacyTitle: string;
+  inheritanceTaxRate: number;
+  netInheritance: number;
+}
+
+export interface CashFlowBreakdown {
+  grossSalary: number;
+  taxPaid: number;
+  netSalary: number;
+  sideHustleIncome: number;
+  investmentYield: number;
+  parentAllowance: number;
+  livingCost: number;
+  netCashFlow: number;
+}
+
+export interface MilestoneInfo {
+  badge: string;
+  title: string;
+  description: string;
+  nextSteps: string[];
+  ctaLabel?: string;
+  ctaTab?: 'career' | 'finance' | 'politics';
+  ctaSubPage?: string;
+}
+
+export type NewsCategory = 'economy' | 'market' | 'politics' | 'health' | 'public';
+export type NewsKind = 'current' | 'forecast';
+
+export interface NewsDecisionOption {
+  id: string;
+  label: string;
+  hint: string;
+  careerBadge?: string; // tampil jika ini aksi khusus profesi terkait
+}
+
+export interface ScheduledWorldEvent {
+  id: string;
+  triggerYear: number;
+  category: NewsCategory;
+  headline: string;
+  accuracy: number; // 0-1 peluang terwujud sesuai prediksi
+  assetId?: string;
+  assetDeltaPct?: number; // misal +0.25 atau -0.25
+  taxDelta?: number;
+  stabilityDelta?: number;
+  corruptionDelta?: number;
+  healthShock?: boolean;
+  verifiedByJournalist?: boolean;
+  willHappen: boolean;
+}
+
+export interface NewsArticle {
+  id: string;
+  year: number;
+  kind: NewsKind;
+  category: NewsCategory;
+  headline: string;
+  summary: string;
+  source: string;
+  forecastYear?: number;
+  accuracyPct?: number; // terlihat oleh Jurnalis atau setelah investigasi
+  verified?: boolean;
+  verifiedNote?: string;
+  scheduledEventId?: string;
+  authoredByPlayer?: boolean;
+  responded?: boolean;
+  respondedSummary?: string;
+}
+
+export interface GenerationHistoryEntry {
+  generation: number;
+  name: string;
+  gender: Gender;
+  countryName: string;
+  birthYear: number;
+  deathYear: number;
+  ageAtDeath: number;
+  peakCareerTitle: string;
+  netWorth: number;
+  achievements: string[];
+}
+
+export type MediaShowKind = 'podcast' | 'tv_interview' | 'talkshow';
+
+export interface MediaShowInvite {
+  id: string;
+  kind: MediaShowKind;
+  showTitle: string;
+  hostName: string;
+  honorarium: number;
+  reason: string;
+}
+
+export interface GameState {
+  version: number;
+  started: boolean;
+  generation: number;
+  currentYear: number;
+  timeScale: TimeScale;
+  currentQuarter: number; // 1-4 when QUARTER
+  character: CharacterState;
+  countries: Record<string, Country>;
+  marketPrices: Record<string, number>;
+  marketHistory: Record<string, number[]>;
+  portfolio: PortfolioHolding[];
+  lastCashFlow?: CashFlowBreakdown;
+  activeEvent: GameEvent | null;
+  activeEventExpiresYear?: number;
+  activeCrisis: ActiveCrisis | null;
+  activeCase?: ActiveCase | null;
+  pendingPoliticalOffer?: PendingPoliticalOffer | null;
+  pendingMediaInvite?: MediaShowInvite | null;
+  pendingMilestone?: MilestoneInfo | null;
+  news?: NewsArticle[];
+  scheduledEvents?: ScheduledWorldEvent[];
+  dynastyHistory?: GenerationHistoryEntry[];
+  timeline: TimelineEntry[];
+  eventCooldowns: Record<string, number>;
+  isAlive: boolean;
+  obituary: ObituarySummary | null;
+  lastActionFeedback: string | null;
+  actionLog?: Record<string, { tick: number; streak: number }>;
+  currentMood: 'neutral' | 'tense' | 'happy' | 'danger';
+}

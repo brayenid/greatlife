@@ -1,0 +1,3571 @@
+[
+  {
+    "id": "social_first_post",
+    "title": "Opini Pertamamu di Forum Publik",
+    "description": "Sebuah isu hangat soal pendidikan dan biaya hidup sedang ramai dibahas di media sosial. Kamu terpikir untuk ikut angkat suara.",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 15,
+    "maxAge": 28,
+    "excludedFlags": [
+      "started_public_voice"
+    ],
+    "weight": 12,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "write_analysis_thread",
+        "label": "Tulis Utas Analisis yang Serius",
+        "hint": "Mulai membangun suara publik; peluang naikkan Smarts & Reputasi",
+        "outcomes": [
+          {
+            "id": "thread_noticed",
+            "weight": 65,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.6
+              }
+            ],
+            "narrative": "Utasmu dibagikan banyak pembaca! Namamu mulai dikenal sebagai anak muda yang kritis.",
+            "effects": {
+              "reputation": [
+                3,
+                6
+              ],
+              "smarts": [
+                2,
+                4
+              ],
+              "happiness": [
+                2,
+                5
+              ]
+            },
+            "addFlags": [
+              "started_public_voice"
+            ]
+          },
+          {
+            "id": "thread_ignored",
+            "weight": 35,
+            "narrative": "Utasmu sepi peminat, tapi kamu tetap belajar cara merangkai argumen di ruang publik.",
+            "effects": {
+              "smarts": [
+                1,
+                3
+              ],
+              "stress": [
+                1,
+                3
+              ]
+            },
+            "addFlags": [
+              "started_public_voice"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "post_casual_content",
+        "label": "Buat Konten Santai & Komentar Ringan",
+        "hint": "Risiko rendah, tetap mulai dikenal di media sosial",
+        "outcomes": [
+          {
+            "id": "casual_hit",
+            "weight": 100,
+            "narrative": "Komentar santaimu disukai banyak teman sebaya dan mulai menarik pengikut kecil.",
+            "effects": {
+              "happiness": [
+                3,
+                6
+              ],
+              "reputation": [
+                1,
+                3
+              ]
+            },
+            "addFlags": [
+              "started_public_voice"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stay_silent_reader",
+        "label": "Cukup Jadi Pembaca Pasif",
+        "hint": "Tetap tenang tanpa sorotan publik",
+        "outcomes": [
+          {
+            "id": "silent_peace",
+            "weight": 100,
+            "narrative": "Kamu memilih menyimpan pendapatmu sendiri dan menikmati ketenangan tanpa drama internet.",
+            "effects": {
+              "stress": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "viral_social_debate",
+    "title": "Utasmu Viral & Undangan Podcast!",
+    "description": "Berkat konsistensimu bersuara sejak awal, salah satu opinimu mendadak ditonton ratusan ribu orang. Sebuah kanal podcast populer mengundangmu jadi bintang tamu.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 17,
+    "maxAge": 65,
+    "requiredFlags": [
+      "started_public_voice"
+    ],
+    "excludedFlags": [
+      "podcast_guest"
+    ],
+    "weight": 14,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "go_live_debate",
+        "label": "Terima Undangan Podcast & Debat Terbuka",
+        "hint": "Peluang besar naikkan Reputasi jika Smarts tinggi, risiko blunder jika rendah",
+        "outcomes": [
+          {
+            "id": "debate_win",
+            "weight": 55,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.9
+              }
+            ],
+            "narrative": "Argumenmu tajam dan memikat penonton! Pengikut dan reputasi publikmu melonjak drastis.",
+            "effects": {
+              "reputation": [
+                8,
+                15
+              ],
+              "money": [
+                1500,
+                4500
+              ],
+              "happiness": [
+                5,
+                9
+              ]
+            },
+            "addFlags": [
+              "podcast_guest"
+            ]
+          },
+          {
+            "id": "debate_blunder",
+            "weight": 45,
+            "narrative": "Kamu terpancing emosi saat siaran langsung. Potongan videonya dijadikan bahan ejekan netizen.",
+            "effects": {
+              "reputation": [
+                -10,
+                -4
+              ],
+              "stress": [
+                8,
+                14
+              ],
+              "happiness": [
+                -7,
+                -3
+              ]
+            },
+            "addFlags": [
+              "podcast_guest"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "stay_quiet",
+        "label": "Biarkan Reda & Kunci Akun Sementara",
+        "hint": "Aman dari drama, ketenangan terjaga",
+        "outcomes": [
+          {
+            "id": "peaceful_pass",
+            "weight": 100,
+            "narrative": "Dalam sepekan topik baru muncul dan publik melupakannya. Hidupmu tetap tenang.",
+            "effects": {
+              "stress": [
+                -4,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "school_reunion_network",
+    "title": "Reuni Lama & Tawaran Koneksi",
+    "description": "Teman lama yang kini sukses di dunia usaha mengundangmu makan malam dan menawarkan masuk ke lingkaran relasinya.",
+    "category": "life",
+    "mood": "happy",
+    "minAge": 24,
+    "maxAge": 60,
+    "weight": 15,
+    "cooldownYears": 7,
+    "choices": [
+      {
+        "id": "join_circle",
+        "label": "Hadiri & Bangun Relasi ($1.000)",
+        "hint": "Tambah Reputasi & peluang bonus finansial",
+        "minMoney": 1000,
+        "outcomes": [
+          {
+            "id": "great_network",
+            "weight": 70,
+            "weightModifiers": [
+              {
+                "stat": "reputation",
+                "multiplier": 0.5
+              }
+            ],
+            "narrative": "Obrolan malam itu membuka pintu proyek sampingan dan relasi penting!",
+            "effects": {
+              "money": [
+                2500,
+                8000
+              ],
+              "reputation": [
+                5,
+                10
+              ],
+              "happiness": [
+                4,
+                7
+              ]
+            }
+          },
+          {
+            "id": "snobbish_crowd",
+            "weight": 30,
+            "narrative": "Lingkarannya ternyata penuh pamer dan gosip. Kamu pulang dengan dompet lebih tipis.",
+            "effects": {
+              "money": [
+                -1000,
+                -1000
+              ],
+              "stress": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "decline_reunion",
+        "label": "Tolak dengan Sopan",
+        "hint": "Hemat biaya dan waktu",
+        "outcomes": [
+          {
+            "id": "stay_home",
+            "weight": 100,
+            "narrative": "Kamu memilih beristirahat di rumah dan menjaga energi.",
+            "effects": {
+              "health": [
+                1,
+                3
+              ],
+              "stress": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "inflation_protest_wave",
+    "title": "Gelombang Kenaikan Harga & Aksi Massa",
+    "description": "Inflasi membuat harga kebutuhan pokok melonjak. Jalanan utama dipenuhi demonstrasi warga menuntut perubahan kebijakan.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 19,
+    "maxAge": 75,
+    "excludeHighOffice": true,
+    "weight": 14,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "join_solidarity",
+        "label": "Ikut Suarakan Aspirasi Publik",
+        "hint": "Naikkan Reputasi rakyat, berisiko Heat jika aparat keras",
+        "outcomes": [
+          {
+            "id": "people_voice",
+            "weight": 65,
+            "weightModifiers": [
+              {
+                "stat": "ruleOfLaw",
+                "multiplier": 0.5
+              }
+            ],
+            "narrative": "Aksi berlangsung damai dan suaramu ikut menggerakkan opini publik.",
+            "effects": {
+              "reputation": [
+                6,
+                12
+              ],
+              "happiness": [
+                3,
+                6
+              ],
+              "stress": [
+                3,
+                6
+              ]
+            }
+          },
+          {
+            "id": "riot_clash",
+            "weight": 35,
+            "narrative": "Aksi memanas dan dibubarkan gas air mata! Kamu mengalami luka ringan dan terdata aparat.",
+            "effects": {
+              "health": [
+                -8,
+                -3
+              ],
+              "heat": [
+                6,
+                12
+              ],
+              "stress": [
+                8,
+                14
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "hedge_finances",
+        "label": "Fokus Mengamankan Keuangan Pribadi",
+        "hint": "Hindari risiko jalanan, jaga stabilitas diri",
+        "outcomes": [
+          {
+            "id": "safe_budget",
+            "weight": 100,
+            "narrative": "Kamu mengatur ulang anggaran dan bertahan melewati gejolak ekonomi dengan aman.",
+            "effects": {
+              "smarts": [
+                1,
+                3
+              ],
+              "stress": [
+                -2,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "state_protest_crisis",
+    "title": "Gelombang Protes Nasional & Aksi Massa",
+    "description": "Lonjakan harga kebutuhan pokok memicu aksi massa besar di depan gedung pemerintahan. Sebagai pejabat tinggi negara, publik menanti sikap dan kebijakan Anda.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 25,
+    "maxAge": 85,
+    "careers": [
+      "politician"
+    ],
+    "minCareerTier": 4,
+    "weight": 16,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "open_dialogue",
+        "label": "Temui Perwakilan Massa & Dialog Terbuka",
+        "hint": "Berpeluang redam ketegangan & naikkan Reputasi, tapi rawan dicecar",
+        "outcomes": [
+          {
+            "id": "dialogue_praised",
+            "weight": 62,
+            "weightModifiers": [
+              {
+                "stat": "reputation",
+                "multiplier": 0.35
+              }
+            ],
+            "narrative": "Anda menemui perwakilan demonstran secara langsung. Sikap terbuka ini meredam ketegangan dan menuai apresiasi publik.",
+            "effects": {
+              "reputation": [
+                5,
+                10
+              ],
+              "stability": [
+                3,
+                6
+              ],
+              "stress": [
+                5,
+                9
+              ]
+            }
+          },
+          {
+            "id": "dialogue_heckled",
+            "weight": 38,
+            "narrative": "Dialog memanas dan cuplikan perdebatan viral di media sosial. Oposisi memanfaatkan momen ini untuk menyerang kepemimpinan Anda.",
+            "effects": {
+              "reputation": [
+                -6,
+                -2
+              ],
+              "stability": [
+                -3,
+                -1
+              ],
+              "stress": [
+                8,
+                13
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "emergency_subsidy",
+        "label": "Kucurkan Subsidi Darurat APBN",
+        "hint": "Cepat menenangkan rakyat, tapi memicu kritik fiskal",
+        "outcomes": [
+          {
+            "id": "subsidy_calms_public",
+            "weight": 72,
+            "narrative": "Paket subsidi pangan darurat langsung diumumkan. Harga mulai melandai dan massa membubarkan diri dengan tertib.",
+            "effects": {
+              "reputation": [
+                4,
+                8
+              ],
+              "stability": [
+                4,
+                7
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          },
+          {
+            "id": "subsidy_fiscal_backlash",
+            "weight": 28,
+            "narrative": "Subsidi darurat menenangkan jalanan, tetapi para ekonom dan oposisi mengkritik defisit anggaran yang melebar.",
+            "effects": {
+              "reputation": [
+                -2,
+                2
+              ],
+              "stability": [
+                1,
+                3
+              ],
+              "heat": [
+                2,
+                5
+              ],
+              "stress": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "deploy_security",
+        "label": "Kerahkan Aparat untuk Pembubaran",
+        "hint": "Tertibkan jalanan dengan cepat, tapi berisiko isu HAM & Heat naik",
+        "outcomes": [
+          {
+            "id": "crackdown_backlash",
+            "weight": 68,
+            "narrative": "Aparat membubarkan massa dengan gas air mata. Jalanan kembali sepi, namun kecaman HAM dan kritik publik menghantam reputasi Anda.",
+            "effects": {
+              "reputation": [
+                -10,
+                -5
+              ],
+              "stability": [
+                -2,
+                2
+              ],
+              "heat": [
+                7,
+                13
+              ],
+              "stress": [
+                6,
+                10
+              ]
+            }
+          },
+          {
+            "id": "order_restored",
+            "weight": 32,
+            "narrative": "Pengamanan ketat mencegah kerusuhan meluas. Kalangan elite mengapresiasi ketegasan Anda meski sebagian publik kecewa.",
+            "effects": {
+              "reputation": [
+                -4,
+                -1
+              ],
+              "stability": [
+                3,
+                6
+              ],
+              "heat": [
+                3,
+                6
+              ],
+              "stress": [
+                4,
+                8
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "delegate_ministers",
+        "label": "Serahkan Penanganan ke Menteri Terkait",
+        "hint": "Hindari risiko langsung, tapi berisiko dianggap abai",
+        "outcomes": [
+          {
+            "id": "delegated_slow",
+            "weight": 100,
+            "narrative": "Anda menugaskan menteri terkait untuk merespons. Situasi mereda perlahan, namun sebagian publik menilai Anda kurang hadir saat krisis.",
+            "effects": {
+              "reputation": [
+                -5,
+                -2
+              ],
+              "stability": [
+                -3,
+                -1
+              ],
+              "stress": [
+                1,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "childhood_curiosity",
+    "title": "Masa Kecil & Pola Asuh Orang Tua",
+    "description": "Orang tua melihat bakat awal Anda saat masih kecil. Mereka menawari les membaca & berhitung dini atau membiarkan Anda bebas bermain.",
+    "category": "life",
+    "mood": "happy",
+    "minAge": 3,
+    "maxAge": 7,
+    "weight": 25,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "early_tutor",
+        "label": "Ikut Les & Buku Cerita",
+        "hint": "Smarts naik sejak dini, sedikit mengurangi waktu main",
+        "outcomes": [
+          {
+            "id": "bright_kid",
+            "weight": 100,
+            "narrative": "Anda tumbuh menjadi anak yang cepat tanggap dan suka membaca!",
+            "effects": {
+              "smarts": [
+                5,
+                9
+              ],
+              "happiness": [
+                -2,
+                2
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "play_outdoor",
+        "label": "Bermain di Luar & Olahraga",
+        "hint": "Kesehatan dan kebahagiaan melonjak",
+        "outcomes": [
+          {
+            "id": "active_kid",
+            "weight": 100,
+            "narrative": "Masa kecil Anda penuh tawa dan energi. Fisik Anda tumbuh sangat sehat.",
+            "effects": {
+              "health": [
+                5,
+                9
+              ],
+              "happiness": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "national_media_panel",
+    "title": "Undangan Panel Diskusi Nasional",
+    "description": "Setelah penampilanmu di podcast sebelumnya, sebuah stasiun berita nasional mengundangmu menjadi panelis muda untuk membahas isu ekonomi dan generasi baru.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 19,
+    "maxAge": 65,
+    "requiredFlags": [
+      "podcast_guest"
+    ],
+    "weight": 12,
+    "cooldownYears": 8,
+    "choices": [
+      {
+        "id": "panel_sharp",
+        "label": "Tampil Tajam & Kritis",
+        "hint": "Peluang reputasi & honor besar jika Smarts tinggi, risiko kontroversi",
+        "outcomes": [
+          {
+            "id": "panel_star",
+            "weight": 60,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.9
+              }
+            ],
+            "narrative": "Presentasimu memukau pemirsa nasional! Namamu mulai diperhitungkan di kalangan elite dan media.",
+            "effects": {
+              "reputation": [
+                10,
+                18
+              ],
+              "money": [
+                4000,
+                9000
+              ],
+              "happiness": [
+                6,
+                10
+              ]
+            },
+            "addFlags": [
+              "national_commentator"
+            ]
+          },
+          {
+            "id": "panel_backlash",
+            "weight": 40,
+            "narrative": "Pernyataanmu dianggap terlalu kontroversial dan memicu polemik di media sosial.",
+            "effects": {
+              "reputation": [
+                -8,
+                -3
+              ],
+              "stress": [
+                7,
+                12
+              ],
+              "heat": [
+                3,
+                8
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "panel_diplomatic",
+        "label": "Tampil Diplomatis & Aman",
+        "hint": "Stabil, reputasi naik perlahan tanpa risiko blunder",
+        "outcomes": [
+          {
+            "id": "panel_safe",
+            "weight": 100,
+            "narrative": "Sikapmu yang tenang dan terukur diapresiasi penonton serta penyelenggara.",
+            "effects": {
+              "reputation": [
+                4,
+                8
+              ],
+              "money": [
+                2000,
+                4000
+              ],
+              "happiness": [
+                3,
+                5
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "campus_entrance_prep",
+    "title": "Persiapan Seleksi Kampus & Beasiswa",
+    "description": "Jadwal ujian masuk perguruan tinggi dan seleksi beasiswa tinggal hitungan bulan. Kamu harus menentukan strategi belajarmu.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 17,
+    "maxAge": 19,
+    "weight": 14,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "study_intensive",
+        "label": "Belajar Intensif Mandiri",
+        "hint": "Smarts naik pesat & peluang dapat beasiswa, tapi stres meningkat",
+        "outcomes": [
+          {
+            "id": "scholarship_awarded",
+            "weight": 55,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.8
+              }
+            ],
+            "narrative": "Kerja kerasmu berbuah manis! Kamu lolos seleksi prestasi dan menerima dana bantuan pendidikan.",
+            "effects": {
+              "smarts": [
+                5,
+                9
+              ],
+              "money": [
+                1200,
+                2800
+              ],
+              "stress": [
+                5,
+                9
+              ],
+              "happiness": [
+                5,
+                8
+              ]
+            }
+          },
+          {
+            "id": "study_exhausted",
+            "weight": 45,
+            "narrative": "Kamu belum tembus beasiswa penuh, tapi pemahaman akademismu meningkat tajam.",
+            "effects": {
+              "smarts": [
+                3,
+                6
+              ],
+              "stress": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "take_it_easy_exam",
+        "label": "Jalani Santai Tanpa Tekanan",
+        "hint": "Kesehatan mental terjaga, hasil akademik biasa saja",
+        "outcomes": [
+          {
+            "id": "exam_relaxed",
+            "weight": 100,
+            "narrative": "Kamu menjaga keseimbangan hidup dan tetap menikmati masa remaja tanpa burnout.",
+            "effects": {
+              "happiness": [
+                4,
+                7
+              ],
+              "stress": [
+                -5,
+                -2
+              ],
+              "smarts": [
+                1,
+                2
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "youth_side_business",
+    "title": "Tren Bisnis Anak Muda",
+    "description": "Beberapa kenalan mengajakmu patungan membuka usaha kekinian (thrift, kopi literan, atau jasa desain digital) yang sedang ramai.",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 16,
+    "maxAge": 22,
+    "weight": 13,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "join_venture_capital",
+        "label": "Ikut Patungan Modal ($400)",
+        "hint": "Peluang untung lumayan jika Smarts baik, risiko rugi jika tren cepat padam",
+        "minMoney": 400,
+        "outcomes": [
+          {
+            "id": "venture_profit",
+            "weight": 60,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.7
+              }
+            ],
+            "narrative": "Usaha kecil kalian laris manis di kalangan pelajar dan mahasiswa! Kamu memetik profit bersih.",
+            "effects": {
+              "money": [
+                900,
+                2400
+              ],
+              "reputation": [
+                3,
+                6
+              ],
+              "happiness": [
+                4,
+                7
+              ]
+            }
+          },
+          {
+            "id": "venture_loss",
+            "weight": 40,
+            "narrative": "Tren cepat meredup dan stok menumpuk. Modalmu tergerus, tapi kamu dapat pelajaran bisnis berharga.",
+            "effects": {
+              "money": [
+                -400,
+                -250
+              ],
+              "smarts": [
+                2,
+                4
+              ],
+              "stress": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "help_promo_only",
+        "label": "Bantu Promosi Saja (Tanpa Modal)",
+        "hint": "Aman tanpa risiko rugi, dapat komisi kecil",
+        "outcomes": [
+          {
+            "id": "promo_commission",
+            "weight": 100,
+            "narrative": "Kamu membantu memasarkan produk mereka dan menerima komisi penjualan yang lumayan.",
+            "effects": {
+              "money": [
+                150,
+                450
+              ],
+              "reputation": [
+                1,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "skip_venture",
+        "label": "Tolak & Simpan Uangmu",
+        "hint": "Tidak ada risiko, fokus ke rencana utama",
+        "outcomes": [
+          {
+            "id": "venture_skipped",
+            "weight": 100,
+            "narrative": "Kamu memilih berhati-hati dan menjaga tabunganmu tetap aman.",
+            "effects": {
+              "stress": [
+                -2,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "first_internship_offer",
+    "title": "Tawaran Magang & Pengalaman Lapangan",
+    "description": "Sebuah studio/kantor lokal membuka kesempatan magang singkat untuk anak muda yang ingin mencicipi dunia kerja lebih awal.",
+    "category": "life",
+    "mood": "good",
+    "minAge": 17,
+    "maxAge": 22,
+    "weight": 13,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "take_internship",
+        "label": "Ambil Magang Intensif",
+        "hint": "+Smarts, +Reputasi, & uang saku, tapi cukup melelahkan",
+        "outcomes": [
+          {
+            "id": "intern_success",
+            "weight": 100,
+            "narrative": "Mentor kerjamu terkesan dengan etos kerjamu! Kamu mendapat referensi bagus dan uang saku.",
+            "effects": {
+              "money": [
+                600,
+                1600
+              ],
+              "smarts": [
+                3,
+                6
+              ],
+              "reputation": [
+                4,
+                7
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "decline_internship",
+        "label": "Fokus Istirahat & Pengembangan Hobi",
+        "hint": "Kebugaran dan kebahagiaan meningkat",
+        "outcomes": [
+          {
+            "id": "intern_declined",
+            "weight": 100,
+            "narrative": "Kamu menggunakan waktu luang untuk berolahraga dan menyalurkan hobi pribadimu.",
+            "effects": {
+              "health": [
+                3,
+                6
+              ],
+              "happiness": [
+                4,
+                7
+              ],
+              "stress": [
+                -5,
+                -2
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "peer_pressure_night",
+    "title": "Ajakan Pesta & Balapan Liar Malam Hari",
+    "description": "Sekelompok kenalan mengajakmu ikut pesta liar dan kebut-kebutan di jalanan kota tengah malam.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 16,
+    "maxAge": 21,
+    "weight": 12,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "join_wild_night",
+        "label": "Ikut Bersenang-senang",
+        "hint": "Seru (+Happy), tapi berisiko kena razia aparat (+Heat) atau cedera",
+        "outcomes": [
+          {
+            "id": "wild_night_fun",
+            "weight": 55,
+            "narrative": "Malam berjalan liar dan penuh adrenalin! Kamu pulang pagi dengan cerita seru.",
+            "effects": {
+              "happiness": [
+                6,
+                10
+              ],
+              "health": [
+                -4,
+                -2
+              ],
+              "stress": [
+                -4,
+                -1
+              ]
+            }
+          },
+          {
+            "id": "wild_night_raid",
+            "weight": 45,
+            "narrative": "Patroli polisi membubarkan kerumunan! Kamu nyaris tertangkap dan sempat tergores saat kabur.",
+            "effects": {
+              "heat": [
+                8,
+                16
+              ],
+              "health": [
+                -8,
+                -4
+              ],
+              "reputation": [
+                -6,
+                -2
+              ],
+              "stress": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuse_wild_night",
+        "label": "Tolak dengan Tegas",
+        "hint": "Aman dari masalah hukum dan menjaga kesehatan",
+        "outcomes": [
+          {
+            "id": "wild_night_refused",
+            "weight": 100,
+            "narrative": "Beberapa kenalan mengejekmu terlalu kaku, tapi kamu tidur nyenyak tanpa masalah aparat.",
+            "effects": {
+              "health": [
+                2,
+                4
+              ],
+              "reputation": [
+                1,
+                3
+              ],
+              "stress": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "community_volunteer_drive",
+    "title": "Aksi Relawan Lingkungan & Sosial",
+    "description": "Komunitas pemuda di kotamu menggelar bakti sosial dan penanaman pohon massal akhir pekan ini.",
+    "category": "life",
+    "mood": "good",
+    "minAge": 16,
+    "maxAge": 30,
+    "weight": 12,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "lead_volunteer",
+        "label": "Jadi Koordinator Lapangan",
+        "hint": "Reputasi & kebahagiaan naik tinggi, sedikit melelahkan",
+        "outcomes": [
+          {
+            "id": "volunteer_praised",
+            "weight": 100,
+            "narrative": "Aksi sosialmu diliput media lokal! Warga mengapresiasi kepedulian dan jiwa kepemimpinanmu.",
+            "effects": {
+              "reputation": [
+                5,
+                10
+              ],
+              "happiness": [
+                5,
+                8
+              ],
+              "stress": [
+                2,
+                5
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "skip_volunteer",
+        "label": "Lewatkan & Fokus Urusan Pribadi",
+        "hint": "Hemat tenaga",
+        "outcomes": [
+          {
+            "id": "volunteer_skipped",
+            "weight": 100,
+            "narrative": "Kamu memilih beristirahat di rumah sepanjang akhir pekan.",
+            "effects": {
+              "health": [
+                1,
+                3
+              ],
+              "stress": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "parent_school_advice",
+    "title": "Saran Orang Tua Soal Masa Depan",
+    "description": "Di meja makan malam, Ayah dan Ibu mengajak bicara serius soal arah sekolah dan cita-cita Anda kelak.",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 14,
+    "maxAge": 18,
+    "weight": 13,
+    "cooldownYears": 8,
+    "choices": [
+      {
+        "id": "listen_parents",
+        "label": "Dengarkan Saran Orang Tua",
+        "hint": "Orang tua senang dan memberi bonus uang jajan",
+        "outcomes": [
+          {
+            "id": "parent_bonus",
+            "weight": 100,
+            "narrative": "Orang tua bangga dengan kedewasaan Anda dan menambah tabungan pendidikan Anda.",
+            "effects": {
+              "money": [
+                1200,
+                3000
+              ],
+              "smarts": [
+                2,
+                5
+              ],
+              "happiness": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "choose_own_path",
+        "label": "Tegaskan Ingin Memilih Jalan Sendiri",
+        "hint": "Lebih mandiri dan percaya diri",
+        "outcomes": [
+          {
+            "id": "independent_spirit",
+            "weight": 100,
+            "narrative": "Sempat terjadi debat kecil, namun mereka mulai menghargai kemandirian Anda.",
+            "effects": {
+              "reputation": [
+                3,
+                6
+              ],
+              "happiness": [
+                2,
+                5
+              ],
+              "stress": [
+                2,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "toddler_first_talent",
+    "title": "Bakat Pertama di Masa Balita",
+    "description": "Orang tuamu memperhatikan kamu sangat antusias setiap kali melihat mainan tertentu di rumah.",
+    "category": "life",
+    "mood": "happy",
+    "minAge": 2,
+    "maxAge": 5,
+    "weight": 24,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "music_art",
+        "label": "Suka Menggambar & Bermain Musik",
+        "hint": "Kreativitas dan daya tarik berkembang sejak kecil",
+        "outcomes": [
+          {
+            "id": "creative_toddler",
+            "weight": 100,
+            "narrative": "Coretan gambarmu ditempel di kulkas! Kamu tumbuh sebagai anak yang ekspresif.",
+            "effects": {
+              "happiness": [
+                6,
+                10
+              ],
+              "smarts": [
+                2,
+                5
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "active_play",
+        "label": "Aktif Berlari & Bermain Bola",
+        "hint": "Fisik tumbuh kuat dan sehat",
+        "outcomes": [
+          {
+            "id": "healthy_toddler",
+            "weight": 100,
+            "narrative": "Kamu sangat lincah dan jarang sakit sepanjang tahun.",
+            "effects": {
+              "health": [
+                6,
+                10
+              ],
+              "happiness": [
+                4,
+                8
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sd_school_bully",
+    "title": "Diganggu Kakak Kelas di Sekolah",
+    "description": "Saat istirahat di kantin SD, seorang kakak kelas yang jahil merebut bekalmu dan mengejekmu di depan teman-teman.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 7,
+    "maxAge": 11,
+    "weight": 22,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "stand_up",
+        "label": "Lawan Balik dengan Berani",
+        "hint": "Reputasi naik jika menang, ada risiko cedera ringan",
+        "outcomes": [
+          {
+            "id": "bully_backed_off",
+            "weight": 60,
+            "weightModifiers": [
+              {
+                "stat": "health",
+                "multiplier": 0.6
+              }
+            ],
+            "narrative": "Keberanianmu membuatnya ciut! Teman-teman sekelas mulai menghormatimu.",
+            "effects": {
+              "reputation": [
+                5,
+                9
+              ],
+              "happiness": [
+                4,
+                7
+              ],
+              "stress": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "scuffle_bruise",
+            "weight": 40,
+            "narrative": "Sempat terjadi dorong-dorongan sebelum guru melerai. Kamu sedikit memar tapi tetap tegar.",
+            "effects": {
+              "health": [
+                -5,
+                -2
+              ],
+              "reputation": [
+                3,
+                6
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "report_teacher",
+        "label": "Laporkan ke Guru BK",
+        "hint": "Aman secara fisik, masalah diselesaikan lewat aturan",
+        "outcomes": [
+          {
+            "id": "teacher_helped",
+            "weight": 100,
+            "narrative": "Guru menindak kakak kelas tersebut. Kamu belajar pentingnya aturan dan keberanian melapor.",
+            "effects": {
+              "smarts": [
+                2,
+                4
+              ],
+              "stress": [
+                -2,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sd_scout_camp",
+    "title": "Perkemahan Pramuka & Kepemimpinan",
+    "description": "Sekolah mengadakan kemah akhir pekan di alam terbuka. Pembina mencari siswa yang mau menjadi Ketua Regu.",
+    "category": "life",
+    "mood": "happy",
+    "minAge": 8,
+    "maxAge": 12,
+    "weight": 20,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "lead_squad",
+        "label": "Ajukan Diri Jadi Ketua Regu",
+        "hint": "Melatih kepemimpinan, Smarts & Reputasi naik",
+        "outcomes": [
+          {
+            "id": "great_leader",
+            "weight": 100,
+            "narrative": "Regumu memenangkan lomba sandi dan api unggun! Bakat kepemimpinanmu mulai terlihat.",
+            "effects": {
+              "reputation": [
+                5,
+                9
+              ],
+              "smarts": [
+                3,
+                6
+              ],
+              "health": [
+                2,
+                5
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "enjoy_camp",
+        "label": "Nikmati Kemah sebagai Anggota",
+        "hint": "Santai, bahagia, dan sehat",
+        "outcomes": [
+          {
+            "id": "fun_camp",
+            "weight": 100,
+            "narrative": "Kamu menikmati udara segar, bernyanyi di api unggun, dan mendapat banyak teman baru.",
+            "effects": {
+              "happiness": [
+                7,
+                11
+              ],
+              "health": [
+                3,
+                6
+              ],
+              "stress": [
+                -4,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "smp_extracurricular",
+    "title": "Pilihan Ekstrakurikuler Sekolah",
+    "description": "Memasuki semester baru, berbagai klub ekstrakurikuler membuka pendaftaran anggota baru.",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 12,
+    "maxAge": 15,
+    "weight": 24,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "ekskul_sport",
+        "label": "Klub Olahraga (Basket / Futsal)",
+        "hint": "Kebugaran & popularitas sekolah meningkat",
+        "outcomes": [
+          {
+            "id": "sport_star",
+            "weight": 100,
+            "narrative": "Latihan rutin membuat tubuhmu bugar dan kamu dikenal luas di lapangan sekolah.",
+            "effects": {
+              "health": [
+                6,
+                10
+              ],
+              "reputation": [
+                4,
+                7
+              ],
+              "happiness": [
+                4,
+                8
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ekskul_band",
+        "label": "Klub Musik & Teater",
+        "hint": "Kebahagiaan & karisma sosial melonjak",
+        "outcomes": [
+          {
+            "id": "stage_hit",
+            "weight": 100,
+            "narrative": "Penampilanmu di pentas seni sekolah mendapat tepuk tangan meriah!",
+            "effects": {
+              "reputation": [
+                5,
+                9
+              ],
+              "happiness": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ekskul_debate",
+        "label": "Klub Debat & Karya Ilmiah",
+        "hint": "Asah kecerdasan dan kemampuan bicara",
+        "outcomes": [
+          {
+            "id": "sharp_mind",
+            "weight": 100,
+            "narrative": "Kemampuan analisis dan retorikamu berkembang pesat lewat latihan debat mingguan.",
+            "effects": {
+              "smarts": [
+                5,
+                9
+              ],
+              "reputation": [
+                3,
+                6
+              ],
+              "stress": [
+                2,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sma_student_council",
+    "title": "Pemilihan Ketua OSIS SMA",
+    "description": "Kursi Ketua OSIS sedang diperebutkan. Teman-teman mendorongmu maju karena melihat potensimu memimpin siswa.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 15,
+    "maxAge": 17,
+    "weight": 22,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "run_osis",
+        "label": "Maju sebagai Calon Ketua OSIS",
+        "hint": "Latihan politik awal! Peluang menang ikut Reputasi & Smarts",
+        "outcomes": [
+          {
+            "id": "osis_win",
+            "weight": 55,
+            "weightModifiers": [
+              {
+                "stat": "reputation",
+                "multiplier": 0.7
+              },
+              {
+                "stat": "smarts",
+                "multiplier": 0.4
+              }
+            ],
+            "narrative": "Pidato visimu memukau lapangan upacara! Kamu terpilih menjadi Ketua OSIS.",
+            "effects": {
+              "reputation": [
+                8,
+                14
+              ],
+              "smarts": [
+                3,
+                5
+              ],
+              "happiness": [
+                6,
+                10
+              ],
+              "addFlags": [
+                "student_leader"
+              ]
+            }
+          },
+          {
+            "id": "osis_lose",
+            "weight": 45,
+            "narrative": "Kamu kalah tipis dalam pemungutan suara, namun pengalaman kampanyemu sangat berharga.",
+            "effects": {
+              "reputation": [
+                2,
+                5
+              ],
+              "stress": [
+                4,
+                7
+              ],
+              "happiness": [
+                -4,
+                -1
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "join_committee",
+        "label": "Jadi Panitia Pentas Seni Saja",
+        "hint": "Lebih santai, tetap dapat relasi",
+        "outcomes": [
+          {
+            "id": "pensi_fun",
+            "weight": 100,
+            "narrative": "Acara sekolah berjalan sukses besar dan kamu menikmati masa SMA tanpa tekanan.",
+            "effects": {
+              "happiness": [
+                6,
+                9
+              ],
+              "reputation": [
+                2,
+                5
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "sma_peer_pressure",
+    "title": "Ajakan Bolos & Nongkrong",
+    "description": "Beberapa teman geng mengajakmu bolos jam pelajaran terakhir untuk nongkrong di kafe dekat sekolah.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 14,
+    "maxAge": 17,
+    "weight": 11,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "skip_class",
+        "label": "Ikut Bolos Demi Solidaritas",
+        "hint": "Seru sesaat, risiko ketahuan guru & nilai turun",
+        "outcomes": [
+          {
+            "id": "got_away_skip",
+            "weight": 55,
+            "narrative": "Kalian lolos dari pantauan guru piket dan tertawa lepas sepanjang sore.",
+            "effects": {
+              "happiness": [
+                6,
+                10
+              ],
+              "smarts": [
+                -2,
+                -1
+              ]
+            }
+          },
+          {
+            "id": "caught_skip",
+            "weight": 45,
+            "narrative": "Ketahuan guru BK! Orang tuamu dipanggil ke sekolah dan kamu kena hukuman.",
+            "effects": {
+              "reputation": [
+                -5,
+                -2
+              ],
+              "stress": [
+                6,
+                10
+              ],
+              "happiness": [
+                -6,
+                -2
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "stay_in_class",
+        "label": "Tolak & Tetap Ikut Pelajaran",
+        "hint": "Jaga prestasi sekolah, tapi bisa diledek teman",
+        "outcomes": [
+          {
+            "id": "good_student",
+            "weight": 65,
+            "narrative": "Ternyata hari itu ada kuis mendadak! Nilaimu aman sementara temanmu terkena masalah.",
+            "effects": {
+              "smarts": [
+                3,
+                5
+              ],
+              "reputation": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "teased_nerd",
+            "weight": 35,
+            "narrative": "Teman-teman mengejekmu terlalu kaku dan menjauhimu beberapa hari, meski nilaimu tetap terjaga.",
+            "effects": {
+              "smarts": [
+                2,
+                4
+              ],
+              "happiness": [
+                -5,
+                -2
+              ],
+              "stress": [
+                2,
+                5
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teen_exam_cheating",
+    "title": "Ajakan Membocorkan Kunci Jawaban Ujian",
+    "description": "Teman sekelasmu mengaku punya bocoran soal ujian semester dan mengajakmu ikut menyontek bersama.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 13,
+    "maxAge": 17,
+    "weight": 11,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "accept_cheat",
+        "label": "Ikut Menyontek Kunci Jawaban",
+        "hint": "Nilai instan naik jika lolos, skorsing & reputasi hancur jika ketahuan",
+        "outcomes": [
+          {
+            "id": "cheat_success",
+            "weight": 55,
+            "narrative": "Kalian lolos dari pengawas! Nilai rapormu tinggi, tapi diam-diam kamu merasa bersalah.",
+            "effects": {
+              "happiness": [
+                4,
+                7
+              ],
+              "smarts": [
+                -2,
+                -1
+              ],
+              "reputation": [
+                1,
+                3
+              ]
+            }
+          },
+          {
+            "id": "cheat_caught",
+            "weight": 45,
+            "narrative": "Pengawas memergoki kertas contekanmu! Nilaimu dibatalkan dan namamu tercatat di ruang BK.",
+            "effects": {
+              "reputation": [
+                -8,
+                -4
+              ],
+              "stress": [
+                7,
+                12
+              ],
+              "happiness": [
+                -7,
+                -3
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuse_cheat",
+        "label": "Tolak & Kerjakan Jujur",
+        "hint": "Integritas terjaga, tapi berisiko dijauhi geng kelas",
+        "outcomes": [
+          {
+            "id": "honest_win",
+            "weight": 60,
+            "narrative": "Kamu mengerjakan dengan kemampuan sendiri dan hasilnya memuaskan. Guru memuji kejujuranmu.",
+            "effects": {
+              "smarts": [
+                3,
+                6
+              ],
+              "reputation": [
+                3,
+                5
+              ],
+              "happiness": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "honest_ostracized",
+            "weight": 40,
+            "narrative": "Teman-teman menyindir kamu 'sok suci' dan sempat mendiamkanmu sepanjang minggu.",
+            "effects": {
+              "smarts": [
+                2,
+                4
+              ],
+              "happiness": [
+                -5,
+                -2
+              ],
+              "stress": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teen_vandalism_graffiti",
+    "title": "Tantangan Vandalisme & Coret Tembok",
+    "description": "Sekelompok teman tongkrongan menantangmu mencoret tembok fasilitas umum malam-malam sebagai bukti solidaritas.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 14,
+    "maxAge": 17,
+    "weight": 10,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "join_vandalism",
+        "label": "Terima Tantangan & Ikut Mencoret",
+        "hint": "Adrenalin & diakui geng, tapi risiko dikejar aparat (+Heat) & denda",
+        "outcomes": [
+          {
+            "id": "vandal_escaped",
+            "weight": 50,
+            "narrative": "Kalian kabur sebelum petugas datang! Teman-teman memuji nyalimu, meski namamu mulai disorot warga.",
+            "effects": {
+              "happiness": [
+                5,
+                8
+              ],
+              "heat": [
+                4,
+                8
+              ]
+            }
+          },
+          {
+            "id": "vandal_caught",
+            "weight": 50,
+            "narrative": "Tertangkap basah oleh patroli! Kamu dipaksa mengecat ulang tembok dan membayar ganti rugi.",
+            "effects": {
+              "heat": [
+                8,
+                14
+              ],
+              "reputation": [
+                -7,
+                -3
+              ],
+              "money": [
+                -200,
+                -80
+              ],
+              "stress": [
+                6,
+                10
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuse_vandalism",
+        "label": "Tolak Aksi Vandalisme",
+        "hint": "Aman dari masalah hukum, tapi bisa dicap penakut",
+        "outcomes": [
+          {
+            "id": "vandal_safe",
+            "weight": 55,
+            "narrative": "Kamu pulang dengan tenang. Keesokan harinya kamu dengar lokasi itu memang dijaga ketat patroli.",
+            "effects": {
+              "stress": [
+                -3,
+                -1
+              ],
+              "reputation": [
+                1,
+                3
+              ]
+            }
+          },
+          {
+            "id": "vandal_mocked",
+            "weight": 45,
+            "narrative": "Geng tongkrongan mencapmu penakut dan mulai jarang mengajakmu berkumpul.",
+            "effects": {
+              "happiness": [
+                -5,
+                -2
+              ],
+              "reputation": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teen_smoking_vape",
+    "title": "Ajakan Mencoba Rokok & Vape",
+    "description": "Saat jam istirahat, beberapa teman menarikmu ke sudut belakang sekolah dan menawarimu mencoba rokok serta vape.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 13,
+    "maxAge": 17,
+    "weight": 11,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "try_smoking",
+        "label": "Ikut Mencoba Biar Terlihat Gaul",
+        "hint": "Diterima lingkaran pergaulan, tapi kesehatan turun & risiko ketahuan",
+        "outcomes": [
+          {
+            "id": "smoke_blend_in",
+            "weight": 60,
+            "narrative": "Kamu berhasil menahan batuk dan langsung diterima hangat di lingkaran pergaulan, meski tenggorokanmu perih.",
+            "effects": {
+              "happiness": [
+                4,
+                7
+              ],
+              "health": [
+                -6,
+                -3
+              ]
+            }
+          },
+          {
+            "id": "smoke_caught",
+            "weight": 40,
+            "narrative": "Kamu terbatuk keras sampai guru piket datang memeriksa! Kamu kena sanksi disiplin.",
+            "effects": {
+              "health": [
+                -7,
+                -4
+              ],
+              "reputation": [
+                -6,
+                -2
+              ],
+              "stress": [
+                5,
+                9
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuse_smoking",
+        "label": "Tolak dengan Santai",
+        "hint": "Jaga kesehatan fisik, ada kemungkinan diledek tidak gaul",
+        "outcomes": [
+          {
+            "id": "smoke_respected",
+            "weight": 60,
+            "narrative": "Teman-teman menghargai pendirianmu yang tegas. Kesehatanmu tetap prima.",
+            "effects": {
+              "health": [
+                2,
+                4
+              ],
+              "reputation": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "smoke_teased",
+            "weight": 40,
+            "narrative": "Mereka menertawakanmu sebagai 'anak baik-baik', bikin suasana sempat canggung.",
+            "effects": {
+              "health": [
+                1,
+                3
+              ],
+              "happiness": [
+                -4,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "teen_school_brawl",
+    "title": "Ajakan Tawuran Antar Sekolah",
+    "description": "Setelah saling ejek di media sosial, teman-temanmu mengajakmu ikut tawuran sepulang sekolah demi membela nama baik sekolah.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 14,
+    "maxAge": 18,
+    "weight": 10,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "join_brawl",
+        "label": "Ikut Turun ke Jalan",
+        "hint": "Risiko tinggi cedera fisik & diciduk polisi (+Heat besar)",
+        "outcomes": [
+          {
+            "id": "brawl_survived",
+            "weight": 40,
+            "narrative": "Kericuhan pecah hebat! Kamu sempat terkena pukulan tapi berhasil kabur dan disegani teman-temanmu.",
+            "effects": {
+              "health": [
+                -10,
+                -5
+              ],
+              "heat": [
+                8,
+                15
+              ],
+              "happiness": [
+                2,
+                5
+              ]
+            }
+          },
+          {
+            "id": "brawl_arrested",
+            "weight": 60,
+            "narrative": "Polisi mengepung lokasi tawuran! Kamu luka lebam, dibawa ke kantor polisi, dan orang tuamu syok berat.",
+            "effects": {
+              "health": [
+                -16,
+                -9
+              ],
+              "heat": [
+                15,
+                25
+              ],
+              "reputation": [
+                -12,
+                -6
+              ],
+              "stress": [
+                10,
+                16
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "refuse_brawl",
+        "label": "Tolak & Pilih Pulang Aman",
+        "hint": "Terhindar dari cedera & polisi, tapi bisa dicap pengkhianat oleh sebagian teman",
+        "outcomes": [
+          {
+            "id": "brawl_dodged",
+            "weight": 65,
+            "narrative": "Keputusan tepat! Tawuran itu dibubarkan polisi dan banyak yang cedera, sementara kamu aman di rumah.",
+            "effects": {
+              "health": [
+                2,
+                4
+              ],
+              "smarts": [
+                2,
+                4
+              ],
+              "reputation": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "brawl_traitor",
+            "weight": 35,
+            "narrative": "Beberapa teman geng menuduhmu tidak setia kawan dan memutus obrolan denganmu.",
+            "effects": {
+              "happiness": [
+                -6,
+                -3
+              ],
+              "stress": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "youth_olympiad",
+    "title": "Olimpiade Sains Tahap 1: Seleksi Sekolah & Kota",
+    "description": "Guru IPA menawarimu ikut seleksi Olimpiade Sains tingkat kota. Jika lolos, kamu bisa melaju ke tingkat provinsi!",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 10,
+    "maxAge": 16,
+    "excludedFlags": [
+      "olympiad_district_won"
+    ],
+    "weight": 12,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "study_hard",
+        "label": "Ikut Seleksi & Latihan Soal",
+        "hint": "Peluang lolos ke Tahap Provinsi jika Smarts memadai",
+        "outcomes": [
+          {
+            "id": "win_district",
+            "weight": 55,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.8
+              }
+            ],
+            "narrative": "Kamu juara tingkat kota! Namamu resmi lolos ke Olimpiade Sains Tahap 2 (Provinsi).",
+            "effects": {
+              "smarts": [
+                4,
+                7
+              ],
+              "reputation": [
+                3,
+                6
+              ],
+              "money": [
+                200,
+                500
+              ],
+              "stress": [
+                3,
+                5
+              ],
+              "addFlags": [
+                "olympiad_district_won"
+              ]
+            }
+          },
+          {
+            "id": "district_try",
+            "weight": 45,
+            "narrative": "Persaingan ketat dan kamu belum lolos ke provinsi, namun pemahaman sainsmu meningkat.",
+            "effects": {
+              "smarts": [
+                2,
+                4
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "skip_hangout",
+        "label": "Tolak & Fokus Aktivitas Lain",
+        "hint": "Kebahagiaan dan kesehatan terjaga",
+        "outcomes": [
+          {
+            "id": "fun_year",
+            "weight": 100,
+            "narrative": "Kamu menikmati waktu luang bersama teman dan hobi di luar kelas.",
+            "effects": {
+              "happiness": [
+                5,
+                9
+              ],
+              "health": [
+                2,
+                4
+              ],
+              "stress": [
+                -4,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "olympiad_provincial",
+    "title": "Olimpiade Sains Tahap 2: Tingkat Provinsi",
+    "description": "Sebagai juara kota, kini kamu bertanding melawan siswa terbaik se-provinsi untuk memperebutkan tiket Final Nasional!",
+    "category": "flag_followup",
+    "mood": "tense",
+    "minAge": 11,
+    "maxAge": 17,
+    "requiredFlags": [
+      "olympiad_district_won"
+    ],
+    "excludedFlags": [
+      "olympiad_national_won"
+    ],
+    "weight": 26,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "push_provincial",
+        "label": "Ikuti Karantina & Bertanding Maksimal",
+        "hint": "Hadiah lebih besar & tiket Final Nasional",
+        "outcomes": [
+          {
+            "id": "win_provincial",
+            "weight": 50,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.9
+              }
+            ],
+            "narrative": "Luar biasa! Kamu menyabet Juara 1 Provinsi dan melaju ke Final Olimpiade Nasional!",
+            "effects": {
+              "smarts": [
+                5,
+                8
+              ],
+              "reputation": [
+                5,
+                9
+              ],
+              "money": [
+                800,
+                1800
+              ],
+              "stress": [
+                5,
+                8
+              ],
+              "addFlags": [
+                "olympiad_national_won"
+              ]
+            }
+          },
+          {
+            "id": "provincial_honorable",
+            "weight": 50,
+            "narrative": "Kamu meraih peringkat harapan di tingkat provinsi. Sekolah tetap bangga padamu.",
+            "effects": {
+              "smarts": [
+                3,
+                5
+              ],
+              "reputation": [
+                3,
+                5
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "withdraw_provincial",
+        "label": "Mundur karena Jadwal Padat",
+        "hint": "Hindari stres berat",
+        "outcomes": [
+          {
+            "id": "rest_instead",
+            "weight": 100,
+            "narrative": "Kamu memilih menjaga kesehatan mental dan fokus pada pelajaran reguler.",
+            "effects": {
+              "stress": [
+                -5,
+                -2
+              ],
+              "happiness": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "olympiad_national",
+    "title": "Olimpiade Sains Tahap 3: Final Nasional!",
+    "description": "Inilah panggung puncak pelajar se-negara! Medali emas di sini akan melambungkan namamu dan membuka beasiswa bergengsi.",
+    "category": "flag_followup",
+    "mood": "tense",
+    "minAge": 12,
+    "maxAge": 18,
+    "requiredFlags": [
+      "olympiad_national_won"
+    ],
+    "excludedFlags": [
+      "olympiad_medal_done"
+    ],
+    "weight": 30,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "compete_national",
+        "label": "Berjuang untuk Medali Emas Nasional",
+        "hint": "Bonus beasiswa besar, Smarts & Reputasi melonjak",
+        "outcomes": [
+          {
+            "id": "gold_national",
+            "weight": 50,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 1.0
+              }
+            ],
+            "narrative": "MEDALI EMAS NASIONAL! Namamu diliput media nasional dan kamu menerima hadiah beasiswa besar!",
+            "effects": {
+              "smarts": [
+                6,
+                10
+              ],
+              "reputation": [
+                10,
+                16
+              ],
+              "money": [
+                3000,
+                6000
+              ],
+              "happiness": [
+                10,
+                15
+              ],
+              "addFlags": [
+                "olympiad_medal_done",
+                "academic_prodigy"
+              ]
+            }
+          },
+          {
+            "id": "silver_national",
+            "weight": 50,
+            "narrative": "Kamu membawa pulang Medali Perak Nasional! Prestasi membanggakan untuk masa depanmu.",
+            "effects": {
+              "smarts": [
+                4,
+                7
+              ],
+              "reputation": [
+                6,
+                10
+              ],
+              "money": [
+                1500,
+                3000
+              ],
+              "happiness": [
+                6,
+                10
+              ],
+              "addFlags": [
+                "olympiad_medal_done"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "family_heir_birth",
+    "title": "Babak Baru: Membangun Keluarga",
+    "description": "Hubungan pribadi Anda semakin serius. Pasangan mengajak membina keluarga dan memiliki keturunan sebagai penerus nama keluarga.",
+    "category": "life",
+    "mood": "happy",
+    "minAge": 23,
+    "maxAge": 45,
+    "requiredFlags": [
+      "is_married"
+    ],
+    "excludedFlags": [
+      "has_heir"
+    ],
+    "weight": 18,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "start_family",
+        "label": "Sambut Kehadiran Anak (Ahli Waris)",
+        "hint": "Membuka ahli waris untuk Legacy Mode, tambah biaya hidup",
+        "outcomes": [
+          {
+            "id": "heir_born",
+            "weight": 100,
+            "narrative": "Anak Anda lahir dengan sehat! Anda kini memiliki penerus yang kelak dapat melanjutkan warisan dan dunia yang Anda bentuk.",
+            "effects": {
+              "happiness": [
+                10,
+                16
+              ],
+              "money": [
+                -3500,
+                -1500
+              ],
+              "stress": [
+                2,
+                5
+              ],
+              "addFlags": [
+                "has_heir"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "focus_career",
+        "label": "Tunda Dulu, Fokus Karier",
+        "hint": "Fokus penuh pada ambisi pribadi",
+        "outcomes": [
+          {
+            "id": "career_focus",
+            "weight": 100,
+            "narrative": "Anda memilih memprioritaskan ambisi karier dan finansial tahun ini.",
+            "effects": {
+              "smarts": [
+                1,
+                3
+              ],
+              "happiness": [
+                -3,
+                1
+              ],
+              "stress": [
+                -2,
+                1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "wakil_boss_scandal",
+    "title": "Skandal Besar Mengguncang Elite Pemerintahan!",
+    "description": "Anda menerima bocoran bahwa tokoh senior di lingkaran pemerintahan sedang dibidik aparat atas kasus suap proyek. Sikap Anda akan menentukan citra dan modal politik ke depan.",
+    "category": "politics",
+    "mood": "tense",
+    "careers": [
+      "politician"
+    ],
+    "minAge": 25,
+    "weight": 26,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "distance_and_expose",
+        "label": "Bantu Penyidik & Ambil Alih Kepemimpinan",
+        "hint": "Momentum besar naikkan Reputasi & dukungan partai untuk Pemilu berikutnya, risiko balas dendam",
+        "outcomes": [
+          {
+            "id": "ascend_office",
+            "weight": 60,
+            "weightModifiers": [
+              {
+                "stat": "reputation",
+                "multiplier": 0.6
+              },
+              {
+                "stat": "ruleOfLaw",
+                "multiplier": 0.4
+              }
+            ],
+            "narrative": "Tokoh tersebut resmi dinonaktifkan! Publik memuji integritas Anda — Reputasi dan dukungan partai melonjak sebagai modal kuat menuju Pemilu berikutnya.",
+            "effects": {
+              "reputation": [
+                8,
+                15
+              ],
+              "stress": [
+                6,
+                10
+              ],
+              "addFlags": [
+                "political_survivor"
+              ]
+            }
+          },
+          {
+            "id": "backfire_clique",
+            "weight": 40,
+            "narrative": "Koalisi atasan terlalu kuat dan membalikkan opini. Anda ditekan di internal partai.",
+            "effects": {
+              "reputation": [
+                -8,
+                -3
+              ],
+              "stress": [
+                8,
+                14
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "stay_loyal",
+        "label": "Tunjukkan Loyalitas & Redam Isu",
+        "hint": "Aman dari konflik internal, tapi reputasi bisa ikut terseret",
+        "outcomes": [
+          {
+            "id": "loyal_reward",
+            "weight": 55,
+            "narrative": "Badai berlalu. Atasan Anda berterima kasih dan memberi akses dana politik yang lebih besar.",
+            "effects": {
+              "money": [
+                10000,
+                25000
+              ],
+              "reputation": [
+                -3,
+                2
+              ],
+              "addFlags": [
+                "strong_party_backing"
+              ]
+            }
+          },
+          {
+            "id": "dragged_down",
+            "weight": 45,
+            "narrative": "Media menuding Anda ikut melindungi praktik kotor. Elektabilitas Anda tergerus.",
+            "effects": {
+              "reputation": [
+                -10,
+                -4
+              ],
+              "heat": [
+                5,
+                12
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "insider_trading_tip",
+    "title": "Bocoran Kebijakan Pasar (Insider Tip)",
+    "description": "Seorang kolega dekat membisikkan bahwa pemerintah akan mengumumkan kontrak raksasa besok. Anda bisa memanfaatkan info ini untuk keuntungan instan.",
+    "category": "economy",
+    "mood": "tense",
+    "minAge": 22,
+    "weight": 14,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "execute_insider",
+        "label": "Manfaatkan Bocoran (Insider Trading)",
+        "hint": "Cuan besar, risiko audit & heat tergantung Rule of Law",
+        "minMoney": 5000,
+        "outcomes": [
+          {
+            "id": "big_profit",
+            "weight": 55,
+            "weightModifiers": [
+              {
+                "stat": "corruption",
+                "multiplier": 0.6
+              },
+              {
+                "stat": "ruleOfLaw",
+                "multiplier": -0.5
+              }
+            ],
+            "narrative": "Eksekusi sempurna! Posisi pasar Anda melonjak tajam sebelum pengumuman resmi.",
+            "effects": {
+              "money": [
+                25000,
+                70000
+              ],
+              "heat": [
+                8,
+                16
+              ],
+              "addFlags": [
+                "insider_trader"
+              ]
+            }
+          },
+          {
+            "id": "regulator_fine",
+            "weight": 45,
+            "narrative": "Otoritas bursa mendeteksi transaksi mencurigakan! Anda didenda berat dan nama Anda tercoreng.",
+            "effects": {
+              "money": [
+                -25000,
+                -10000
+              ],
+              "reputation": [
+                -12,
+                -5
+              ],
+              "heat": [
+                15,
+                25
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "decline_tip",
+        "label": "Tolak & Main Bersih",
+        "hint": "Tanpa risiko hukum, tambah ketenangan",
+        "outcomes": [
+          {
+            "id": "clean_hands",
+            "weight": 100,
+            "narrative": "Anda menolak info gelap tersebut. Reputasi integritas Anda tetap terjaga.",
+            "effects": {
+              "reputation": [
+                2,
+                5
+              ],
+              "stress": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "law_enforcement_bribe_offer",
+    "title": "Koper Uang dari Pengacara Sindikat",
+    "description": "Tersangka kasus besar yang Anda tangani mengirim perantara dengan tawaran uang tunai fantastis agar berkas perkaranya diperlemah.",
+    "category": "career",
+    "mood": "danger",
+    "careers": [
+      "police",
+      "prosecutor",
+      "judge"
+    ],
+    "weight": 22,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "reject_and_arrest",
+        "label": "Tolak & Tangkap Perantaranya",
+        "hint": "Reputasi melonjak, risiko ancaman sindikat",
+        "outcomes": [
+          {
+            "id": "heroic_stand",
+            "weight": 70,
+            "narrative": "Aksi Anda menjadi berita utama nasional! Institusi hukum memuji ketegasan Anda.",
+            "effects": {
+              "reputation": [
+                8,
+                14
+              ],
+              "happiness": [
+                4,
+                8
+              ],
+              "stress": [
+                3,
+                7
+              ]
+            }
+          },
+          {
+            "id": "syndicate_threat",
+            "weight": 30,
+            "narrative": "Sindikat mengirim teror ke rumah Anda. Anda selamat, namun tekanan mental meningkat tajam.",
+            "effects": {
+              "reputation": [
+                6,
+                10
+              ],
+              "stress": [
+                10,
+                18
+              ],
+              "health": [
+                -6,
+                -2
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "take_suitcase",
+        "label": "Terima Koper Uang",
+        "hint": "Kekayaan instan, risiko OTT & pemecatan",
+        "outcomes": [
+          {
+            "id": "got_away",
+            "weight": 50,
+            "weightModifiers": [
+              {
+                "stat": "corruption",
+                "multiplier": 0.7
+              },
+              {
+                "stat": "ruleOfLaw",
+                "multiplier": -0.6
+              }
+            ],
+            "narrative": "Kasus berakhir dengan vonis ringan. Koper uang kini aman di brankas Anda.",
+            "effects": {
+              "money": [
+                35000,
+                95000
+              ],
+              "heat": [
+                12,
+                22
+              ],
+              "reputation": [
+                -6,
+                -2
+              ],
+              "addFlags": [
+                "dirty_official"
+              ]
+            }
+          },
+          {
+            "id": "ott_caught",
+            "weight": 50,
+            "narrative": "Jebakan! Tim pengawas menangkap basah Anda. Anda dipecat tidak hormat dan didenda.",
+            "effects": {
+              "money": [
+                -20000,
+                -8000
+              ],
+              "reputation": [
+                -25,
+                -15
+              ],
+              "heat": [
+                25,
+                40
+              ],
+              "fireCareer": true
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "press_censorship_pressure",
+    "title": "Tekanan Redaksi & Ancaman Sensor",
+    "description": "Laporan investigasi Anda menyentuh lingkaran kekuasaan. Pihak berwenang menekan agar berita ditarik sebelum terbit.",
+    "category": "career",
+    "mood": "tense",
+    "careers": [
+      "journalist"
+    ],
+    "weight": 22,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "publish_anyway",
+        "label": "Tetap Terbitkan Demi Publik",
+        "hint": "Reputasi meroket, berbahaya jika kebebasan pers dibatasi",
+        "outcomes": [
+          {
+            "id": "pulitzer_fame",
+            "weight": 65,
+            "weightModifiers": [
+              {
+                "stat": "ruleOfLaw",
+                "multiplier": 0.6
+              }
+            ],
+            "narrative": "Berita Anda mengguncang parlemen dan meraih penghargaan jurnalisme nasional!",
+            "effects": {
+              "reputation": [
+                12,
+                18
+              ],
+              "money": [
+                5000,
+                12000
+              ],
+              "stress": [
+                5,
+                9
+              ]
+            }
+          },
+          {
+            "id": "silenced_arrest",
+            "weight": 35,
+            "narrative": "Aparat menggerebek kantor redaksi. Anda ditahan sementara dan didenda.",
+            "effects": {
+              "money": [
+                -8000,
+                -3000
+              ],
+              "heat": [
+                12,
+                22
+              ],
+              "reputation": [
+                5,
+                10
+              ],
+              "stress": [
+                10,
+                16
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "kill_story",
+        "label": "Tarik Berita & Main Aman",
+        "hint": "Aman dari tekanan, reputasi turun sedikit",
+        "outcomes": [
+          {
+            "id": "safe_desk",
+            "weight": 100,
+            "narrative": "Berita disimpan di laci. Karier Anda aman meski hati nurani terasa mengganjal.",
+            "effects": {
+              "reputation": [
+                -4,
+                -1
+              ],
+              "happiness": [
+                -5,
+                -2
+              ],
+              "stress": [
+                -3,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "flag_ott_audit",
+    "title": "Buntut Masa Lalu: Audit & Penyelidikan Mendadak!",
+    "description": "Rekam jejak transaksi gelap Anda beberapa tahun lalu akhirnya terendus oleh penyidik anti-korupsi dan media investigasi.",
+    "category": "flag_followup",
+    "mood": "danger",
+    "requiredFlags": [
+      "corrupt_politician"
+    ],
+    "weight": 28,
+    "cooldownYears": 7,
+    "choices": [
+      {
+        "id": "hire_top_lawyers",
+        "label": "Sewa Pengacara Elit & Lobi Media",
+        "hint": "Biaya sangat mahal, peluang lolos tinggi",
+        "minMoney": 30000,
+        "outcomes": [
+          {
+            "id": "case_dismissed",
+            "weight": 70,
+            "narrative": "Tim hukum Anda berhasil mementahkan bukti di pengadilan. Anda bebas meski citra tercoreng.",
+            "effects": {
+              "money": [
+                -45000,
+                -25000
+              ],
+              "heat": [
+                -15,
+                -8
+              ],
+              "reputation": [
+                -8,
+                -3
+              ],
+              "removeFlags": [
+                "corrupt_politician"
+              ]
+            }
+          },
+          {
+            "id": "partial_sanction",
+            "weight": 30,
+            "narrative": "Anda lolos dari penjara namun kehilangan jabatan dan harus membayar denda besar.",
+            "effects": {
+              "money": [
+                -60000,
+                -35000
+              ],
+              "reputation": [
+                -20,
+                -10
+              ],
+              "fireCareer": true,
+              "removeFlags": [
+                "corrupt_politician"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "face_trial",
+        "label": "Hadapi Persidangan Apa Adanya",
+        "hint": "Hemat uang, risiko kehilangan jabatan sangat tinggi",
+        "outcomes": [
+          {
+            "id": "convicted",
+            "weight": 75,
+            "narrative": "Pengadilan menyatakan Anda bersalah. Aset disita sebagian dan karier politik Anda runtuh.",
+            "effects": {
+              "money": [
+                -30000,
+                -15000
+              ],
+              "reputation": [
+                -25,
+                -15
+              ],
+              "stress": [
+                15,
+                22
+              ],
+              "fireCareer": true,
+              "removeFlags": [
+                "corrupt_politician"
+              ]
+            }
+          },
+          {
+            "id": "lucky_acquittal",
+            "weight": 25,
+            "narrative": "Saksi kunci mencabut keterangan di menit akhir. Anda bebas secara mengejutkan!",
+            "effects": {
+              "stress": [
+                8,
+                12
+              ],
+              "heat": [
+                -10,
+                -5
+              ],
+              "removeFlags": [
+                "corrupt_politician"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "health_lifestyle_warning",
+    "title": "Peringatan Kesehatan & Tekanan Hidup",
+    "description": "Pemeriksaan medis menunjukkan tekanan darah dan kelelahan Anda mulai mengganggu organ vital.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 32,
+    "weight": 14,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "medical_retreat",
+        "label": "Jalani Perawatan & Pola Hidup Sehat",
+        "hint": "Biaya medis, pulihkan kesehatan & kurangi stres",
+        "outcomes": [
+          {
+            "id": "recovered",
+            "weight": 100,
+            "narrative": "Program pemulihan berjalan baik. Stamina Anda kembali prima untuk bertahun-tahun ke depan.",
+            "effects": {
+              "money": [
+                -6000,
+                -2000
+              ],
+              "health": [
+                10,
+                18
+              ],
+              "stress": [
+                -16,
+                -8
+              ],
+              "happiness": [
+                4,
+                8
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ignore_doctor",
+        "label": "Abaikan, Jadwal Terlalu Padat",
+        "hint": "Tidak keluar uang, risiko kematian dini meningkat",
+        "outcomes": [
+          {
+            "id": "worsened",
+            "weight": 100,
+            "narrative": "Anda terus memaksakan diri. Tubuh Anda memberi sinyal kelelahan kronis.",
+            "effects": {
+              "health": [
+                -12,
+                -5
+              ],
+              "stress": [
+                6,
+                12
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "economic_boom_opportunity",
+    "title": "Gelombang Investasi & Peluang Proyek",
+    "description": "Sektor swasta sedang bergairah. Sebuah konsorsium menawarkan Anda masuk dalam proyek infrastruktur atau startup strategis.",
+    "category": "economy",
+    "mood": "happy",
+    "minAge": 20,
+    "weight": 15,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "invest_project",
+        "label": "Tanamkan Modal ($8.000)",
+        "hint": "Peluang untung 2x-3x lipat, ada risiko gagal bayar",
+        "minMoney": 8000,
+        "outcomes": [
+          {
+            "id": "project_boom",
+            "weight": 60,
+            "weightModifiers": [
+              {
+                "stat": "smarts",
+                "multiplier": 0.5
+              }
+            ],
+            "narrative": "Proyek melampaui target! Dividen besar mengalir ke rekening Anda.",
+            "effects": {
+              "money": [
+                14000,
+                32000
+              ],
+              "reputation": [
+                3,
+                6
+              ],
+              "happiness": [
+                5,
+                9
+              ]
+            }
+          },
+          {
+            "id": "project_flop",
+            "weight": 40,
+            "narrative": "Kenaikan inflasi membuat proyek tersendat. Sebagian modal Anda hangus.",
+            "effects": {
+              "money": [
+                -8000,
+                -5000
+              ],
+              "stress": [
+                5,
+                9
+              ],
+              "happiness": [
+                -6,
+                -2
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "pass_project",
+        "label": "Simpan Kas dengan Aman",
+        "hint": "Tanpa risiko kerugian",
+        "outcomes": [
+          {
+            "id": "kept_cash",
+            "weight": 100,
+            "narrative": "Anda memilih bersikap konservatif dan menjaga likuiditas kas.",
+            "effects": {
+              "stress": [
+                -2,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen_ponzi_offer",
+    "title": "Tawaran Investasi Imbal Hasil 40%/Bulan",
+    "description": "Kenalan lama menawari Anda masuk ke grup investasi privat dengan janji keuntungan luar biasa dalam waktu singkat.",
+    "category": "economy",
+    "mood": "tense",
+    "minAge": 20,
+    "weight": 10,
+    "cooldownYears": 10,
+    "choices": [
+      {
+        "id": "join_ponzi",
+        "label": "Ikut Tanam Modal ($2.000)",
+        "hint": "Peluang untung cepat atau tertipu skema bodong",
+        "outcomes": [
+          {
+            "id": "ponzi_scam",
+            "weight": 72,
+            "narrative": "Ternyata investasi bodong! Pengelola kabur membawa dana Anda.",
+            "effects": {
+              "money": [
+                -2000,
+                -2000
+              ],
+              "stress": [
+                8,
+                14
+              ],
+              "happiness": [
+                -8,
+                -4
+              ]
+            }
+          },
+          {
+            "id": "ponzi_exit",
+            "weight": 28,
+            "narrative": "Anda sempat tarik dana sebelum skema runtuh, untung tipis tapi deg-degan.",
+            "effects": {
+              "money": [
+                1200,
+                2600
+              ],
+              "stress": [
+                6,
+                10
+              ],
+              "heat": [
+                3,
+                6
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "report_ponzi",
+        "label": "Tolak & Laporkan ke Otoritas",
+        "hint": "Reputasi & Smarts naik, sedikit menyita waktu",
+        "outcomes": [
+          {
+            "id": "rep_ok",
+            "weight": 100,
+            "narrative": "Laporan Anda menyelamatkan banyak warga dari penipuan. Reputasi Anda naik.",
+            "effects": {
+              "reputation": [
+                3,
+                6
+              ],
+              "smarts": [
+                1,
+                2
+              ],
+              "stress": [
+                2,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen_disaster_relief",
+    "title": "Bencana Banjir Bandang Melanda Kota",
+    "description": "Hujan ekstrem memicu banjir besar di beberapa distrik. Warga membutuhkan bantuan logistik dan relawan segera.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 16,
+    "weight": 10,
+    "cooldownYears": 9,
+    "choices": [
+      {
+        "id": "donate_relief",
+        "label": "Donasi Logistik ($600)",
+        "hint": "Reputasi & Happy naik, kas berkurang",
+        "outcomes": [
+          {
+            "id": "don_ok",
+            "weight": 100,
+            "narrative": "Bantuan Anda meringankan beban pengungsi. Citra sosial Anda meningkat.",
+            "effects": {
+              "money": [
+                -600,
+                -600
+              ],
+              "reputation": [
+                4,
+                7
+              ],
+              "happiness": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "volunteer_field",
+        "label": "Turun Langsung Jadi Relawan",
+        "hint": "Reputasi naik, tapi menguras Health & Stres",
+        "outcomes": [
+          {
+            "id": "vol_ok",
+            "weight": 100,
+            "narrative": "Anda berjibaku di posko pengungsian. Lelah luar biasa, tapi sangat bermakna.",
+            "effects": {
+              "reputation": [
+                5,
+                8
+              ],
+              "happiness": [
+                5,
+                8
+              ],
+              "health": [
+                -5,
+                -2
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "stay_safe",
+        "label": "Fokus Amankan Keluarga Sendiri",
+        "hint": "Aman & hemat, tanpa tambahan reputasi",
+        "outcomes": [
+          {
+            "id": "safe_ok",
+            "weight": 100,
+            "narrative": "Anda memastikan rumah dan keluarga aman terlebih dahulu.",
+            "effects": {
+              "stress": [
+                -2,
+                0
+              ],
+              "reputation": [
+                -1,
+                0
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen_upskill_workshop",
+    "title": "Sertifikasi Profesional & Pelatihan Intensif",
+    "description": "Sebuah lembaga ternama membuka kelas akselerasi kepemimpinan dan analisis data selama akhir pekan.",
+    "category": "career",
+    "mood": "neutral",
+    "minAge": 18,
+    "weight": 11,
+    "cooldownYears": 7,
+    "choices": [
+      {
+        "id": "take_course",
+        "label": "Ikuti Pelatihan ($750)",
+        "hint": "Smarts & Reputasi naik, Stres bertambah",
+        "outcomes": [
+          {
+            "id": "crs_ok",
+            "weight": 100,
+            "narrative": "Materi pelatihan sangat relevan dan memperluas jejaring profesional Anda.",
+            "effects": {
+              "money": [
+                -750,
+                -750
+              ],
+              "smarts": [
+                4,
+                7
+              ],
+              "reputation": [
+                2,
+                4
+              ],
+              "stress": [
+                4,
+                6
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "skip_course",
+        "label": "Lewati & Istirahat Akhir Pekan",
+        "hint": "Stres turun, Health terjaga",
+        "outcomes": [
+          {
+            "id": "skp_ok",
+            "weight": 100,
+            "narrative": "Anda memilih memulihkan energi di rumah.",
+            "effects": {
+              "stress": [
+                -5,
+                -2
+              ],
+              "health": [
+                1,
+                3
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol_food_price_crisis",
+    "title": "Krisis Harga Pangan & Protes Warga",
+    "description": "Harga bahan pokok melonjak tajam menjelang musim panen. Media menyorot respons Anda sebagai pejabat politik.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 22,
+    "careers": [
+      "politician"
+    ],
+    "weight": 14,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "subsidize_market",
+        "label": "Gelar Operasi Pasar & Subsidi Darurat ($2.500)",
+        "hint": "Reputasi & Acceptance Rate naik, biaya besar",
+        "outcomes": [
+          {
+            "id": "sub_ok",
+            "weight": 100,
+            "narrative": "Warga mengapresiasi langkah cepat Anda menstabilkan harga pasar.",
+            "effects": {
+              "money": [
+                -2500,
+                -2500
+              ],
+              "reputation": [
+                5,
+                9
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "blame_global",
+        "label": "Salahkan Faktor Ekonomi Global di Media",
+        "hint": "Hemat kas, tapi berisiko menurunkan kepercayaan publik",
+        "outcomes": [
+          {
+            "id": "blm_bad",
+            "weight": 70,
+            "narrative": "Pernyataan Anda dianggap lepas tangan dan dikritik keras netizen.",
+            "effects": {
+              "reputation": [
+                -6,
+                -3
+              ],
+              "stress": [
+                4,
+                7
+              ]
+            }
+          },
+          {
+            "id": "blm_ok",
+            "weight": 30,
+            "narrative": "Sebagian pengamat menerima penjelasan makroekonomi Anda.",
+            "effects": {
+              "reputation": [
+                1,
+                3
+              ],
+              "stress": [
+                2,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol_oligarch_deal",
+    "title": "Tawaran Dana Koalisi dari Konglomerat",
+    "description": "Seorang taipan menawarkan dukungan dana politik besar dengan imbalan kelonggaran regulasi proyeknya.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 24,
+    "careers": [
+      "politician"
+    ],
+    "weight": 12,
+    "cooldownYears": 7,
+    "choices": [
+      {
+        "id": "accept_oligarch",
+        "label": "Terima Dana Dukungan (+$18.000)",
+        "hint": "Kas melonjak, tapi Heat naik & rawan skandal",
+        "outcomes": [
+          {
+            "id": "oli_ok",
+            "weight": 100,
+            "narrative": "Dana masuk ke kas politik Anda, namun wartawan investigasi mulai mencium jejaknya.",
+            "effects": {
+              "money": [
+                18000,
+                18000
+              ],
+              "heat": [
+                10,
+                16
+              ],
+              "reputation": [
+                -5,
+                -2
+              ],
+              "addFlags": [
+                "coalition_debt"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "reject_oligarch",
+        "label": "Tolak Tegas di Hadapan Publik",
+        "hint": "Reputasi & integritas naik, tekanan lawan meningkat",
+        "outcomes": [
+          {
+            "id": "oli_rej",
+            "weight": 100,
+            "narrative": "Sikap bersih Anda dipuji publik, meski jaringan taipan mulai memusuhi Anda.",
+            "effects": {
+              "reputation": [
+                6,
+                10
+              ],
+              "stress": [
+                5,
+                8
+              ],
+              "heat": [
+                2,
+                4
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "pol_student_rally",
+    "title": "Aksi Demonstrasi Mahasiswa & Serikat Buruh",
+    "description": "Ribuan demonstran mengepung gedung pemerintahan menuntut transparansi anggaran dan upah layak.",
+    "category": "politics",
+    "mood": "tense",
+    "minAge": 22,
+    "careers": [
+      "politician"
+    ],
+    "weight": 13,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "meet_protesters",
+        "label": "Temui Langsung & Buka Dialog Terbuka",
+        "hint": "Reputasi naik jika mulus, risiko dicemooh & Stres tinggi",
+        "outcomes": [
+          {
+            "id": "dlg_ok",
+            "weight": 70,
+            "narrative": "Keberanian Anda berdialog langsung meredakan massa dan menaikkan simpati publik!",
+            "effects": {
+              "reputation": [
+                6,
+                10
+              ],
+              "stress": [
+                6,
+                10
+              ],
+              "happiness": [
+                2,
+                4
+              ]
+            }
+          },
+          {
+            "id": "dlg_bad",
+            "weight": 30,
+            "narrative": "Suasana memanas dan Anda terpaksa dievakuasi petugas keamanan.",
+            "effects": {
+              "reputation": [
+                -4,
+                -1
+              ],
+              "stress": [
+                9,
+                14
+              ],
+              "health": [
+                -3,
+                -1
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "tighten_security",
+        "label": "Kerahkan Pengamanan Ketat & Tolak Bertemu",
+        "hint": "Aman secara fisik, tapi citra otoriter & Reputasi turun",
+        "outcomes": [
+          {
+            "id": "sec_ok",
+            "weight": 100,
+            "narrative": "Massa berhasil dibubarkan, namun media menyoroti sikap dingin Anda.",
+            "effects": {
+              "reputation": [
+                -7,
+                -4
+              ],
+              "heat": [
+                4,
+                8
+              ],
+              "stress": [
+                3,
+                5
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

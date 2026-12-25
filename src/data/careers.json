@@ -1,0 +1,1783 @@
+[
+  {
+    "id": "politician",
+    "name": "Politisi & Pemerintahan",
+    "cluster": "politics",
+    "description": "Meniti karier dari kader daerah, posisi Wakil (sidekick), Kepala Daerah, hingga puncak kekuasaan Presiden.",
+    "entryCost": 500,
+    "minAge": 18,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Relawan & Kader Partai",
+        "salary": 4800,
+        "minSmarts": 40,
+        "minReputation": 25,
+        "isPoliticalOffice": false,
+        "stressPerYear": 4,
+        "reputationPerYear": 2
+      },
+      {
+        "tier": 2,
+        "title": "Anggota DPRD",
+        "salary": 18000,
+        "minSmarts": 48,
+        "minReputation": 42,
+        "minAge": 21,
+        "isPoliticalOffice": true,
+        "stressPerYear": 6,
+        "reputationPerYear": 3
+      },
+      {
+        "tier": 3,
+        "title": "Wakil Bupati / Wakil Walikota",
+        "salary": 32000,
+        "minSmarts": 50,
+        "minReputation": 50,
+        "minAge": 25,
+        "isSidekick": true,
+        "isPoliticalOffice": true,
+        "stressPerYear": 8,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 4,
+        "title": "Bupati / Walikota",
+        "salary": 48000,
+        "minSmarts": 55,
+        "minReputation": 60,
+        "minAge": 28,
+        "isPoliticalOffice": true,
+        "stressPerYear": 11,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 5,
+        "title": "Wakil Gubernur",
+        "salary": 62000,
+        "minSmarts": 60,
+        "minReputation": 68,
+        "minAge": 30,
+        "isSidekick": true,
+        "isPoliticalOffice": true,
+        "stressPerYear": 10,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 6,
+        "title": "Gubernur",
+        "salary": 85000,
+        "minSmarts": 65,
+        "minReputation": 75,
+        "minAge": 32,
+        "isPoliticalOffice": true,
+        "stressPerYear": 13,
+        "reputationPerYear": 6
+      },
+      {
+        "tier": 7,
+        "title": "Menteri Kabinet",
+        "salary": 115000,
+        "minSmarts": 68,
+        "minReputation": 72,
+        "minAge": 30,
+        "isPoliticalOffice": true,
+        "isAppointive": true,
+        "stressPerYear": 15,
+        "reputationPerYear": 6
+      },
+      {
+        "tier": 8,
+        "title": "Wakil Presiden",
+        "salary": 150000,
+        "minSmarts": 72,
+        "minReputation": 84,
+        "minAge": 35,
+        "isSidekick": true,
+        "isPoliticalOffice": true,
+        "stressPerYear": 14,
+        "reputationPerYear": 7
+      },
+      {
+        "tier": 9,
+        "title": "Presiden / Kepala Negara",
+        "salary": 220000,
+        "minSmarts": 75,
+        "minReputation": 88,
+        "minAge": 38,
+        "isHeadOfState": true,
+        "isPoliticalOffice": true,
+        "stressPerYear": 18,
+        "reputationPerYear": 8
+      }
+    ],
+    "actions": [
+      {
+        "id": "pol_grassroots",
+        "label": "Konsolidasi Kader & Akar Rumput",
+        "description": "Membangun basis dukungan partai dan warga untuk modal pencalonan.",
+        "minTier": 1,
+        "cost": 300,
+        "riskHint": "Reputasi naik & bangun dukungan partai, Stres +3",
+        "effects": {
+          "reputation": [
+            3,
+            6
+          ],
+          "stress": [
+            2,
+            4
+          ],
+          "addFlag": "strong_party_backing"
+        },
+        "successText": "Basis akar rumput dan dukungan internal partai Anda menguat!"
+      },
+      {
+        "id": "pol_blusukan",
+        "label": "Turun ke Lapangan & Kampanye",
+        "description": "Menemui konstituen untuk menaikkan elektabilitas dan citra publik.",
+        "cost": 1500,
+        "riskHint": "Risiko rendah, tambah reputasi",
+        "effects": {
+          "reputation": [
+            4,
+            9
+          ],
+          "stress": [
+            2,
+            5
+          ],
+          "happiness": [
+            1,
+            4
+          ]
+        },
+        "successText": "Kunjungan lapangan Anda disambut hangat media dan warga."
+      },
+      {
+        "id": "pol_lobby_coalition",
+        "label": "Lobi Koalisi & Partai",
+        "description": "Mengamankan dukungan fraksi untuk promosi jabatan atau pencalonan Wakil/Kepala Daerah.",
+        "cost": 5000,
+        "riskHint": "Biaya tinggi, percepat karier politik",
+        "effects": {
+          "reputation": [
+            3,
+            7
+          ],
+          "stress": [
+            4,
+            8
+          ],
+          "addFlag": "strong_party_backing"
+        },
+        "successText": "Elite partai menyepakati koalisi strategis mendukung langkah Anda."
+      },
+      {
+        "id": "pol_kickback",
+        "label": "Terima Dana Proyek Gelap",
+        "description": "Mengambil komisi proyek infrastruktur secara diam-diam.",
+        "isIllegal": true,
+        "riskHint": "Uang besar, risiko tinggi OTT & heat",
+        "effects": {
+          "money": [
+            25000,
+            75000
+          ],
+          "heat": [
+            12,
+            24
+          ],
+          "reputation": [
+            -8,
+            -2
+          ],
+          "addFlag": "corrupt_politician"
+        },
+        "failChanceBase": 0.3,
+        "failText": "Transaksi bocor ke penyidik! Nama Anda terseret penyelidikan korupsi.",
+        "successText": "Dana proyek mengalir rapi ke rekening perantara.",
+        "minTier": 2
+      },
+      {
+        "id": "pol_recess",
+        "label": "Reses & Serap Aspirasi",
+        "description": "Pulang ke daerah pemilihan mendengar keluhan warga.",
+        "minTier": 2,
+        "riskHint": "Reputasi naik, melelahkan",
+        "effects": {
+          "reputation": [
+            3,
+            6
+          ],
+          "stress": [
+            2,
+            5
+          ]
+        },
+        "successText": "Warga merasa didengar; elektabilitas Anda menguat.",
+        "cost": 800
+      },
+      {
+        "id": "pol_committee",
+        "label": "Rapat Komisi & Kawal Anggaran",
+        "description": "Mengkritisi anggaran dan kebijakan di komisi.",
+        "minTier": 2,
+        "riskHint": "Smarts naik, stres tinggi",
+        "effects": {
+          "smarts": [
+            1,
+            3
+          ],
+          "reputation": [
+            2,
+            5
+          ],
+          "stress": [
+            5,
+            9
+          ],
+          "happiness": [
+            -3,
+            0
+          ]
+        },
+        "successText": "Anda dikenal teliti mengawal anggaran, meski jam kerja menggila."
+      },
+      {
+        "id": "pol_interpelasi",
+        "label": "Interpelasi Pemerintah",
+        "description": "Menggugat kebijakan eksekutif di muka umum.",
+        "minTier": 2,
+        "riskHint": "Reputasi naik, risiko dilawan balik",
+        "effects": {
+          "reputation": [
+            5,
+            9
+          ],
+          "heat": [
+            3,
+            7
+          ],
+          "stress": [
+            4,
+            8
+          ]
+        },
+        "successText": "Interpelasi Anda jadi headline dan memantik debat nasional.",
+        "failChanceBase": 0.2,
+        "failText": "Interpelasi dipatahkan fraksi pendukung pemerintah; Anda dicap oportunis."
+      },
+      {
+        "id": "pol_project",
+        "label": "Resmikan Proyek Daerah",
+        "description": "Meresmikan infrastruktur untuk mengamankan basis pemilih.",
+        "minTier": 4,
+        "riskHint": "Biaya besar, bisa molor",
+        "effects": {
+          "reputation": [
+            6,
+            12
+          ],
+          "happiness": [
+            2,
+            4
+          ],
+          "stress": [
+            4,
+            8
+          ]
+        },
+        "successText": "Peresmian proyek disambut warga dan memperkuat basis suara.",
+        "cost": 20000,
+        "failChanceBase": 0.15,
+        "failText": "Proyek molor dan diwarnai dugaan mark-up; reputasi tergerus."
+      },
+      {
+        "id": "pol_crisis_presser",
+        "label": "Konferensi Pers Krisis",
+        "description": "Meredam isu panas lewat konferensi pers.",
+        "minTier": 4,
+        "riskHint": "Stres tinggi, hasil tak pasti",
+        "effects": {
+          "reputation": [
+            3,
+            7
+          ],
+          "stress": [
+            6,
+            10
+          ]
+        },
+        "successText": "Jawaban tegas Anda menenangkan publik.",
+        "failChanceBase": 0.2,
+        "failText": "Salah ucap di depan kamera; potongan videonya viral."
+      },
+      {
+        "id": "pol_speech",
+        "label": "Pidato Publik Besar",
+        "description": "Pidato strategis untuk membentuk narasi nasional.",
+        "minTier": 6,
+        "riskHint": "Reputasi besar, tekanan besar",
+        "effects": {
+          "reputation": [
+            5,
+            10
+          ],
+          "stress": [
+            6,
+            10
+          ],
+          "smarts": [
+            0,
+            1
+          ]
+        },
+        "successText": "Pidato Anda dikutip luas dan membentuk agenda nasional.",
+        "failChanceBase": 0.15,
+        "failText": "Pidato dianggap pencitraan kosong dan dirisak warganet."
+      },
+      {
+        "id": "pol_sidak_layanan",
+        "label": "Sidak Proyek & Layanan Daerah",
+        "description": "Mengecek langsung kinerja dinas dan pelayanan warga di lapangan.",
+        "minTier": 3,
+        "cost": 1200,
+        "riskHint": "Acceptance & Rep naik kuat, risiko tudingan pencitraan",
+        "effects": {
+          "reputation": [4, 8],
+          "stress": [3, 6],
+          "happiness": [1, 3]
+        },
+        "successText": "Sidak Anda membongkar layanan lambat dan mendapat apresiasi luas warga!",
+        "failChanceBase": 0.16,
+        "failText": "Sidak dinilai seremonial; pejabat daerah dan media mengkritik langkah Anda."
+      },
+      {
+        "id": "pol_rakor_provinsi",
+        "label": "Forum Investasi & Rakor Provinsi",
+        "description": "Menyelaraskan Bupati/Wali Kota dan menarik investor strategis ke provinsi.",
+        "minTier": 5,
+        "cost": 6000,
+        "riskHint": "Smarts & Rep teknokratis naik, Stres +6",
+        "effects": {
+          "reputation": [5, 9],
+          "smarts": [1, 3],
+          "stress": [5, 8]
+        },
+        "successText": "Komitmen investasi baru masuk ke provinsi dan posisi tawar nasional Anda menguat.",
+        "failChanceBase": 0.15,
+        "failText": "Koordinasi terhambat tarik-menarik kepentingan daerah; target investasi meleset."
+      },
+      {
+        "id": "pol_permen_kebijakan",
+        "label": "Terbitkan Peraturan Menteri",
+        "description": "Menetapkan regulasi sektoral nasional sesuai portofolio kementerian Anda.",
+        "minTier": 7,
+        "cost": 2500,
+        "riskHint": "Pengaruh nasional besar, rawan polemik bila tergesa",
+        "effects": {
+          "reputation": [5, 10],
+          "smarts": [1, 2],
+          "stress": [6, 10]
+        },
+        "successText": "Peraturan Menteri Anda dipuji sebagai terobosan teknokratis nasional!",
+        "failChanceBase": 0.18,
+        "failText": "Regulasi menuai penolakan pelaku usaha dan DPR; Anda terpaksa merevisinya."
+      },
+      {
+        "id": "pol_raker_dpr",
+        "label": "Rapat Kerja & Adu Argumen DPR",
+        "description": "Mempertahankan anggaran dan kinerja kementerian di hadapan parlemen.",
+        "minTier": 7,
+        "cost": 500,
+        "riskHint": "Smarts & Acceptance naik, Stres tinggi",
+        "effects": {
+          "reputation": [4, 8],
+          "smarts": [1, 3],
+          "stress": [6, 10]
+        },
+        "successText": "Paparan berbasis data Anda membungkam kritik dan meloloskan anggaran kementerian.",
+        "failChanceBase": 0.2,
+        "failText": "Anda dicecar tajam oleh komisi DPR hingga potongan videonya viral di media."
+      },
+      {
+        "id": "pol_sidang_kabinet",
+        "label": "Sidang Kabinet Paripurna",
+        "description": "Mengarahkan seluruh menteri untuk menyelaraskan kebijakan ekonomi & stabilitas.",
+        "minTier": 8,
+        "cost": 1500,
+        "riskHint": "Stabilitas & Rep naik, tekanan tinggi",
+        "effects": {
+          "reputation": [5, 9],
+          "stress": [6, 10]
+        },
+        "successText": "Arahan tegas Anda menyatukan langkah kabinet dan menenangkan pasar.",
+        "failChanceBase": 0.15,
+        "failText": "Terjadi perbedaan pandangan terbuka antarmenteri yang bocor ke pers."
+      },
+      {
+        "id": "pol_diplomasi_ktt",
+        "label": "Diplomasi & KTT Luar Negeri",
+        "description": "Mewakili negara di forum internasional untuk perjanjian dagang dan prestise.",
+        "minTier": 8,
+        "cost": 8000,
+        "riskHint": "Prestise tinggi, biaya & kelelahan besar",
+        "effects": {
+          "reputation": [6, 12],
+          "smarts": [1, 3],
+          "stress": [6, 11]
+        },
+        "successText": "Pidato diplomasi Anda di KTT mengangkat martabat negara dan menarik mitra global!",
+        "failChanceBase": 0.14,
+        "failText": "Perundingan dagang menemui jalan buntu dan dinilai kurang menguntungkan."
+      },
+      {
+        "id": "pol_perppu_darurat",
+        "label": "Terbitkan Perppu & Kebijakan Darurat",
+        "description": "Menggunakan kewenangan puncak kepala negara untuk memutus kebuntuan krisis.",
+        "minTier": 9,
+        "cost": 3000,
+        "riskHint": "Dampak ekstrem: stabilitas melonjak atau memicu Heat parlemen",
+        "effects": {
+          "reputation": [6, 11],
+          "heat": [4, 9],
+          "stress": [8, 12]
+        },
+        "successText": "Kebijakan darurat Anda langsung memulihkan kendali negara di saat genting!",
+        "failChanceBase": 0.25,
+        "failText": "Perppu dianggap otoriter oleh oposisi; gelombang kritik parlemen memanas."
+      },
+      {
+        "id": "pol_reshuffle",
+        "label": "Reshuffle Kabinet",
+        "description": "Merombak jajaran untuk menyegarkan pemerintahan.",
+        "minTier": 9,
+        "riskHint": "Berisiko memicu perlawanan koalisi",
+        "effects": {
+          "reputation": [
+            4,
+            10
+          ],
+          "heat": [
+            2,
+            6
+          ],
+          "stress": [
+            8,
+            12
+          ]
+        },
+        "successText": "Reshuffle berjalan mulus dan memperkuat kendali Anda.",
+        "failChanceBase": 0.25,
+        "failText": "Partai pendukung marah karena kehilangan kursi; koalisi retak."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "artist",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minReputation": 65,
+        "label": "Pinangan Running Mate (Wakil Bupati/Walikota)",
+        "description": "Popularitas Anda sebagai figur publik membuat koalisi meminang Anda menjadi Wakil Kepala Daerah."
+      },
+      {
+        "fromCareer": "athlete",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minReputation": 60,
+        "label": "Pinangan Running Mate (Wakil Bupati/Walikota)",
+        "description": "Status legenda olahraga membuat partai mengusung Anda sebagai pendamping kandidat."
+      },
+      {
+        "fromCareer": "entrepreneur",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minMoney": 80000,
+        "label": "Jalur Modal Koalisi (Wakil Bupati/Walikota)",
+        "description": "Sebagai penyandang dana koalisi, Anda mengamankan kursi Wakil Kepala Daerah."
+      },
+      {
+        "fromCareer": "journalist",
+        "minFromTier": 2,
+        "targetTier": 1,
+        "minReputation": 55,
+        "label": "Masuk Parlemen Daerah (DPRD)",
+        "description": "Rekam jejak media memudahkan Anda langsung terpilih sebagai legislator daerah."
+      },
+      {
+        "fromCareer": "military",
+        "minFromTier": 2,
+        "targetTier": 4,
+        "minReputation": 65,
+        "label": "Purnawirawan ke Wakil Gubernur",
+        "description": "Jaringan dan ketokohan militer membuat Anda diusung langsung ke tingkat provinsi."
+      },
+      {
+        "fromCareer": "criminal",
+        "minFromTier": 3,
+        "targetTier": 1,
+        "minMoney": 150000,
+        "requiresCorruptionAbove": 55,
+        "label": "Cuci Reputasi ke Politik",
+        "description": "Di negara dengan korupsi tinggi, uang sindikat membuka pintu masuk ke kursi DPRD."
+      }
+    ],
+    "requiresCleanRecord": true
+  },
+  {
+    "id": "police",
+    "name": "Kepolisian",
+    "cluster": "law_security",
+    "description": "Penegak hukum garis depan: patroli, investigasi sindikat, dan dilema integritas vs suap.",
+    "entryCost": 500,
+    "minAge": 19,
+    "maxEntryAge": 32,
+    "requiresCleanRecord": true,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Bintara / Penyidik Lapangan",
+        "salary": 16000,
+        "minSmarts": 40,
+        "stressPerYear": 7,
+        "reputationPerYear": 2
+      },
+      {
+        "tier": 2,
+        "title": "Kepala Unit Reserse / Komandan Wilayah",
+        "salary": 38000,
+        "minSmarts": 55,
+        "minReputation": 50,
+        "stressPerYear": 10,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 3,
+        "title": "Pimpinan Tinggi Kepolisian (Kapolri)",
+        "salary": 85000,
+        "minSmarts": 68,
+        "minReputation": 72,
+        "stressPerYear": 14,
+        "reputationPerYear": 6
+      }
+    ],
+    "actions": [
+      {
+        "id": "pol_raid",
+        "label": "Operasi Penggerebekan Sindikat",
+        "description": "Memimpin penangkapan kriminal kelas kakap.",
+        "riskHint": "Risiko cedera, naikkan reputasi",
+        "effects": {
+          "reputation": [
+            5,
+            10
+          ],
+          "health": [
+            -8,
+            -1
+          ],
+          "stress": [
+            4,
+            8
+          ],
+          "money": [
+            1500,
+            4000
+          ]
+        },
+        "failChanceBase": 0.22,
+        "failText": "Baku tembak terjadi! Anda mengalami luka ringan namun tetap selamat.",
+        "successText": "Operasi sukses besar! Media menyorot keberanian unit Anda."
+      },
+      {
+        "id": "pol_bribe",
+        "label": "Tutup Mata Kasus (Terima Suap)",
+        "description": "Menghentikan berkas penyelidikan dengan imbalan uang tunai.",
+        "isIllegal": true,
+        "riskHint": "Uang cepat, risiko pemecatan & heat",
+        "effects": {
+          "money": [
+            12000,
+            35000
+          ],
+          "heat": [
+            10,
+            20
+          ],
+          "reputation": [
+            -6,
+            -2
+          ],
+          "addFlag": "dirty_cop"
+        },
+        "failChanceBase": 0.28,
+        "failText": "Divisi Profesi & Pengamanan mencium transaksi gelap Anda!",
+        "successText": "Berkas kasus 'hilang' dan amplop tebal masuk kantong."
+      },
+      {
+        "id": "cop_patrol",
+        "label": "Patroli & Pengamanan",
+        "description": "Tugas lapangan menjaga ketertiban.",
+        "minTier": 1,
+        "riskHint": "Stabil, kelelahan",
+        "effects": {
+          "reputation": [
+            1,
+            3
+          ],
+          "stress": [
+            3,
+            6
+          ],
+          "health": [
+            -2,
+            0
+          ]
+        },
+        "successText": "Patroli aman; kepercayaan warga bertambah."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "military",
+        "minFromTier": 1,
+        "targetTier": 2,
+        "maxHeat": 15,
+        "label": "Alih Tugas ke Perwira Polisi",
+        "description": "Pengalaman komando militer memudahkan transfer langsung ke level perwira."
+      }
+    ]
+  },
+  {
+    "id": "prosecutor",
+    "name": "Kejaksaan",
+    "cluster": "law_security",
+    "description": "Menyusun dakwaan, membongkar korupsi elit, dan menghadapi tekanan politik maupun mafia.",
+    "entryCost": 4000,
+    "minAge": 22,
+    "requiresCleanRecord": true,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Jaksa Penuntut Umum",
+        "salary": 24000,
+        "minSmarts": 60,
+        "stressPerYear": 8,
+        "reputationPerYear": 3
+      },
+      {
+        "tier": 2,
+        "title": "Jaksa Khusus Korupsi & Kejahatan Berat",
+        "salary": 52000,
+        "minSmarts": 72,
+        "minReputation": 58,
+        "stressPerYear": 12,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 3,
+        "title": "Jaksa Agung",
+        "salary": 105000,
+        "minSmarts": 80,
+        "minReputation": 78,
+        "stressPerYear": 15,
+        "reputationPerYear": 7
+      }
+    ],
+    "actions": [
+      {
+        "id": "pros_indict",
+        "label": "Tuntut Tokoh Korup",
+        "description": "Menyeret pejabat atau konglomerat ke meja hijau.",
+        "riskHint": "Reputasi tinggi, stres & tekanan besar",
+        "effects": {
+          "reputation": [
+            6,
+            12
+          ],
+          "smarts": [
+            1,
+            3
+          ],
+          "stress": [
+            5,
+            10
+          ],
+          "addFlag": "anti_corruption_hero"
+        },
+        "successText": "Dakwaan Anda terbukti kuat di persidangan dan dipuji publik."
+      },
+      {
+        "id": "pros_plea",
+        "label": "Negosiasi Tuntutan",
+        "description": "Menyelesaikan perkara lebih cepat lewat kesepakatan.",
+        "minTier": 1,
+        "riskHint": "Aman, hasil kecil",
+        "effects": {
+          "reputation": [
+            1,
+            3
+          ],
+          "stress": [
+            2,
+            5
+          ]
+        },
+        "successText": "Perkara selesai efisien tanpa kegaduhan."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "police",
+        "minFromTier": 2,
+        "targetTier": 1,
+        "minSmarts": 60,
+        "maxHeat": 10,
+        "label": "Alih Profesi ke Jaksa",
+        "description": "Latar belakang penyidik memudahkan Anda lulus seleksi kejaksaan."
+      },
+      {
+        "fromCareer": "judge",
+        "minFromTier": 1,
+        "targetTier": 2,
+        "maxHeat": 10,
+        "label": "Pindah ke Jaksa Khusus",
+        "description": "Pengalaman mengadili membuat Anda dipercaya memimpin penuntutan khusus."
+      }
+    ]
+  },
+  {
+    "id": "judge",
+    "name": "Kehakiman",
+    "cluster": "law_security",
+    "description": "Penjaga palu keadilan: memutus perkara besar, uji materi undang-undang, dan godaan suap pengadilan.",
+    "entryCost": 5000,
+    "minAge": 24,
+    "requiresCleanRecord": true,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Hakim Pengadilan Negeri",
+        "salary": 28000,
+        "minSmarts": 65,
+        "stressPerYear": 7,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 2,
+        "title": "Hakim Tinggi / Tipikor",
+        "salary": 60000,
+        "minSmarts": 75,
+        "minReputation": 62,
+        "stressPerYear": 10,
+        "reputationPerYear": 6
+      },
+      {
+        "tier": 3,
+        "title": "Ketua Mahkamah Agung / Konstitusi",
+        "salary": 120000,
+        "minSmarts": 84,
+        "minReputation": 82,
+        "stressPerYear": 13,
+        "reputationPerYear": 8
+      }
+    ],
+    "actions": [
+      {
+        "id": "judge_verdict",
+        "label": "Putus Perkara Besar Secara Adil",
+        "description": "Menolak intervensi dan menjatuhkan vonis berdasarkan fakta hukum.",
+        "riskHint": "Bangun integritas & reputasi tinggi",
+        "effects": {
+          "reputation": [
+            5,
+            10
+          ],
+          "smarts": [
+            1,
+            3
+          ],
+          "stress": [
+            3,
+            6
+          ]
+        },
+        "successText": "Putusan Anda menjadi yurisprudensi penting yang dihormati."
+      },
+      {
+        "id": "judge_fix_case",
+        "label": "Atur Vonis (Suap Pengadilan)",
+        "description": "Meringankan hukuman terdakwa kelas kakap demi imbalan fantastis.",
+        "isIllegal": true,
+        "riskHint": "Uang sangat besar, risiko OTT tinggi",
+        "effects": {
+          "money": [
+            30000,
+            90000
+          ],
+          "heat": [
+            15,
+            28
+          ],
+          "reputation": [
+            -10,
+            -4
+          ]
+        },
+        "failChanceBase": 0.35,
+        "failText": "Operasi tangkap tangan menyita uang suap di ruang kerja Anda!",
+        "successText": "Vonis ringan diketuk palu; transaksi berjalan tanpa jejak."
+      },
+      {
+        "id": "judge_deliberate",
+        "label": "Musyawarah Majelis",
+        "description": "Menimbang perkara bersama majelis.",
+        "minTier": 1,
+        "riskHint": "Smarts naik, stres sedang",
+        "effects": {
+          "smarts": [
+            1,
+            2
+          ],
+          "stress": [
+            3,
+            6
+          ],
+          "reputation": [
+            1,
+            3
+          ]
+        },
+        "successText": "Putusan majelis dihargai karena pertimbangannya matang."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "prosecutor",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minSmarts": 72,
+        "maxHeat": 10,
+        "label": "Jalur Karir ke Hakim Tinggi",
+        "description": "Pengalaman penuntutan membuka jalur langsung menjadi Hakim."
+      }
+    ]
+  },
+  {
+    "id": "military",
+    "name": "Militer",
+    "cluster": "law_security",
+    "description": "Disiplin ketat, operasi keamanan, komando pasukan, dan pengaruh besar pada stabilitas negara.",
+    "entryCost": 0,
+    "minAge": 18,
+    "maxEntryAge": 28,
+    "requiresCleanRecord": true,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Prajurit / Perwira Pertama",
+        "salary": 15000,
+        "minSmarts": 38,
+        "stressPerYear": 8,
+        "reputationPerYear": 3
+      },
+      {
+        "tier": 2,
+        "title": "Komandan Batalyon / Kolonel",
+        "salary": 42000,
+        "minSmarts": 55,
+        "minReputation": 55,
+        "stressPerYear": 11,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 3,
+        "title": "Panglima / Jenderal Bintang Empat",
+        "salary": 95000,
+        "minSmarts": 68,
+        "minReputation": 78,
+        "stressPerYear": 14,
+        "reputationPerYear": 7
+      }
+    ],
+    "actions": [
+      {
+        "id": "mil_drill",
+        "label": "Latihan Gabungan & Operasi",
+        "description": "Meningkatkan kesiapan fisik dan loyalitas pasukan.",
+        "riskHint": "Naikkan kesehatan & reputasi",
+        "effects": {
+          "health": [
+            2,
+            5
+          ],
+          "reputation": [
+            4,
+            8
+          ],
+          "stress": [
+            2,
+            5
+          ]
+        },
+        "successText": "Latihan gabungan berjalan presisi dan meningkatkan wibawa komando."
+      },
+      {
+        "id": "mil_welfare",
+        "label": "Kunjungi Keluarga Prajurit",
+        "description": "Menjaga moral pasukan.",
+        "minTier": 1,
+        "riskHint": "Aman, reputasi kecil",
+        "effects": {
+          "reputation": [
+            2,
+            4
+          ],
+          "happiness": [
+            2,
+            4
+          ]
+        },
+        "successText": "Moral pasukan meningkat."
+      }
+    ],
+    "transitions": []
+  },
+  {
+    "id": "journalist",
+    "name": "Jurnalis & Media",
+    "cluster": "public_media",
+    "description": "Investigasi skandal, membentuk opini publik, dan bertahan di tengah tekanan sensor negara.",
+    "entryCost": 1500,
+    "minAge": 19,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Reporter Lapangan",
+        "salary": 14000,
+        "minSmarts": 50,
+        "stressPerYear": 6,
+        "reputationPerYear": 3
+      },
+      {
+        "tier": 2,
+        "title": "Jurnalis Investigasi / Redaktur",
+        "salary": 34000,
+        "minSmarts": 65,
+        "minReputation": 55,
+        "stressPerYear": 10,
+        "reputationPerYear": 6
+      },
+      {
+        "tier": 3,
+        "title": "Pemimpin Redaksi / Tokoh Pers",
+        "salary": 72000,
+        "minSmarts": 75,
+        "minReputation": 76,
+        "stressPerYear": 12,
+        "reputationPerYear": 8
+      }
+    ],
+    "actions": [
+      {
+        "id": "jour_expose",
+        "label": "Terbitkan Laporan Investigasi",
+        "description": "Membongkar skandal pejabat atau korporasi besar.",
+        "riskHint": "Reputasi melonjak, berisiko jika pers dibungkam",
+        "effects": {
+          "reputation": [
+            7,
+            13
+          ],
+          "smarts": [
+            1,
+            3
+          ],
+          "stress": [
+            4,
+            8
+          ],
+          "heat": [
+            2,
+            8
+          ]
+        },
+        "successText": "Liputan investigasi Anda viral dan memicu debat nasional!"
+      },
+      {
+        "id": "jour_scoop",
+        "label": "Liputan Eksklusif",
+        "description": "Mengejar berita yang belum ada media lain.",
+        "minTier": 1,
+        "riskHint": "Reputasi naik, risiko tekanan",
+        "effects": {
+          "reputation": [
+            3,
+            7
+          ],
+          "stress": [
+            4,
+            8
+          ]
+        },
+        "successText": "Liputan Anda jadi rujukan media lain.",
+        "failChanceBase": 0.15,
+        "failText": "Narasumber mencabut keterangan; Anda diancam somasi."
+      },
+      {
+        "id": "jour_minister",
+        "label": "Wawancara Pejabat Tinggi",
+        "description": "Menggali jawaban dari pejabat penting.",
+        "minTier": 2,
+        "riskHint": "Reputasi besar, berisiko diblacklist",
+        "effects": {
+          "reputation": [
+            6,
+            10
+          ],
+          "stress": [
+            6,
+            10
+          ],
+          "heat": [
+            2,
+            6
+          ]
+        },
+        "successText": "Wawancara Anda membuat pejabat kewalahan di depan kamera.",
+        "failChanceBase": 0.2,
+        "failText": "Pejabat memboikot medianya; Anda ditegur redaksi."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "teacher",
+        "minFromTier": 1,
+        "targetTier": 1,
+        "minSmarts": 55,
+        "label": "Beralih ke Jurnalisme",
+        "description": "Kemampuan menulis dan riset memudahkan transisi ke dunia pers."
+      }
+    ]
+  },
+  {
+    "id": "doctor",
+    "name": "Kedokteran",
+    "cluster": "public_media",
+    "description": "Profesi bergengsi berpendapatan tinggi: menyelamatkan nyawa, riset medis, dan jam kerja panjang.",
+    "entryCost": 12000,
+    "minAge": 23,
+    "requiresCleanRecord": true,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Dokter Umum",
+        "salary": 32000,
+        "minSmarts": 72,
+        "stressPerYear": 9,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 2,
+        "title": "Dokter Spesialis / Bedah",
+        "salary": 78000,
+        "minSmarts": 82,
+        "minReputation": 60,
+        "stressPerYear": 12,
+        "reputationPerYear": 6
+      },
+      {
+        "tier": 3,
+        "title": "Direktur RS / Profesor Medis",
+        "salary": 145000,
+        "minSmarts": 88,
+        "minReputation": 78,
+        "stressPerYear": 11,
+        "reputationPerYear": 7
+      }
+    ],
+    "actions": [
+      {
+        "id": "doc_research",
+        "label": "Publikasi Riset & Praktik Tambahan",
+        "description": "Menambah penghasilan sekaligus reputasi medis.",
+        "riskHint": "Uang & smarts naik, stres bertambah",
+        "effects": {
+          "money": [
+            6000,
+            15000
+          ],
+          "smarts": [
+            2,
+            4
+          ],
+          "reputation": [
+            3,
+            6
+          ],
+          "stress": [
+            4,
+            7
+          ]
+        },
+        "successText": "Jurnal medis Anda dikutip luas dan klinik Anda makin ramai."
+      },
+      {
+        "id": "doc_night",
+        "label": "Jaga Malam IGD",
+        "description": "Shift malam menambah penghasilan.",
+        "minTier": 1,
+        "riskHint": "Uang naik, Health turun",
+        "effects": {
+          "money": [
+            2000,
+            4000
+          ],
+          "health": [
+            -6,
+            -2
+          ],
+          "stress": [
+            6,
+            10
+          ]
+        },
+        "successText": "Shift malam selesai; dompet tebal, badan remuk."
+      },
+      {
+        "id": "doc_surgery",
+        "label": "Operasi Berisiko Tinggi",
+        "description": "Menangani kasus bedah rumit.",
+        "minTier": 2,
+        "riskHint": "Reputasi & uang besar, risiko malpraktik",
+        "effects": {
+          "money": [
+            6000,
+            14000
+          ],
+          "reputation": [
+            5,
+            9
+          ],
+          "stress": [
+            8,
+            14
+          ]
+        },
+        "successText": "Operasi sukses; nama Anda dibicarakan para sejawat.",
+        "failChanceBase": 0.2,
+        "failText": "Komplikasi pasca-operasi memicu gugatan malpraktik."
+      },
+      {
+        "id": "doc_charity",
+        "label": "Bakti Sosial Kesehatan",
+        "description": "Pengobatan gratis di daerah terpencil.",
+        "minTier": 1,
+        "riskHint": "Reputasi naik, uang berkurang",
+        "effects": {
+          "reputation": [
+            4,
+            8
+          ],
+          "happiness": [
+            3,
+            6
+          ],
+          "money": [
+            -1500,
+            -500
+          ]
+        },
+        "successText": "Warga berterima kasih; hati Anda hangat."
+      }
+    ],
+    "transitions": []
+  },
+  {
+    "id": "teacher",
+    "name": "Pendidikan (Guru & Akademisi)",
+    "cluster": "public_media",
+    "description": "Mencetak generasi penerus: stres lebih terkendali, dihormati masyarakat, dan bisa naik menjadi Rektor.",
+    "entryCost": 1000,
+    "minAge": 20,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Guru Sekolah",
+        "salary": 13000,
+        "minSmarts": 52,
+        "stressPerYear": 4,
+        "reputationPerYear": 3
+      },
+      {
+        "tier": 2,
+        "title": "Kepala Sekolah / Dosen Senior",
+        "salary": 29000,
+        "minSmarts": 66,
+        "minReputation": 52,
+        "stressPerYear": 6,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 3,
+        "title": "Rektor Universitas / Tokoh Pendidikan",
+        "salary": 68000,
+        "minSmarts": 78,
+        "minReputation": 74,
+        "stressPerYear": 8,
+        "reputationPerYear": 7
+      }
+    ],
+    "actions": [
+      {
+        "id": "teach_book",
+        "label": "Tulis Buku & Seminar Nasional",
+        "description": "Meningkatkan kecerdasan, royalti, dan pengaruh publik.",
+        "riskHint": "Aman, tambah reputasi & royalti",
+        "effects": {
+          "money": [
+            2500,
+            7500
+          ],
+          "smarts": [
+            2,
+            4
+          ],
+          "reputation": [
+            4,
+            7
+          ],
+          "happiness": [
+            2,
+            5
+          ]
+        },
+        "successText": "Buku Anda menjadi rujukan kurikulum dan mengundang banyak undangan seminar."
+      },
+      {
+        "id": "teach_mentor",
+        "label": "Bimbingan Murid Berprestasi",
+        "description": "Membina murid untuk lomba.",
+        "minTier": 1,
+        "riskHint": "Kepuasan naik, waktu tersita",
+        "effects": {
+          "happiness": [
+            3,
+            6
+          ],
+          "reputation": [
+            2,
+            4
+          ],
+          "stress": [
+            3,
+            6
+          ]
+        },
+        "successText": "Murid Anda berprestasi; Anda bangga."
+      },
+      {
+        "id": "teach_research",
+        "label": "Riset & Publikasi",
+        "description": "Menerbitkan penelitian ilmiah.",
+        "minTier": 2,
+        "riskHint": "Smarts naik, melelahkan",
+        "effects": {
+          "smarts": [
+            2,
+            4
+          ],
+          "reputation": [
+            4,
+            8
+          ],
+          "stress": [
+            6,
+            10
+          ]
+        },
+        "successText": "Publikasi Anda disitasi banyak akademisi.",
+        "failChanceBase": 0.15,
+        "failText": "Makalah ditolak jurnal; waktu terbuang."
+      }
+    ],
+    "transitions": []
+  },
+  {
+    "id": "athlete",
+    "name": "Olahragawan Profesional",
+    "cluster": "public_media",
+    "description": "Usia emas pendek, gaji & sponsor besar, risiko cedera, dan tantangan transisi pasca-pensiun.",
+    "entryCost": 500,
+    "minAge": 16,
+    "maxEntryAge": 26,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Atlet Akademi / Klub Daerah",
+        "salary": 18000,
+        "minSmarts": 25,
+        "maxAge": 36,
+        "stressPerYear": 6,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 2,
+        "title": "Bintang Liga Nasional",
+        "salary": 95000,
+        "minSmarts": 30,
+        "minReputation": 55,
+        "maxAge": 37,
+        "stressPerYear": 9,
+        "reputationPerYear": 7
+      },
+      {
+        "tier": 3,
+        "title": "Legenda Internasional",
+        "salary": 260000,
+        "minSmarts": 35,
+        "minReputation": 78,
+        "maxAge": 39,
+        "stressPerYear": 11,
+        "reputationPerYear": 9
+      }
+    ],
+    "actions": [
+      {
+        "id": "ath_train",
+        "label": "Latihan Intensif & Kontrak Sponsor",
+        "description": "Menjaga kebugaran puncak dan menarik iklan.",
+        "riskHint": "Uang & reputasi naik, risiko cedera ringan",
+        "effects": {
+          "money": [
+            8000,
+            25000
+          ],
+          "health": [
+            -3,
+            6
+          ],
+          "reputation": [
+            4,
+            8
+          ],
+          "stress": [
+            2,
+            5
+          ]
+        },
+        "successText": "Performa impresif Anda membuahkan perpanjangan kontrak sponsor!"
+      },
+      {
+        "id": "ath_tournament",
+        "label": "Turnamen Besar",
+        "description": "Bertanding di kejuaraan bergengsi.",
+        "minTier": 2,
+        "riskHint": "Hadiah & nama besar, risiko cedera",
+        "effects": {
+          "money": [
+            5000,
+            15000
+          ],
+          "reputation": [
+            5,
+            10
+          ],
+          "health": [
+            -8,
+            -2
+          ],
+          "stress": [
+            6,
+            10
+          ]
+        },
+        "successText": "Anda naik podium dan sponsor berdatangan.",
+        "failChanceBase": 0.3,
+        "failText": "Cedera di tengah laga memaksa Anda mundur."
+      },
+      {
+        "id": "ath_sponsor",
+        "label": "Kontrak Sponsor",
+        "description": "Menandatangani iklan dan endorse.",
+        "minTier": 1,
+        "riskHint": "Uang naik, fokus latihan terganggu",
+        "effects": {
+          "money": [
+            2000,
+            6000
+          ],
+          "reputation": [
+            1,
+            3
+          ],
+          "stress": [
+            2,
+            5
+          ]
+        },
+        "successText": "Kontrak sponsor menambah pundi-pundi Anda."
+      }
+    ],
+    "transitions": []
+  },
+  {
+    "id": "artist",
+    "name": "Artis & Figur Publik",
+    "cluster": "public_media",
+    "description": "Ketenaran cepat, kontrak hiburan, namun rentan skandal, cancel culture, dan tekanan mental.",
+    "entryCost": 1000,
+    "minAge": 16,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Kreator / Pendatang Baru",
+        "salary": 15000,
+        "minSmarts": 30,
+        "stressPerYear": 6,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 2,
+        "title": "Bintang Utama / Selebritas",
+        "salary": 110000,
+        "minSmarts": 38,
+        "minReputation": 58,
+        "stressPerYear": 11,
+        "reputationPerYear": 8
+      },
+      {
+        "tier": 3,
+        "title": "Ikon & Legenda Industri",
+        "salary": 290000,
+        "minSmarts": 45,
+        "minReputation": 82,
+        "stressPerYear": 13,
+        "reputationPerYear": 9
+      }
+    ],
+    "actions": [
+      {
+        "id": "art_release",
+        "label": "Rilis Karya & Tur Publik",
+        "description": "Menjaga relevansi di tengah tren yang cepat berubah.",
+        "cost": 2000,
+        "riskHint": "Potensi viral besar, stres tinggi",
+        "effects": {
+          "money": [
+            10000,
+            40000
+          ],
+          "reputation": [
+            5,
+            11
+          ],
+          "stress": [
+            4,
+            8
+          ],
+          "happiness": [
+            2,
+            6
+          ]
+        },
+        "successText": "Karya terbaru Anda memuncaki tangga populer dan trending nasional!"
+      },
+      {
+        "id": "art_collab",
+        "label": "Kolaborasi Seniman",
+        "description": "Berkarya bersama nama besar.",
+        "minTier": 1,
+        "riskHint": "Reputasi naik, bagi hasil",
+        "effects": {
+          "reputation": [
+            3,
+            7
+          ],
+          "happiness": [
+            2,
+            5
+          ],
+          "money": [
+            -500,
+            1500
+          ]
+        },
+        "successText": "Kolaborasi Anda dipuji kritikus."
+      },
+      {
+        "id": "art_tour",
+        "label": "Tur Konser / Pameran",
+        "description": "Tur keliling kota besar.",
+        "minTier": 2,
+        "riskHint": "Pendapatan besar, kelelahan",
+        "effects": {
+          "money": [
+            6000,
+            16000
+          ],
+          "health": [
+            -6,
+            -2
+          ],
+          "stress": [
+            7,
+            12
+          ]
+        },
+        "successText": "Tur sukses; tiket ludes.",
+        "failChanceBase": 0.2,
+        "failText": "Tur dibatalkan karena masalah teknis dan kerugian besar."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "athlete",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minReputation": 60,
+        "label": "Transisi ke Figur Publik/Selebritas",
+        "description": "Basis penggemar olahraga membuat Anda langsung jadi bintang hiburan."
+      }
+    ]
+  },
+  {
+    "id": "criminal",
+    "name": "Kriminal & Sindikat Mafia",
+    "cluster": "economy_underground",
+    "description": "Uang cepat di luar hukum, kendali wilayah, pencucian uang, dan bayang-bayang penjara atau pengkhianatan.",
+    "entryCost": 0,
+    "minAge": 17,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Pelaku Jalanan / Kurir",
+        "salary": 24000,
+        "minSmarts": 25,
+        "stressPerYear": 10,
+        "reputationPerYear": -4,
+        "heatPerYear": 8
+      },
+      {
+        "tier": 2,
+        "title": "Kapten Sindikat",
+        "salary": 95000,
+        "minSmarts": 45,
+        "stressPerYear": 14,
+        "reputationPerYear": -3,
+        "heatPerYear": 12
+      },
+      {
+        "tier": 3,
+        "title": "Bos Mafia / Raja Bawah Tanah",
+        "salary": 280000,
+        "minSmarts": 60,
+        "stressPerYear": 16,
+        "reputationPerYear": -2,
+        "heatPerYear": 15
+      }
+    ],
+    "actions": [
+      {
+        "id": "crim_heist",
+        "label": "Operasi Penyelundupan & Perampokan",
+        "description": "Aksi berisiko tinggi dengan hasil tunai instan.",
+        "isIllegal": true,
+        "riskHint": "Uang besar, heat melonjak tajam",
+        "effects": {
+          "money": [
+            20000,
+            80000
+          ],
+          "heat": [
+            14,
+            26
+          ],
+          "stress": [
+            5,
+            10
+          ]
+        },
+        "failChanceBase": 0.32,
+        "failText": "Aparat mengepung lokasi! Anda lolos dengan luka dan buronan meningkat.",
+        "successText": "Operasi bawah tanah berjalan mulus tanpa saksi."
+      },
+      {
+        "id": "crim_launder",
+        "label": "Cuci Uang & Suap Aparat",
+        "description": "Menurunkan tingkat buronan (heat) menggunakan uang sindikat.",
+        "cost": 15000,
+        "riskHint": "Turunkan heat secara signifikan",
+        "effects": {
+          "heat": [
+            -25,
+            -12
+          ],
+          "reputation": [
+            2,
+            5
+          ]
+        },
+        "successText": "Jejak transaksi dibersihkan dan oknum aparat berhasil diamankan."
+      },
+      {
+        "id": "crim_turf",
+        "label": "Rebut Wilayah",
+        "description": "Mengambil alih lapak lawan.",
+        "minTier": 2,
+        "riskHint": "Uang & pengaruh besar, risiko tinggi",
+        "effects": {
+          "money": [
+            6000,
+            18000
+          ],
+          "heat": [
+            8,
+            16
+          ],
+          "stress": [
+            8,
+            12
+          ]
+        },
+        "successText": "Wilayah baru jatuh ke tangan Anda.",
+        "failChanceBase": 0.35,
+        "failText": "Penyergapan polisi dan lawan menggagalkan rencana Anda.",
+        "isIllegal": true
+      }
+    ],
+    "transitions": []
+  },
+  {
+    "id": "entrepreneur",
+    "name": "Pengusaha & Profesional",
+    "cluster": "economy_underground",
+    "description": "Membangun karier korporat atau kerajaan bisnis, menghadapi inflasi, pajak, dan ekspansi modal.",
+    "entryCost": 1500,
+    "minAge": 18,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Spesialis / Pemilik UMKM",
+        "salary": 22000,
+        "minSmarts": 48,
+        "stressPerYear": 6,
+        "reputationPerYear": 2
+      },
+      {
+        "tier": 2,
+        "title": "Manajer Senior / Pengusaha Menengah",
+        "salary": 75000,
+        "minSmarts": 62,
+        "minReputation": 48,
+        "stressPerYear": 10,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 3,
+        "title": "CEO / Konglomerat Nasional",
+        "salary": 240000,
+        "minSmarts": 75,
+        "minReputation": 72,
+        "stressPerYear": 13,
+        "reputationPerYear": 6
+      }
+    ],
+    "actions": [
+      {
+        "id": "ent_expand",
+        "label": "Ekspansi Bisnis & Kemitraan",
+        "description": "Menanamkan modal untuk memperbesar skala usaha.",
+        "cost": 10000,
+        "riskHint": "Potensi laba besar, dipengaruhi iklim usaha",
+        "effects": {
+          "money": [
+            18000,
+            48000
+          ],
+          "reputation": [
+            3,
+            7
+          ],
+          "stress": [
+            4,
+            7
+          ]
+        },
+        "failChanceBase": 0.25,
+        "failText": "Pasar melambat! Ekspansi belum balik modal tahun ini.",
+        "successText": "Cabang baru langsung mencetak laba signifikan!"
+      },
+      {
+        "id": "ent_pitch",
+        "label": "Pitching ke Investor",
+        "description": "Mencari modal ekspansi.",
+        "minTier": 1,
+        "riskHint": "Uang naik jika berhasil",
+        "effects": {
+          "money": [
+            4000,
+            12000
+          ],
+          "stress": [
+            4,
+            8
+          ],
+          "reputation": [
+            1,
+            3
+          ]
+        },
+        "successText": "Investor tertarik dan menyuntik dana.",
+        "cost": 500,
+        "failChanceBase": 0.35,
+        "failText": "Pitch ditolak; waktu dan biaya terbuang."
+      },
+      {
+        "id": "ent_crisis",
+        "label": "Restrukturisasi Perusahaan",
+        "description": "Menyelamatkan bisnis di masa sulit.",
+        "minTier": 2,
+        "riskHint": "Stres tinggi, laba jangka pendek",
+        "effects": {
+          "money": [
+            3000,
+            10000
+          ],
+          "stress": [
+            9,
+            14
+          ],
+          "happiness": [
+            -4,
+            0
+          ]
+        },
+        "successText": "Restrukturisasi menyelamatkan arus kas.",
+        "failChanceBase": 0.25,
+        "failText": "Efisiensi memicu mogok karyawan."
+      }
+    ],
+    "transitions": [
+      {
+        "fromCareer": "athlete",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minMoney": 40000,
+        "label": "Investasi Bisnis Pasca-Pensiun",
+        "description": "Modal dan nama besar Anda memudahkan langsung membuka usaha menengah."
+      },
+      {
+        "fromCareer": "criminal",
+        "minFromTier": 2,
+        "targetTier": 2,
+        "minMoney": 100000,
+        "maxHeat": 40,
+        "label": "Masuk Bisnis Legal",
+        "description": "Mengalihkan aset bawah tanah menjadi perusahaan legal."
+      }
+    ]
+  }
+]

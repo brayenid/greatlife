@@ -1,0 +1,152 @@
+[
+  {
+    "id": "nusantara",
+    "name": "Republik Nusantara",
+    "flag": "🇮🇩",
+    "tagline": "Demokrasi presidensial berkembang dengan dinamika koalisi parlemen dan ekonomi tumbuh cepat.",
+    "governmentType": "presidential_democracy",
+    "currencySymbol": "$",
+    "laws": {
+      "gambling": false,
+      "gunOwnership": false,
+      "pressFreedom": true,
+      "deathPenalty": true,
+      "cryptoTrading": true,
+      "antiCorruptionAgency": true
+    },
+    "economy": {
+      "taxRate": 0.18,
+      "inheritanceTax": 0.05,
+      "inflation": 0.045,
+      "costOfLiving": 6500,
+      "healthcareSubsidy": 55,
+      "educationSubsidy": 50,
+      "businessClimate": 65,
+      "gdpGrowth": 0.052
+    },
+    "politics": {
+      "stability": 68,
+      "publicTrust": 52,
+      "ruleOfLaw": 50,
+      "corruption": 66,
+      "factions": [
+        { "id": "f_nas", "name": "Fraksi Nasionalis", "seats": 32, "ideology": "nationalist", "loyalty": 55 },
+        { "id": "f_ten", "name": "Fraksi Tengah Karya", "seats": 28, "ideology": "centrist", "loyalty": 50 },
+        { "id": "f_kon", "name": "Fraksi Konservatif", "seats": 22, "ideology": "conservative", "loyalty": 42 },
+        { "id": "f_pro", "name": "Fraksi Reformasi", "seats": 18, "ideology": "progressive", "loyalty": 48 }
+      ]
+    }
+  },
+  {
+    "id": "nordland",
+    "name": "Kerajaan Nordland",
+    "flag": "🇸🇪",
+    "tagline": "Negara kesejahteraan dengan pajak tinggi, layanan publik gratis, dan supremasi hukum ketat.",
+    "governmentType": "parliamentary_democracy",
+    "currencySymbol": "$",
+    "laws": {
+      "gambling": true,
+      "gunOwnership": false,
+      "pressFreedom": true,
+      "deathPenalty": false,
+      "cryptoTrading": true,
+      "antiCorruptionAgency": true
+    },
+    "economy": {
+      "taxRate": 0.42,
+      "inheritanceTax": 0.25,
+      "inflation": 0.02,
+      "costOfLiving": 18000,
+      "healthcareSubsidy": 95,
+      "educationSubsidy": 95,
+      "businessClimate": 78,
+      "gdpGrowth": 0.024
+    },
+    "politics": {
+      "stability": 90,
+      "publicTrust": 84,
+      "ruleOfLaw": 92,
+      "corruption": 12,
+      "factions": [
+        { "id": "n_soc", "name": "Sosial Demokrat", "seats": 38, "ideology": "progressive", "loyalty": 58 },
+        { "id": "n_lib", "name": "Koalisi Liberal", "seats": 30, "ideology": "centrist", "loyalty": 52 },
+        { "id": "n_con", "name": "Partai Moderat", "seats": 20, "ideology": "conservative", "loyalty": 45 },
+        { "id": "n_nat", "name": "Blok Kedaulatan", "seats": 12, "ideology": "nationalist", "loyalty": 35 }
+      ]
+    }
+  },
+  {
+    "id": "aurelia",
+    "name": "Federasi Aurelia",
+    "flag": "🇺🇸",
+    "tagline": "Pasar bebas hiper-kompetitif: peluang kaya raya terbuka lebar, namun biaya hidup & kesehatan mahal.",
+    "governmentType": "liberal_republic",
+    "currencySymbol": "$",
+    "laws": {
+      "gambling": true,
+      "gunOwnership": true,
+      "pressFreedom": true,
+      "deathPenalty": true,
+      "cryptoTrading": true,
+      "antiCorruptionAgency": false
+    },
+    "economy": {
+      "taxRate": 0.22,
+      "inheritanceTax": 0.15,
+      "inflation": 0.032,
+      "costOfLiving": 21000,
+      "healthcareSubsidy": 25,
+      "educationSubsidy": 35,
+      "businessClimate": 92,
+      "gdpGrowth": 0.035
+    },
+    "politics": {
+      "stability": 74,
+      "publicTrust": 56,
+      "ruleOfLaw": 78,
+      "corruption": 38,
+      "factions": [
+        { "id": "a_lib", "name": "Kaukus Progresif", "seats": 46, "ideology": "progressive", "loyalty": 48 },
+        { "id": "a_rep", "name": "Kaukus Konservatif", "seats": 44, "ideology": "conservative", "loyalty": 48 },
+        { "id": "a_oli", "name": "Lobi Korporasi", "seats": 10, "ideology": "oligarch", "loyalty": 60 }
+      ]
+    }
+  },
+  {
+    "id": "valdoria",
+    "name": "Republik Valdoria",
+    "flag": "🇷🇺",
+    "tagline": "Negara satu partai dengan kontrol ketat, stabilitas tinggi di permukaan, dan pengaruh militer kuat.",
+    "governmentType": "authoritarian_one_party",
+    "currencySymbol": "$",
+    "laws": {
+      "gambling": false,
+      "gunOwnership": false,
+      "pressFreedom": false,
+      "deathPenalty": true,
+      "cryptoTrading": false,
+      "antiCorruptionAgency": false
+    },
+    "economy": {
+      "taxRate": 0.25,
+      "inheritanceTax": 0.10,
+      "inflation": 0.055,
+      "costOfLiving": 9000,
+      "healthcareSubsidy": 65,
+      "educationSubsidy": 70,
+      "businessClimate": 52,
+      "gdpGrowth": 0.042
+    },
+    "politics": {
+      "stability": 80,
+      "publicTrust": 44,
+      "ruleOfLaw": 42,
+      "corruption": 74,
+      "factions": [
+        { "id": "v_par", "name": "Komite Pusat Partai", "seats": 55, "ideology": "nationalist", "loyalty": 62 },
+        { "id": "v_mil", "name": "Dewan Militer", "seats": 25, "ideology": "conservative", "loyalty": 50 },
+        { "id": "v_oli", "name": "Sindikat Negara", "seats": 20, "ideology": "oligarch", "loyalty": 54 }
+      ]
+    }
+  }
+]
