@@ -59,6 +59,16 @@ import {
   buildSocialPostRecord,
 } from '@/engine/social';
 import {
+  LIFESTYLE_ASSETS,
+  CONSTITUTIONAL_AMENDMENTS,
+  getPrestigeProfile,
+  getPolicyProposalsForOffice,
+  getConstitutionalOdds,
+  getJusticeTier,
+  initStateBudgetForOffice,
+  tickPowerSystemsYearly,
+} from '@/engine/powerSystems';
+import {
   buildEntertainmentSession,
   buildMediaInvite,
   EntertainmentAnswerStyle,
@@ -1232,7 +1242,35 @@ export function advanceTime(state: GameState): GameState {
     }
   }
 
-  const deathCause = rollMortality(nextState, fraction);
+  let rivalAssassinationCause: string | null = null;
+  if (!isQuarter || nextQuarter === 1) {
+    const pTick = tickPowerSystemsYearly(nextState.character, nextState.countries[nextState.character.countryId], nextYear);
+    if (pTick.moneyDelta !== 0) {
+      nextState.character.money += pTick.moneyDelta;
+    }
+    if (pTick.notes.length > 0) {
+      nextState = {
+        ...nextState,
+        timeline: [
+          {
+            id: uid(),
+            year: nextYear,
+            age: nextState.character.age,
+            type: pTick.rivalAttackSurvived ? 'politics' : 'decision',
+            title: pTick.rivalAttackSurvived ? 'Percobaan Pembunuhan Digagalkan!' : 'Dinamika Aset, Anggaran & Intrik',
+            detail: pTick.notes.join(' '),
+            mood: pTick.rivalAttackSurvived ? 'bad' : 'neutral',
+          },
+          ...nextState.timeline,
+        ],
+      };
+    }
+    if (pTick.assassinatedByRival) {
+      rivalAssassinationCause = `Tewas dalam upaya pembunuhan terencana yang didalangi rival politik (${pTick.attackerName ?? 'pihak tak dikenal'}).`;
+    }
+  }
+
+  const deathCause = rivalAssassinationCause ?? rollMortality(nextState, fraction);
   if (deathCause) {
     const obituary = buildObituary(nextState, deathCause);
     const achievements: string[] = [];
@@ -6744,5 +6782,565 @@ export function giveFriendGift(state: GameState, friendId: string, giftId: Frien
     };
   });
 }
+
+// ===== PHASE 1–3: PRESTIGE ASSETS, STATE BUDGET, POLICY LEDGER, CONSTITUTION, RIVALS & TIERED JUSTICE =====
+
+export {
+  LIFESTYLE_ASSETS,
+  CONSTITUTIONAL_AMENDMENTS,
+  getPrestigeProfile,
+  getPolicyProposalsForOffice,
+  getConstitutionalOdds,
+  getJusticeTier,
+};
+
+export function buyLifestyleAsset(state: GameState, assetId: string): GameState {
+  const def = LIFESTYLE_ASSETS.find((a) => a.id === assetId);
+  if (!def) return state;
+  if (state.character.age < 18) {
+    return { ...state, lastActionFeedback: 'Usia minimal 18 tahun untuk membeli aset properti atau kendaraan.' };
+  }
+  if (state.character.money < def.price) {
+    return { ...state, lastActionFeedback: `Dana belum cukup ($${def.price.toLocaleString()} dibutuhkan).` };
+  }
+  const char = {
+    ...state.character,
+    money: state.character.money - def.price,
+    ownedLifestyleAssets: [
+      ...(state.character.ownedLifestyleAssets ?? []),
+      {
+        id: `la_${uid()}`,
+        assetId: def.id,
+        name: def.name,
+        category: def.category,
+        purchasePrice: def.price,
+        currentValue: def.price,
+        annualMaintenance: def.annualMaintenance,
+        prestigeBonus: def.prestigeBonus,
+        hedonScore: def.hedonScore,
+        purchaseYear: state.currentYear,
+      },
+    ],
+  };
+  const prof = getPrestigeProfile(char);
+  char.prestige = prof.prestige;
+  char.happiness = clamp(char.happiness + 8, 0, 100);
+  const lhkpnWarn = prof.lhkpnRisk ? ' (Peringatan: gaya hidup hedon mulai disorot LHKPN!)' : '';
+  const msg = `Anda membeli ${def.name} (-$${def.price.toLocaleString()}). Prestise kini ${prof.prestige}% · ${prof.lifestyleLabel}.${lhkpnWarn}`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'finance',
+        title: `Membeli Aset: ${def.name}`,
+        detail: msg,
+        mood: 'good',
+        statChanges: [
+          { label: `-$${def.price.toLocaleString()}`, tone: 'neg' },
+          { label: `Prestise ${prof.prestige}%`, tone: 'pos' },
+        ],
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function sellLifestyleAsset(state: GameState, ownedId: string): GameState {
+  const list = state.character.ownedLifestyleAssets ?? [];
+  const target = list.find((a) => a.id === ownedId);
+  if (!target) return state;
+  const salePrice = Math.round(target.currentValue * 0.94); // 6% biaya transaksi
+  const char = {
+    ...state.character,
+    money: state.character.money + salePrice,
+    ownedLifestyleAssets: list.filter((a) => a.id !== ownedId),
+  };
+  const prof = getPrestigeProfile(char);
+  char.prestige = prof.prestige;
+  const msg = `Anda menjual ${target.name} seharga +$${salePrice.toLocaleString()}. Prestise kini ${prof.prestige}%.`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'finance',
+        title: `Menjual Aset: ${target.name}`,
+        detail: msg,
+        mood: 'neutral',
+        statChanges: [{ label: `+$${salePrice.toLocaleString()}`, tone: 'pos' }],
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function setSecurityLevel(state: GameState, level: 0 | 1 | 2 | 3): GameState {
+  const labels = ['Tanpa Pengawal ($0/thn)', 'Pengawal Pribadi ($3.5K/thn)', 'Tim Keamanan Elit ($12K/thn)', 'Pengamanan Maksimal ($32K/thn)'];
+  const char = { ...state.character, securityLevel: level };
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: `Tingkat pengamanan pribadi diatur ke: ${labels[level]}.`,
+  };
+}
+
+export function performBudgetCorruption(
+  state: GameState,
+  kind: 'markup' | 'bansos' | 'kickback'
+): GameState {
+  const char0 = state.character;
+  if (char0.careerId !== 'politician' || char0.careerTier < 3) {
+    return { ...state, lastActionFeedback: 'Hanya pejabat eksekutif (Tier 3+) yang mengelola Kas Pemerintahan.' };
+  }
+  return guardedAction(state, `budget:corrupt:${kind}`, 1, 'Penyimpangan Anggaran', () => {
+    const country = JSON.parse(JSON.stringify(state.countries[char0.countryId])) as Country;
+    const budget = char0.stateBudget ? { ...char0.stateBudget } : initStateBudgetForOffice(char0, country);
+    if (!budget) return state;
+
+    const cfg = {
+      markup: { label: 'Mark-Up Proyek Infrastruktur', cutPct: 0.04, minCut: 18000, maxCut: 180000, risk: 18, heat: 12, ethics: 14, corr: 5 },
+      bansos: { label: 'Potong Dana Bansos & Subsidi', cutPct: 0.03, minCut: 14000, maxCut: 140000, risk: 24, heat: 16, ethics: 20, corr: 6 },
+      kickback: { label: 'Kickback Tender Pengadaan', cutPct: 0.05, minCut: 22000, maxCut: 240000, risk: 22, heat: 14, ethics: 16, corr: 5 },
+    }[kind];
+
+    const cut = clamp(Math.round(budget.treasury * cfg.cutPct), cfg.minCut, cfg.maxCut);
+    if (budget.treasury < cut) {
+      return { ...state, lastActionFeedback: `Kas ${budget.scopeLabel} tidak mencukupi untuk skema ini.` };
+    }
+
+    budget.treasury -= cut;
+    budget.auditRisk = clamp(budget.auditRisk + cfg.risk, 0, 100);
+    country.politics.corruption = clamp(country.politics.corruption + cfg.corr, 0, 100);
+    country.politics.publicTrust = clamp(country.politics.publicTrust - 4, 0, 100);
+
+    const char = {
+      ...char0,
+      money: char0.money + cut,
+      heat: clamp(char0.heat + cfg.heat, 0, 100),
+      stress: clamp(char0.stress + 6, 0, 100),
+      publicEthics: clamp((char0.publicEthics ?? 80) - cfg.ethics, 0, 100),
+      stateBudget: budget,
+    };
+
+    const msg = `${cfg.label} dari ${budget.scopeLabel}: +$${cut.toLocaleString()} masuk ke kas pribadi! Risiko Audit kini ${budget.auditRisk}%, Heat +${cfg.heat}.`;
+    return {
+      ...state,
+      character: char,
+      countries: { ...state.countries, [country.id]: country },
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'politics',
+          title: `Korupsi Anggaran: ${cfg.label}`,
+          detail: msg,
+          mood: 'bad',
+          statChanges: [
+            { label: `+$${cut.toLocaleString()}`, tone: 'pos' },
+            { label: `Audit ${budget.auditRisk}%`, tone: 'neg' },
+            { label: `Heat +${cfg.heat}`, tone: 'neg' },
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function enactOriginPolicy(state: GameState, proposalId: string): GameState {
+  const char0 = state.character;
+  const country0 = state.countries[char0.countryId];
+  const proposals = getPolicyProposalsForOffice(char0, country0);
+  const prop = proposals.find((p) => p.id === proposalId);
+  if (!prop) return state;
+
+  return guardedAction(state, `policy:enact:${proposalId}`, 1, prop.title, () => {
+    const country = JSON.parse(JSON.stringify(country0)) as Country;
+    const budget = char0.stateBudget ? { ...char0.stateBudget } : initStateBudgetForOffice(char0, country);
+    if (budget && budget.treasury < prop.budgetCost) {
+      return { ...state, lastActionFeedback: `Kas ${budget.scopeLabel} tidak cukup ($${prop.budgetCost.toLocaleString()} dibutuhkan).` };
+    }
+    if (budget) budget.treasury -= prop.budgetCost;
+
+    const e = prop.effects;
+    const char = {
+      ...char0,
+      reputation: clamp(char0.reputation + (e.reputation ?? 0), 0, 100),
+      approvalRating: clamp((char0.approvalRating ?? 55) + (e.approval ?? 0), 0, 100),
+      stress: clamp(char0.stress + (e.stress ?? 4), 0, 100),
+      heat: clamp(char0.heat + (e.heat ?? 0), 0, 100),
+      lawsChangedCount: (char0.lawsChangedCount ?? 0) + 1,
+      stateBudget: budget,
+      enactedPolicies: [
+        {
+          id: `pol_${uid()}`,
+          title: prop.title,
+          level: prop.level,
+          originIssue: prop.originIssue,
+          yearEnacted: state.currentYear,
+          yearsRemaining: prop.durationYears,
+          summary: prop.longTermSummary,
+        },
+        ...(char0.enactedPolicies ?? []),
+      ].slice(0, 10),
+    };
+
+    if (e.stability) country.politics.stability = clamp(country.politics.stability + e.stability, 0, 100);
+    if (e.corruption) country.politics.corruption = clamp(country.politics.corruption + e.corruption, 0, 100);
+    if (e.publicTrust) country.politics.publicTrust = clamp(country.politics.publicTrust + e.publicTrust, 0, 100);
+    if (e.inflation) country.economy.inflation = clamp(Number((country.economy.inflation + e.inflation).toFixed(1)), 0.5, 25);
+    if (e.healthcare) country.economy.healthcareSubsidy = clamp(country.economy.healthcareSubsidy + e.healthcare, 0, 100);
+
+    const msg = `Kebijakan disahkan: "${prop.title}" (Asal-usul: ${prop.originIssue}). ${prop.longTermSummary}.`;
+    return {
+      ...state,
+      character: char,
+      countries: { ...state.countries, [country.id]: country },
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'politics',
+          title: `Kebijakan Disahkan: ${prop.title}`,
+          detail: msg,
+          mood: 'good',
+          statChanges: [
+            ...(e.approval ? [{ label: `Acceptance ${e.approval > 0 ? '+' : ''}${e.approval}`, tone: (e.approval > 0 ? 'pos' : 'neg') as 'pos' | 'neg' }] : []),
+            ...(e.reputation ? [{ label: `Rep +${e.reputation}`, tone: 'pos' as const }] : []),
+            ...(e.heat ? [{ label: `Heat +${e.heat}`, tone: 'neg' as const }] : []),
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function attemptConstitutionalAmendment(state: GameState, amendmentId: string): GameState {
+  const char0 = state.character;
+  if (char0.careerId !== 'politician' || char0.careerTier < 8) {
+    return { ...state, lastActionFeedback: 'Amandemen Konstitusi hanya dapat diajukan oleh Presiden atau Wakil Presiden.' };
+  }
+  const am = CONSTITUTIONAL_AMENDMENTS.find((a) => a.id === amendmentId);
+  if (!am) return state;
+
+  return guardedAction(state, `constitution:${amendmentId}`, 1, am.title, () => {
+    const country = JSON.parse(JSON.stringify(state.countries[char0.countryId])) as Country;
+    const odds = getConstitutionalOdds(char0, country, am);
+    const passed = Math.random() * 100 < odds;
+    const char = {
+      ...char0,
+      stress: clamp(char0.stress + 12, 0, 100),
+      enactedPolicies: [...(char0.enactedPolicies ?? [])],
+    };
+
+    if (passed) {
+      char.lawsChangedCount = (char.lawsChangedCount ?? 0) + 1;
+      char.enactedPolicies.unshift({
+        id: `const_${uid()}`,
+        title: am.title,
+        level: 'constitution',
+        originIssue: `Sidang Paripurna Konstitusi (${am.difficultyLabel})`,
+        yearEnacted: state.currentYear,
+        yearsRemaining: -1,
+        isConstitutional: true,
+        summary: am.effectSummary,
+      });
+
+      if (am.id === 'const_fiscal_autonomy') {
+        country.politics.stability = clamp(country.politics.stability + 6, 0, 100);
+        country.politics.publicTrust = clamp(country.politics.publicTrust + 6, 0, 100);
+        if (char.stateBudget) char.stateBudget = { ...char.stateBudget, annualRevenue: Math.round(char.stateBudget.annualRevenue * 1.15) };
+      } else if (am.id === 'const_term_extension') {
+        char.officeTermYearsLeft = (char.officeTermYearsLeft ?? 4) + 4;
+        country.politics.ruleOfLaw = clamp(country.politics.ruleOfLaw - 12, 5, 100);
+        char.heat = clamp(char.heat + 12, 0, 100);
+      } else if (am.id === 'const_regime_shift') {
+        country.governmentType =
+          country.governmentType === 'authoritarian_one_party' ? 'presidential_democracy' : 'authoritarian_one_party';
+        country.politics.ruleOfLaw =
+          country.governmentType === 'authoritarian_one_party'
+            ? clamp(country.politics.ruleOfLaw - 20, 5, 100)
+            : clamp(country.politics.ruleOfLaw + 15, 5, 100);
+        char.reputation = clamp(char.reputation + 8, 0, 100);
+      }
+
+      const msg = `SEJARAH TERCIPTA! "${am.title}" disahkan MPR/Parlemen (peluang ${odds}%)! ${am.effectSummary}`;
+      return {
+        ...state,
+        character: char,
+        countries: { ...state.countries, [country.id]: country },
+        lastActionFeedback: msg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Amandemen Konstitusi Disahkan`, detail: msg, mood: 'good' },
+          ...state.timeline,
+        ],
+      };
+    }
+
+    // Failed amendment
+    if (am.difficulty === 3 && Math.random() < 0.45) {
+      // Impeachment!
+      char.careerId = 'unemployed';
+      char.careerTier = 0;
+      char.isPoliticalElder = true;
+      char.stateBudget = null;
+      char.approvalRating = clamp((char.approvalRating ?? 50) - 25, 0, 100);
+      char.heat = clamp(char.heat + 25, 0, 100);
+      const impMsg = `PEMAKZULAN (IMPEACHMENT)! Upaya merombak dasar negara gagal total (peluang ${odds}%). Parlemen memakzulkan Anda dari kursi puncak!`;
+      return {
+        ...state,
+        character: char,
+        countries: { ...state.countries, [country.id]: country },
+        lastActionFeedback: impMsg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Pemakzulan Parlemen!', detail: impMsg, mood: 'bad' },
+          ...state.timeline,
+        ],
+      };
+    }
+
+    const appLoss = am.difficulty === 1 ? 5 : 15;
+    const heatGain = am.difficulty === 1 ? 4 : 18;
+    char.approvalRating = clamp((char.approvalRating ?? 55) - appLoss, 0, 100);
+    char.heat = clamp(char.heat + heatGain, 0, 100);
+    const failMsg = `Amandemen "${am.title}" DITOLAK parlemen (peluang ${odds}%). Acceptance -${appLoss}, Heat +${heatGain}.`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: failMsg,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Amandemen Ditolak`, detail: failMsg, mood: 'bad' },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function performRivalIntrigue(
+  state: GameState,
+  rivalId: string,
+  mode: 'smear' | 'assassinate_direct' | 'assassinate_fixer'
+): GameState {
+  const rivals = (state.character.activeRivals ?? []).map((r) => ({ ...r }));
+  const idx = rivals.findIndex((r) => r.id === rivalId && r.isAlive);
+  if (idx < 0) return state;
+  const r = rivals[idx];
+
+  const char = { ...state.character, activeRivals: rivals };
+  const country = JSON.parse(JSON.stringify(state.countries[char.countryId])) as Country;
+
+  if (mode === 'smear') {
+    const cost = 6000;
+    if (char.money < cost) return { ...state, lastActionFeedback: `Butuh $${cost.toLocaleString()} untuk operasi black campaign.` };
+    char.money -= cost;
+    char.stress = clamp(char.stress + 5, 0, 100);
+    if (Math.random() < 0.68) {
+      r.influence = clamp(r.influence - 25, 5, 100);
+      r.hostility = clamp(r.hostility + 15, 0, 100);
+      char.reputation = clamp(char.reputation + 4, 0, 100);
+      const msg = `Skandal pajak & bocoran media berhasil menjatuhkan pengaruh ${r.name} (-25 Pengaruh), tapi permusuhannya meningkat!`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Intrik: ${r.name}`, detail: msg, mood: 'good' }, ...state.timeline],
+      };
+    }
+    r.hostility = clamp(r.hostility + 22, 0, 100);
+    char.heat = clamp(char.heat + 8, 0, 100);
+    const failMsg = `Operasi black campaign terhadap ${r.name} terbongkar! Permusuhannya melonjak (Heat +8).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: failMsg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Intrik Terbongkar`, detail: failMsg, mood: 'bad' }, ...state.timeline],
+    };
+  }
+
+  // Assassination plot (direct vs fixer)
+  const isFixer = mode === 'assassinate_fixer';
+  const fixerCost = Math.round(35000 + r.influence * 650);
+  if (isFixer && char.money < fixerCost) {
+    return { ...state, lastActionFeedback: `Biaya perantara/eksekutor untuk ${r.name} adalah $${fixerCost.toLocaleString()}.` };
+  }
+  if (isFixer) char.money -= fixerCost;
+  char.stress = clamp(char.stress + 14, 0, 100);
+  char.publicEthics = clamp((char.publicEthics ?? 75) - 30, 0, 100);
+
+  const successChance = isFixer
+    ? clamp(0.72 - r.influence * 0.003, 0.35, 0.78)
+    : clamp(0.45 + (char.fitness ?? 50) * 0.003 - r.influence * 0.004, 0.18, 0.62);
+  const detectedChance = isFixer
+    ? clamp(0.16 + country.politics.ruleOfLaw * 0.002, 0.12, 0.42)
+    : clamp(0.58 + country.politics.ruleOfLaw * 0.003, 0.45, 0.9);
+
+  const killed = Math.random() < successChance;
+  const detected = Math.random() < detectedChance;
+
+  if (killed) {
+    r.isAlive = false;
+    r.fixerUsed = isFixer;
+  } else {
+    r.hostility = 100;
+    if (!isFixer) char.health = clamp(char.health - randRange(12, 28), 10, 100);
+  }
+
+  if (detected) {
+    const jTier = getJusticeTier(char);
+    char.heat = clamp(char.heat + 35, 0, 100);
+    char.criminalRecord = true;
+    if (jTier === 'high_official') {
+      char.careerId = 'unemployed';
+      char.careerTier = 0;
+      char.stateBudget = null;
+      char.politicalRightsRevoked = true;
+      char.prisonYearsLeft = randRange(6, 12);
+      const msg = `SKANDAL NASIONAL! Keterlibatan Anda dalam plot eliminasi ${r.name} terbongkar! Anda dimakzulkan, hak politik dicabut, dan divonis ${char.prisonYearsLeft} tahun penjara!`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Skandal Eliminasi Terbongkar!', detail: msg, mood: 'bad' }, ...state.timeline],
+      };
+    }
+    char.prisonYearsLeft = randRange(5, 10);
+    const msg = `TERTANGKAP! Upaya eliminasi terhadap ${r.name} terungkap aparat. Anda divonis ${char.prisonYearsLeft} tahun penjara!`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Ditangkap Aparat!', detail: msg, mood: 'bad' }, ...state.timeline],
+    };
+  }
+
+  const msg = killed
+    ? isFixer
+      ? `Operasi perantara tuntas: ${r.name} tewas dalam insiden misterius (-$${fixerCost.toLocaleString()}). Waspadai potensi pemerasan di masa depan.`
+      : `Aksi langsung berhasil menyingkirkan ${r.name} tanpa terdeteksi. Stres +14, Etika anjlok.`
+    : `Upaya eliminasi ${r.name} GAGAL! Target selamat dan kini permusuhannya mencapai 100% — waspadai serangan balik!`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: killed ? `Rival Dieliminasi: ${r.name}` : `Plot Eliminasi Gagal`, detail: msg, mood: killed ? 'neutral' : 'bad' },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function performActiveCrime(
+  state: GameState,
+  crimeKind: 'petty' | 'fraud' | 'launder'
+): GameState {
+  if (state.character.age < 16) return { ...state, lastActionFeedback: 'Minimal usia 16 tahun.' };
+  if ((state.character.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: `Anda sedang di penjara (sisa ${state.character.prisonYearsLeft} thn).` };
+  }
+  return guardedAction(state, `crime:${crimeKind}`, 1, 'Aksi Kriminal', () => {
+    const char = { ...state.character };
+    const country = state.countries[char.countryId];
+    const cfg = {
+      petty: { label: 'Pencurian & Pasar Gelap', pay: [1200, 4500] as [number, number], risk: 0.34, heat: 10 },
+      fraud: { label: 'Penipuan Investasi & Penggelapan', pay: [8500, 32000] as [number, number], risk: 0.38, heat: 16 },
+      launder: { label: 'Sindikat Pencucian Uang', pay: [28000, 95000] as [number, number], risk: 0.44, heat: 24 },
+    }[crimeKind];
+
+    const caughtChance = clamp(cfg.risk + country.politics.ruleOfLaw * 0.002 - char.smarts * 0.0015, 0.15, 0.78);
+    if (Math.random() > caughtChance) {
+      const gain = randRange(cfg.pay[0], cfg.pay[1]);
+      char.money += gain;
+      char.heat = clamp(char.heat + cfg.heat, 0, 100);
+      char.stress = clamp(char.stress + 6, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 75) - 12, 0, 100);
+      const msg = `${cfg.label} berhasil! Anda meraup +$${gain.toLocaleString()} (Heat +${cfg.heat}).`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Aksi Kriminal: ${cfg.label}`, detail: msg, mood: 'neutral', statChanges: [{ label: `+$${gain.toLocaleString()}`, tone: 'pos' }, { label: `Heat +${cfg.heat}`, tone: 'neg' }] },
+          ...state.timeline,
+        ],
+      };
+    }
+
+    // Caught -> Tiered Justice based on social status!
+    const jTier = getJusticeTier(char);
+    char.heat = clamp(char.heat + 22, 0, 100);
+    if (jTier === 'high_official') {
+      const intervensiOk = country.politics.ruleOfLaw < 58 && Math.random() < 0.55;
+      if (intervensiOk) {
+        const fine = Math.min(char.money, randRange(15000, 45000));
+        char.money -= fine;
+        char.approvalRating = clamp((char.approvalRating ?? 55) - 15, 0, 100);
+        const msg = `IMUNITAS & INTERVENSI! Kasus ${cfg.label} Anda sempat diusut KPK, namun berhasil diredam lewat lobi kekuasaan (-$${fine.toLocaleString()}, Acceptance -15).`;
+        return {
+          ...state,
+          character: char,
+          lastActionFeedback: msg,
+          timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Kasus Hukum Diredam', detail: msg, mood: 'bad' }, ...state.timeline],
+        };
+      }
+      const forfeit = Math.round(char.money * 0.35);
+      char.money = Math.max(0, char.money - forfeit);
+      char.careerId = 'unemployed';
+      char.careerTier = 0;
+      char.stateBudget = null;
+      char.criminalRecord = true;
+      char.politicalRightsRevoked = true;
+      char.prisonYearsLeft = randRange(3, 7);
+      const msg = `OTT & PEMAKZULAN! Sebagai pejabat tinggi, Anda gagal membendung penyidikan ${cfg.label}. Harta disita -$${forfeit.toLocaleString()}, dicopot dari jabatan & dipenjara ${char.prisonYearsLeft} thn!`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Pejabat Tinggi Ditangkap!', detail: msg, mood: 'bad' }, ...state.timeline],
+      };
+    }
+
+    if (jTier === 'wealthy') {
+      const lawyerFee = Math.min(char.money, randRange(18000, 55000));
+      char.money -= lawyerFee;
+      char.reputation = clamp(char.reputation - 10, 0, 100);
+      const msg = `PENGACARA ELIT & JAMINAN! Anda tertangkap dalam kasus ${cfg.label}, tetapi tim pengacara mahal berhasil membebaskan Anda dengan denda/jaminan -$${lawyerFee.toLocaleString()} (tanpa penjara, Rep -10).`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Bebas Bersyarat (Pengacara Elit)', detail: msg, mood: 'bad' }, ...state.timeline],
+      };
+    }
+
+    // Citizen -> Direct arrest & full sentence
+    char.criminalRecord = true;
+    char.prisonYearsLeft = randRange(2, 5);
+    char.careerId = 'unemployed';
+    char.careerTier = 0;
+    char.reputation = clamp(char.reputation - 16, 0, 100);
+    const msg = `DITANGKAP & DIPENJARA! Sebagai warga biasa, Anda langsung divonis ${char.prisonYearsLeft} tahun penjara akibat ${cfg.label} (catatan kriminal tercatat).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Vonis Penjara', detail: msg, mood: 'bad' }, ...state.timeline],
+    };
+  });
+}
+
 
 

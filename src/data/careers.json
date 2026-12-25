@@ -10,7 +10,7 @@
       {
         "tier": 1,
         "title": "Relawan & Kader Partai",
-        "salary": 4800,
+        "salary": 3600,
         "minSmarts": 40,
         "minReputation": 25,
         "isPoliticalOffice": false,
@@ -20,7 +20,7 @@
       {
         "tier": 2,
         "title": "Anggota DPRD",
-        "salary": 18000,
+        "salary": 11000,
         "minSmarts": 48,
         "minReputation": 42,
         "minAge": 21,
@@ -31,7 +31,7 @@
       {
         "tier": 3,
         "title": "Wakil Bupati / Wakil Walikota",
-        "salary": 32000,
+        "salary": 16500,
         "minSmarts": 50,
         "minReputation": 50,
         "minAge": 25,
@@ -43,7 +43,7 @@
       {
         "tier": 4,
         "title": "Bupati / Walikota",
-        "salary": 48000,
+        "salary": 22000,
         "minSmarts": 55,
         "minReputation": 60,
         "minAge": 28,
@@ -54,7 +54,7 @@
       {
         "tier": 5,
         "title": "Wakil Gubernur",
-        "salary": 62000,
+        "salary": 28000,
         "minSmarts": 60,
         "minReputation": 68,
         "minAge": 30,
@@ -66,7 +66,7 @@
       {
         "tier": 6,
         "title": "Gubernur",
-        "salary": 85000,
+        "salary": 34000,
         "minSmarts": 65,
         "minReputation": 75,
         "minAge": 32,
@@ -77,7 +77,7 @@
       {
         "tier": 7,
         "title": "Menteri Kabinet",
-        "salary": 115000,
+        "salary": 42000,
         "minSmarts": 68,
         "minReputation": 72,
         "minAge": 30,
@@ -89,7 +89,7 @@
       {
         "tier": 8,
         "title": "Wakil Presiden",
-        "salary": 150000,
+        "salary": 54000,
         "minSmarts": 72,
         "minReputation": 84,
         "minAge": 35,
@@ -101,7 +101,7 @@
       {
         "tier": 9,
         "title": "Presiden / Kepala Negara",
-        "salary": 220000,
+        "salary": 68000,
         "minSmarts": 75,
         "minReputation": 88,
         "minAge": 38,

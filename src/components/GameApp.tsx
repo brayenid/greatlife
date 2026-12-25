@@ -103,6 +103,20 @@ import {
   performSideHustle,
   resolveEventChoice,
   saveGameState,
+  LIFESTYLE_ASSETS,
+  CONSTITUTIONAL_AMENDMENTS,
+  getPrestigeProfile,
+  getPolicyProposalsForOffice,
+  getConstitutionalOdds,
+  getJusticeTier,
+  buyLifestyleAsset,
+  sellLifestyleAsset,
+  setSecurityLevel,
+  performBudgetCorruption,
+  enactOriginPolicy,
+  attemptConstitutionalAmendment,
+  performRivalIntrigue,
+  performActiveCrime,
   SIDE_HUSTLES,
   startBillProposal,
   tradeAsset,
@@ -2521,36 +2535,295 @@ export function GameApp() {
                     );
                   })()}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {currentCareerDef.actions.map((act) => {
-                      const st = getCareerActionStatus(game, act.id);
-                      const tierLocked = !!act.minTier && character.careerTier < act.minTier;
-                      return (
-                      <button
-                        key={act.id}
-                        disabled={st.blocked || tierLocked}
-                        onClick={() => setGame((g) => (g ? performCareerAction(g, act.id) : g))}
-                        className={`p-3 rounded-xl border-2 text-left transition disabled:opacity-50 disabled:cursor-not-allowed ${
-                          act.isIllegal
-                            ? 'bg-rose-50 border-rose-200 hover:border-rose-500'
-                            : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
-                        }`}
-                      >
-                        <div className="font-medium text-xs text-stone-900">
-                          {act.label} {act.cost ? `($${act.cost.toLocaleString()})` : ''}
+                  {(character.prisonYearsLeft ?? 0) > 0 && (
+                    <div className="rounded-xl bg-rose-900 text-white p-3 text-xs">
+                      <strong>Masa Hukuman Penjara:</strong> Anda sedang menjalani vonis penjara (sisa <strong>{character.prisonYearsLeft} tahun</strong>). Tekan +1 Thn untuk menjalani hukuman.
+                    </div>
+                  )}
+
+                  {(() => {
+                    const unlockedActs = currentCareerDef.actions.filter((a) => !a.minTier || character.careerTier >= a.minTier);
+                    const lockedActs = currentCareerDef.actions.filter((a) => !!a.minTier && character.careerTier < a.minTier);
+                    return (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {unlockedActs.map((act) => {
+                            const st = getCareerActionStatus(game, act.id);
+                            return (
+                              <button
+                                key={act.id}
+                                disabled={st.blocked}
+                                onClick={() => setGame((g) => (g ? performCareerAction(g, act.id) : g))}
+                                className={`p-3 rounded-xl border text-left transition disabled:opacity-50 disabled:cursor-not-allowed ${
+                                  act.isIllegal
+                                    ? 'bg-rose-50 border-rose-200 hover:border-rose-500'
+                                    : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
+                                }`}
+                              >
+                                <div className="font-medium text-xs text-stone-900">
+                                  {act.label} {act.cost ? `(${formatMoney(act.cost)})` : ''}
+                                </div>
+                                <div className="text-[11px] text-stone-600 mt-0.5">{act.riskHint}</div>
+                                {st.blocked ? (
+                                  <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
+                                ) : st.factor < 1 ? (
+                                  <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%)</div>
+                                ) : null}
+                              </button>
+                            );
+                          })}
                         </div>
-                        <div className="text-[11px] text-stone-600 mt-0.5">{act.riskHint}</div>
-                        {tierLocked ? (
-                          <div className="text-[11px] font-semibold text-stone-500 mt-1">Terbuka di jenjang {act.minTier}</div>
-                        ) : st.blocked ? (
-                          <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
-                        ) : st.factor < 1 ? (
-                          <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%) · stres naik</div>
-                        ) : null}
-                      </button>
-                      );
-                    })}
-                  </div>
+                        {lockedActs.length > 0 && (
+                          <details className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5">
+                            <summary className="text-[11px] font-semibold text-stone-600 cursor-pointer select-none">
+                              Kewenangan Jenjang Berikutnya ({lockedActs.length} aksi terkunci)
+                            </summary>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2">
+                              {lockedActs.map((act) => (
+                                <div key={act.id} className="p-2 rounded-lg bg-white border border-stone-200 opacity-65">
+                                  <div className="text-[11px] font-medium text-stone-800">{act.label}</div>
+                                  <div className="text-[10px] text-stone-500">Terbuka di jenjang {act.minTier}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* PHASE 1: STATE BUDGET & CORRUPTION (POLITICIAN TIER 3+) */}
+                  {character.careerId === 'politician' && character.careerTier >= 3 && character.stateBudget && (
+                    <div className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                          {character.stateBudget.scopeLabel} (Kas Pemerintahan)
+                        </span>
+                        <span className="text-xs font-semibold text-emerald-800">
+                          {formatMoney(character.stateBudget.treasury)}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[11px] text-stone-600">
+                        <span>Pemasukan/thn: <strong>{formatMoney(character.stateBudget.annualRevenue)}</strong></span>
+                        <span>· Risiko Audit BPK/KPK: <strong className={character.stateBudget.auditRisk >= 45 ? 'text-rose-700' : 'text-stone-800'}>{character.stateBudget.auditRisk}%</strong></span>
+                      </div>
+                      <details className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5">
+                        <summary className="text-[11px] font-semibold text-rose-900 cursor-pointer select-none">
+                          Jalur Gelap Anggaran (Korupsi ke Kas Pribadi)
+                        </summary>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-2">
+                          {(
+                            [
+                              { id: 'markup', label: 'Mark-Up Proyek', hint: 'Audit +18%, Heat +12' },
+                              { id: 'bansos', label: 'Potong Bansos', hint: 'Audit +24%, Etika -20' },
+                              { id: 'kickback', label: 'Kickback Tender', hint: 'Audit +22%, Heat +14' },
+                            ] as const
+                          ).map((c) => (
+                            <button
+                              key={c.id}
+                              onClick={() => setGame((g) => (g ? performBudgetCorruption(g, c.id) : g))}
+                              className="p-2 rounded-lg bg-white border border-rose-300 hover:border-rose-600 text-left"
+                            >
+                              <div className="text-[11px] font-medium text-rose-900">{c.label}</div>
+                              <div className="text-[10px] text-rose-700">{c.hint}</div>
+                            </button>
+                          ))}
+                        </div>
+                      </details>
+                    </div>
+                  )}
+
+                  {/* PHASE 2: ORIGIN-BASED POLICY PROPOSALS & POLICY LEDGER (POLITICIAN TIER 2+) */}
+                  {character.careerId === 'politician' && character.careerTier >= 2 && (() => {
+                    const proposals = getPolicyProposalsForOffice(character, country);
+                    return (
+                      <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                            Agenda Kebijakan Berbasis Kondisi Negara
+                          </span>
+                          <span className="text-[11px] text-stone-500">{(character.enactedPolicies ?? []).length} aktif</span>
+                        </div>
+                        <div className="space-y-2">
+                          {proposals.map((p) => (
+                            <div key={p.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-stone-900">{p.title}</span>
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 uppercase shrink-0">
+                                  {p.level}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-amber-900">
+                                <strong>Asal-usul:</strong> {p.originIssue}
+                              </div>
+                              <div className="text-[11px] text-stone-600">{p.immediateHint}</div>
+                              <div className="text-[10px] text-emerald-800">Jangka panjang: {p.longTermSummary}</div>
+                              <button
+                                onClick={() => setGame((g) => (g ? enactOriginPolicy(g, p.id) : g))}
+                                className="mt-1 px-3 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold hover:bg-stone-800"
+                              >
+                                Sahkan Kebijakan (Kas {formatMoney(p.budgetCost)})
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                        {(character.enactedPolicies ?? []).length > 0 && (
+                          <div className="pt-1 space-y-1">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">Policy Ledger Aktif</div>
+                            {(character.enactedPolicies ?? []).map((ep) => (
+                              <div key={ep.id} className="text-[11px] text-stone-700 bg-emerald-50/70 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                                <strong>{ep.title}</strong> ({ep.yearEnacted}) · {ep.yearsRemaining === -1 ? 'Permanen' : `sisa ${ep.yearsRemaining} thn`}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* PHASE 2B: CONSTITUTIONAL AMENDMENTS (TIER 8-9) */}
+                  {character.careerId === 'politician' && character.careerTier >= 8 && (
+                    <div className="rounded-2xl border border-amber-400 bg-amber-50/60 p-3 space-y-2">
+                      <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-950">
+                        Major Action · Amandemen Konstitusi
+                      </div>
+                      <div className="space-y-2">
+                        {CONSTITUTIONAL_AMENDMENTS.map((am) => {
+                          const odds = getConstitutionalOdds(character, country, am);
+                          return (
+                            <div key={am.id} className="rounded-xl bg-white border border-amber-300 p-2.5 space-y-1">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-medium text-stone-900">{am.title}</span>
+                                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 shrink-0">
+                                  Peluang {odds}%
+                                </span>
+                              </div>
+                              <div className="text-[10px] font-semibold text-stone-500">{am.difficultyLabel}</div>
+                              <div className="text-[11px] text-stone-700">{am.description}</div>
+                              <div className="text-[10px] text-emerald-800">Dampak: {am.effectSummary}</div>
+                              <div className="text-[10px] text-rose-700">{am.riskSummary}</div>
+                              <button
+                                onClick={() => setGame((g) => (g ? attemptConstitutionalAmendment(g, am.id) : g))}
+                                className="mt-1 px-3 py-1 rounded-lg bg-[#B91C1C] text-white text-[11px] font-semibold hover:bg-[#991B1B]"
+                              >
+                                Ajukan Sidang Amandemen
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* PHASE 3: ACTIVE RIVALS, INTRIGUE/ASSASSINATION & SECURITY */}
+                  {((character.activeRivals ?? []).some((r) => r.isAlive) || character.careerTier >= 2) && (
+                    <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                          Rivalitas, Intrik & Pengamanan
+                        </span>
+                        <span className="text-[11px] text-stone-500">
+                          Pengamanan Lv.{character.careerId === 'politician' && character.careerTier >= 8 ? '3 (Paspampres)' : (character.securityLevel ?? 0)}
+                        </span>
+                      </div>
+                      {!(character.careerId === 'politician' && character.careerTier >= 8) && (
+                        <div className="flex flex-wrap gap-1">
+                          {([0, 1, 2, 3] as const).map((lvl) => (
+                            <button
+                              key={lvl}
+                              onClick={() => setGame((g) => (g ? setSecurityLevel(g, lvl) : g))}
+                              className={`px-2 py-1 rounded-lg text-[10px] font-semibold border ${
+                                (character.securityLevel ?? 0) === lvl
+                                  ? 'bg-stone-900 text-white border-stone-900'
+                                  : 'bg-[#FAF7F0] text-stone-700 border-stone-300'
+                              }`}
+                            >
+                              {lvl === 0 ? 'Tanpa Pengawal' : lvl === 1 ? 'Pengawal ($3.5K/thn)' : lvl === 2 ? 'Tim Elit ($12K/thn)' : 'Maksimal ($32K/thn)'}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {(character.activeRivals ?? []).filter((r) => r.isAlive).length === 0 ? (
+                        <p className="text-xs text-stone-500">Belum ada rival aktif yang mengancam posisi Anda saat ini.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {(character.activeRivals ?? []).filter((r) => r.isAlive).map((r) => {
+                            const fixerCost = Math.round(35000 + r.influence * 650);
+                            return (
+                              <div key={r.id} className="rounded-xl border border-rose-200 bg-rose-50/40 p-2.5 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <div>
+                                    <div className="text-xs font-medium text-stone-900">{r.name}</div>
+                                    <div className="text-[11px] text-stone-600">{r.role}</div>
+                                  </div>
+                                  <div className="text-right text-[10px]">
+                                    <div>Pengaruh <strong>{r.influence}%</strong></div>
+                                    <div className={r.hostility >= 80 ? 'text-rose-700 font-semibold' : 'text-stone-600'}>
+                                      Permusuhan <strong>{r.hostility}%</strong>
+                                    </div>
+                                  </div>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  <button
+                                    onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'smear') : g))}
+                                    className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold"
+                                  >
+                                    Black Campaign ($6K)
+                                  </button>
+                                  <button
+                                    onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'assassinate_direct') : g))}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-700 text-white text-[11px] font-semibold"
+                                  >
+                                    Eliminasi Langsung
+                                  </button>
+                                  <button
+                                    onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'assassinate_fixer') : g))}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-950 text-white text-[11px] font-semibold"
+                                  >
+                                    Via Perantara ({formatMoney(fixerCost)})
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* PHASE 3B: ACTIVE CRIMINALITY & TIERED JUSTICE */}
+                  {character.age >= 16 && (
+                    <details className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3">
+                      <summary className="text-[11px] font-semibold uppercase tracking-wider text-stone-800 cursor-pointer select-none flex items-center justify-between">
+                        <span>Jalur Kriminal Aktif & Status Hukum</span>
+                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">
+                          {getJusticeTier(character) === 'high_official'
+                            ? 'Pejabat Tinggi (KPK & Pemakzulan)'
+                            : getJusticeTier(character) === 'wealthy'
+                              ? 'Kelas Atas (Pengacara Elit)'
+                              : 'Warga Biasa'}
+                        </span>
+                      </summary>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-2.5">
+                        {(
+                          [
+                            { id: 'petty', t: 'Pasar Gelap', d: '+$1.2K–$4.5K · Heat +10' },
+                            { id: 'fraud', t: 'Penggelapan Dana', d: '+$8.5K–$32K · Heat +16' },
+                            { id: 'launder', t: 'Pencucian Uang', d: '+$28K–$95K · Heat +24' },
+                          ] as const
+                        ).map((cr) => (
+                          <button
+                            key={cr.id}
+                            onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id) : g))}
+                            className="p-2 rounded-xl bg-white border border-rose-300 hover:border-rose-600 text-left"
+                          >
+                            <div className="text-[11px] font-medium text-rose-900">{cr.t}</div>
+                            <div className="text-[10px] text-stone-600">{cr.d}</div>
+                          </button>
+                        ))}
+                      </div>
+                    </details>
+                  )}
                 </div>
               )}
 
@@ -2731,6 +3004,16 @@ export function GameApp() {
                           icon: NationIcon,
                           color: 'bg-sky-100/80 text-stone-900',
                         },
+                        {
+                          id: 'lifestyle_assets',
+                          title: 'Prestise & Aset Gaya Hidup',
+                          sub: (() => {
+                            const prof = getPrestigeProfile(character);
+                            return `Prestise ${prof.prestige}% · ${prof.lifestyleLabel} · ${(character.ownedLifestyleAssets ?? []).length} aset`;
+                          })(),
+                          icon: AssetsIcon,
+                          color: 'bg-rose-100/80 text-stone-900',
+                        },
                       ].map((item) => {
                         const Icon = item.icon;
                         return (
@@ -2755,6 +3038,95 @@ export function GameApp() {
                     </div>
                   </div>
                 )}
+
+                {subPage === 'lifestyle_assets' && (() => {
+                  const prof = getPrestigeProfile(character);
+                  const owned = character.ownedLifestyleAssets ?? [];
+                  return (
+                    <div className="space-y-3">
+                      <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">Prestise & Citra Gaya Hidup</h2>
+                            <div className="text-sm font-semibold text-stone-900 mt-0.5">{prof.lifestyleLabel}</div>
+                          </div>
+                          <span className="text-sm font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                            Prestise {prof.prestige}%
+                          </span>
+                        </div>
+                        <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
+                          <div className="h-full bg-amber-600" style={{ width: `${prof.prestige}%` }} />
+                        </div>
+                        <div className="flex flex-wrap gap-2 text-[11px] text-stone-600">
+                          <span>Biaya perawatan/thn: <strong>{formatMoney(prof.annualMaintenance)}</strong></span>
+                          <span>· Skor Hedon: <strong>{prof.hedonScore}</strong></span>
+                        </div>
+                        {prof.lhkpnRisk && (
+                          <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-800">
+                            <strong>Sorotan LHKPN!</strong> Sebagai pejabat publik, kepemilikan aset mewah berlebihan memicu kecurigaan korupsi (Heat naik, Acceptance turun).
+                          </div>
+                        )}
+                      </div>
+
+                      {owned.length > 0 && (
+                        <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2">
+                          <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                            Aset Dimiliki ({owned.length})
+                          </h3>
+                          <div className="space-y-1.5">
+                            {owned.map((a) => (
+                              <div key={a.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] px-3 py-2 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium text-stone-900 truncate">{a.name}</div>
+                                  <div className="text-[11px] text-stone-600">
+                                    Nilai: <strong>{formatMoney(a.currentValue)}</strong> · Perawatan {formatMoney(a.annualMaintenance)}/thn
+                                  </div>
+                                </div>
+                                <button
+                                  onClick={() => setGame((g) => (g ? sellLifestyleAsset(g, a.id) : g))}
+                                  className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold shrink-0"
+                                >
+                                  Jual ({formatMoney(Math.round(a.currentValue * 0.94))})
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                          Katalog Properti, Kendaraan & Barang Mewah
+                        </h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {LIFESTYLE_ASSETS.map((a) => (
+                            <div key={a.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1.5 flex flex-col justify-between">
+                              <div>
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="text-xs font-medium text-stone-900">{a.name}</span>
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">
+                                    +{a.prestigeBonus} Prestise
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-stone-600 mt-0.5">{a.description}</div>
+                                <div className="text-[10px] text-stone-500 mt-0.5">
+                                  Perawatan {formatMoney(a.annualMaintenance)}/thn · Hedon +{a.hedonScore}
+                                </div>
+                              </div>
+                              <button
+                                disabled={character.money < a.price || character.age < 18}
+                                onClick={() => setGame((g) => (g ? buyLifestyleAsset(g, a.id) : g))}
+                                className="w-full py-1.5 rounded-lg bg-[#B91C1C] text-white text-[11px] font-semibold hover:bg-[#991B1B] disabled:opacity-40 disabled:cursor-not-allowed"
+                              >
+                                Beli · {formatMoney(a.price)}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {subPage === 'cashflow' && (
                   <div className="space-y-3.5">

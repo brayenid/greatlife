@@ -579,6 +579,77 @@ export interface CharacterState {
   socialMedia?: SocialMediaState;
   peakCareerTitle: string;
   lawsChangedCount: number;
+  // Phase 1-3: Prestige, Lifestyle Assets, State Budget, Policy Ledger, Rivals & Justice
+  prestige?: number; // 0-100
+  ownedLifestyleAssets?: OwnedLifestyleAsset[];
+  securityLevel?: number; // 0-3 (0=Biasa, 1=Pengawal Pribadi, 2=Tim Keamanan, 3=Paspampres/Protokol Negara)
+  stateBudget?: StateBudget | null;
+  enactedPolicies?: EnactedPolicy[];
+  activeRivals?: ActiveRival[];
+  prisonYearsLeft?: number;
+  politicalRightsRevoked?: boolean;
+}
+
+export type LifestyleAssetCategory = 'property' | 'vehicle' | 'luxury';
+
+export interface LifestyleAssetDef {
+  id: string;
+  name: string;
+  category: LifestyleAssetCategory;
+  price: number;
+  annualMaintenance: number;
+  prestigeBonus: number;
+  hedonScore: number; // memicu sorotan LHKPN bagi pejabat publik
+  annualValueChange: number; // +0.05 apresiasi properti, -0.08 depresiasi kendaraan
+  description: string;
+}
+
+export interface OwnedLifestyleAsset {
+  id: string;
+  assetId: string;
+  name: string;
+  category: LifestyleAssetCategory;
+  purchasePrice: number;
+  currentValue: number;
+  annualMaintenance: number;
+  prestigeBonus: number;
+  hedonScore: number;
+  purchaseYear: number;
+}
+
+export interface StateBudget {
+  scopeLabel: string; // APBD Kabupaten/Kota, APBD Provinsi, Anggaran Kementerian, APBN Nasional
+  treasury: number; // kas pemerintahan aktif (dalam USD/unit game)
+  annualRevenue: number;
+  allocations: {
+    welfare: number; // % 0-100
+    health: number;
+    infrastructure: number;
+    security: number;
+  };
+  auditRisk: number; // 0-100 risiko audit BPK / OTT
+}
+
+export interface EnactedPolicy {
+  id: string;
+  title: string;
+  level: 'perda' | 'permen' | 'ruu' | 'perppu' | 'constitution';
+  originIssue: string;
+  yearEnacted: number;
+  yearsRemaining: number; // -1 = permanen (konstitusi)
+  isConstitutional?: boolean;
+  summary: string;
+}
+
+export interface ActiveRival {
+  id: string;
+  name: string;
+  role: string;
+  influence: number; // 0-100
+  hostility: number; // 0-100
+  ambition: number; // 0-100
+  isAlive: boolean;
+  fixerUsed?: boolean; // true jika dieliminasi via perantara (rawan pemerasan/bocor)
 }
 
 export interface ObituarySummary {
