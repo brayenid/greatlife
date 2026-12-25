@@ -3046,11 +3046,11 @@ export function GameApp() {
                     <div className="space-y-3">
                       <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">Prestise & Citra Gaya Hidup</h2>
-                            <div className="text-sm font-semibold text-stone-900 mt-0.5">{prof.lifestyleLabel}</div>
+                            <div className="text-sm font-semibold text-stone-900 mt-0.5 truncate">{prof.lifestyleLabel}</div>
                           </div>
-                          <span className="text-sm font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900">
+                          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 whitespace-nowrap shrink-0">
                             Prestise {prof.prestige}%
                           </span>
                         </div>
@@ -3084,7 +3084,7 @@ export function GameApp() {
                                 </div>
                                 <button
                                   onClick={() => setGame((g) => (g ? sellLifestyleAsset(g, a.id) : g))}
-                                  className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold shrink-0"
+                                  className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold whitespace-nowrap shrink-0"
                                 >
                                   Jual ({formatMoney(Math.round(a.currentValue * 0.94))})
                                 </button>
@@ -3102,9 +3102,9 @@ export function GameApp() {
                           {LIFESTYLE_ASSETS.map((a) => (
                             <div key={a.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1.5 flex flex-col justify-between">
                               <div>
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="text-xs font-medium text-stone-900">{a.name}</span>
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="text-xs font-medium text-stone-900 truncate">{a.name}</span>
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 whitespace-nowrap shrink-0">
                                     +{a.prestigeBonus} Prestise
                                   </span>
                                 </div>

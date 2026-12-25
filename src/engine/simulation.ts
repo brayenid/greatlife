@@ -223,7 +223,8 @@ export function getNetWorth(state: GameState): number {
     const price = state.marketPrices[h.assetId] ?? h.avgBuyPrice;
     return sum + h.units * price;
   }, 0);
-  return Math.round(state.character.money + portfolioVal);
+  const lifestyleVal = (state.character.ownedLifestyleAssets ?? []).reduce((sum, a) => sum + a.currentValue, 0);
+  return Math.round(state.character.money + portfolioVal + lifestyleVal);
 }
 
 function generateParents(socialClass: SocialClass): ParentsState {
@@ -2715,6 +2716,13 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
       dynastyHistory: state.dynastyHistory ?? [],
     }
   );
+
+  // Inherit lifestyle assets (property, vehicles, luxury) like portfolio
+  const inheritedLifestyleAssets = (state.character.ownedLifestyleAssets ?? []).map((a) => ({ ...a }));
+  if (inheritedLifestyleAssets.length > 0) {
+    nextState.character.ownedLifestyleAssets = inheritedLifestyleAssets;
+    nextState.character.prestige = getPrestigeProfile(nextState.character).prestige;
+  }
 
   // Hydrate heir's actual parents from the deceased previous-generation character
   const prevChar = state.character;
