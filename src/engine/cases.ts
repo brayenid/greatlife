@@ -90,7 +90,14 @@ export const CASE_LABELS: Record<string, CaseActionLabels> = {
   },
 };
 
-const CASE_TEMPLATES: Record<string, { title: string; desc: string }[]> = {
+interface CaseTemplate {
+  title: string;
+  desc: string;
+  minTier?: number;
+  maxTier?: number;
+}
+
+const CASE_TEMPLATES: Record<string, CaseTemplate[]> = {
   police: [
     { title: 'Sindikat Narkotika & Pencucian Uang', desc: 'Laporan warga mengarah pada gudang distribusi jaringan terorganisir.' },
     { title: 'Jaringan Pungli & Pemerasan Pelabuhan', desc: 'Ditemukan pola pemerasan sistematis yang melibatkan oknum bersenjata.' },
@@ -112,8 +119,21 @@ const CASE_TEMPLATES: Record<string, { title: string; desc: string }[]> = {
     { title: 'Kebocoran Dokumen Lobi Gelap', desc: 'Sumber anonim menyerahkan berkas kontrak negara yang penuh konflik kepentingan.' },
   ],
   doctor: [
-    { title: 'Operasi Jantung Risiko Tinggi', desc: 'Pasien VIP mengalami komplikasi langka yang menuntut akurasi diagnostik sempurna.' },
-    { title: 'Wabah Infeksi Misterius Daerah', desc: 'Rumah sakit menerima lonjakan pasien dengan gejala akut yang belum teridentifikasi.' },
+    // Tier 1: Dokter Umum / Residen / IGD
+    { title: 'Keracunan Massal di Kantin Sekolah', desc: 'IGD penuh pasien anak-anak dengan dehidrasi akut; butuh triase cepat dan identifikasi sumber toksin.', minTier: 1, maxTier: 2 },
+    { title: 'Demam Berdarah & Komplikasi Syok', desc: 'Pasien datang terlambat dengan trombosit kritis; butuh pemantauan cairan dan elektrolit ketat.', minTier: 1, maxTier: 2 },
+    { title: 'Trauma Kecelakaan Beruntun di IGD', desc: 'Beberapa korban patah tulang dan pendarahan internal masuk bersamaan saat shift malam.', minTier: 1, maxTier: 2 },
+    { title: 'Diagnosis Penyakit Autoimun Langka', desc: 'Pasien rawat jalan mengalami gejala tumpang tindih yang sebelumnya berkali-kali salah didiagnosis.', minTier: 1, maxTier: 3 },
+    // Tier 2–3: Dokter Spesialis / Konsulen
+    { title: 'Bedah Tumor Otak Berisiko Tinggi', desc: 'Lokasi tumor berdekatan dengan pusat saraf motorik; butuh pemetaan presisi sebelum tindakan.', minTier: 2, maxTier: 4 },
+    { title: 'Kelahiran Prematur & Preeklampsia Berat', desc: 'Ibu dan bayi dalam kondisi kritis; keputusan cepat tim medis menentukan keselamatan keduanya.', minTier: 2, maxTier: 4 },
+    { title: 'Wabah Infeksi Misterius Daerah', desc: 'Rumah sakit menerima lonjakan pasien dengan gejala pernapasan akut yang belum teridentifikasi.', minTier: 2, maxTier: 5 },
+    { title: 'Kasus Resistensi Antibiotik di ICU', desc: 'Infeksi bakteri kebal obat menyebar di ruang perawatan intensif; butuh protokol isolasi ketat.', minTier: 2, maxTier: 4 },
+    // Tier 4+: Kepala Bedah / Direktur RS / Profesor Medis
+    { title: 'Transplantasi Organ Ganda Lintas RS', desc: 'Koordinasi donor, tim bedah multidisiplin, dan waktu emas transplantasi di bawah 6 jam.', minTier: 4 },
+    { title: 'Operasi Jantung Risiko Tinggi Pasien VIP', desc: 'Tokoh nasional mengalami komplikasi katup jantung langka di bawah sorotan publik dan media.', minTier: 4 },
+    { title: 'Uji Klinis Vaksin & Terapi Gen Nasional', desc: 'Memimpin riset terobosan medis yang dapat mengubah standar pengobatan nasional.', minTier: 4 },
+    { title: 'Darurat Kesehatan & Krisis Pandemi', desc: 'Menetapkan protokol darurat rumah sakit rujukan di tengah lonjakan kasus nasional.', minTier: 4 },
   ],
   entrepreneur: [
     { title: 'Tender Infrastruktur Digital Nasional', desc: 'Kontrak bernilai besar terbuka, namun persaingan ketat dan margin risiko tinggi.' },
@@ -129,7 +149,7 @@ const CASE_TEMPLATES: Record<string, { title: string; desc: string }[]> = {
   ],
 };
 
-const COUNTRY_CASE_OVERRIDES: Record<string, Partial<Record<CareerId, { title: string; desc: string }[]>>> = {
+const COUNTRY_CASE_OVERRIDES: Record<string, Partial<Record<CareerId, CaseTemplate[]>>> = {
   nordland: {
     prosecutor: [
       { title: 'Dugaan Penggelapan Dana Subsidi Energi Hijau', desc: 'Audit parlemen menemukan selisih dana pada konsorsium turbin angin nasional.' },
@@ -171,10 +191,18 @@ export function createTriggeredCase(
   sourceLabel: string
 ): ActiveCase {
   const countryPool = COUNTRY_CASE_OVERRIDES[country.id]?.[char.careerId];
-  const pool = countryPool && countryPool.length ? countryPool : CASE_TEMPLATES[char.careerId] ?? CASE_TEMPLATES.police;
-  const tpl = pick(pool);
-  const difficulty = Math.min(3, Math.max(1, char.careerTier));
-  const bribeOffered = country.politics.corruption >= 45 && Math.random() < 0.65;
+  const basePool = countryPool && countryPool.length ? countryPool : CASE_TEMPLATES[char.careerId] ?? CASE_TEMPLATES.police;
+  const tier = Math.max(1, char.careerTier);
+  const tieredPool = basePool.filter(
+    (t) => (t.minTier === undefined || tier >= t.minTier) && (t.maxTier === undefined || tier <= t.maxTier)
+  );
+  const tpl = pick(tieredPool.length > 0 ? tieredPool : basePool);
+  const difficulty = Math.min(4, Math.max(1, tier));
+  const stepsLeft = tier >= 4 ? 5 : tier >= 2 ? 4 : 3;
+  const bribeOffered =
+    char.careerId === 'doctor'
+      ? tier >= 4 && country.politics.corruption >= 50 && Math.random() < 0.2
+      : country.politics.corruption >= 45 && Math.random() < 0.65;
   return {
     id: `case_${cid()}`,
     careerId: char.careerId,
@@ -182,7 +210,7 @@ export function createTriggeredCase(
     description: tpl.desc,
     sourceLabel,
     progress: rr(15, 25),
-    stepsLeft: 4,
+    stepsLeft,
     difficulty,
     bribeOffered,
     bribeAmount: bribeOffered ? rr(4000, 14000) * difficulty : undefined,
