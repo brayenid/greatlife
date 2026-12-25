@@ -12,7 +12,9 @@ export type IllustrationScene =
   | 'assets'
   | 'social'
   | 'crime'
-  | 'promotion';
+  | 'promotion'
+  | 'family'
+  | 'education';
 
 const SCENE_LABELS: Record<IllustrationScene, string> = {
   policy: 'Kebijakan dan regulasi',
@@ -25,13 +27,30 @@ const SCENE_LABELS: Record<IllustrationScene, string> = {
   social: 'Media sosial dan opini publik',
   crime: 'Tindak kriminal dan hukum',
   promotion: 'Promosi dan pencapaian karier',
+  family: 'Keluarga, pasangan, dan hubungan pribadi',
+  education: 'Pendidikan, sekolah, dan kampus',
 };
 
 export function inferSceneFromText(text: string, careerId?: string): IllustrationScene {
   const normalized = text.toLowerCase();
 
-  // Order matters so specific phrases (e.g. "operasi penindakan", "rumah sakit", "ditangkap")
-  // match before broader terms ("operasi", "rumah", "korupsi").
+  // Order matters so specific phrases match before broader terms.
+  if (
+    /membangun keluarga|ahli waris|orang tua|penerus nama|\b(keluarga|pasangan|menikah|nikah|pacar|berpacaran|melamar|anak|keturunan|hamil|asmara|cinta|sahabat|teman|reuni|selingkuh|cerai|hadiah|kencan)\b/.test(
+      normalized
+    )
+  ) {
+    return 'family';
+  }
+
+  if (
+    /\b(sekolah|kuliah|kampus|beasiswa|belajar|ujian|guru|dosen|skripsi|mahasiswa|pelajar|sd|smp|sma|jurusan|akademik)\b/.test(
+      normalized
+    )
+  ) {
+    return 'education';
+  }
+
   if (
     /\b(kriminal|penjara|ditangkap|ott|tersangka|terdakwa|ilegal)\b|pasar gelap|penggelapan|pencucian uang/.test(
       normalized
@@ -158,6 +177,8 @@ export function ActionIllustration({ scene, className, compact }: ActionIllustra
       {scene === 'social' && <SocialScene />}
       {scene === 'crime' && <CrimeScene />}
       {scene === 'promotion' && <PromotionScene />}
+      {scene === 'family' && <FamilyScene />}
+      {scene === 'education' && <EducationScene />}
     </svg>
   );
 }
@@ -620,6 +641,69 @@ function PromotionScene() {
       />
       <path d="M79.5 14.5 L80.5 17 L83 17.2 L81 18.8 L81.6 21.2 L79.5 19.9 L77.4 21.2 L78 18.8 L76 17.2 L78.5 17 Z" fill="#FEF3C7" />
       <line x1="79.5" y1="24" x2="79.5" y2="27" stroke="#1C1917" strokeWidth="1.8" />
+    </g>
+  );
+}
+
+function FamilyScene() {
+  return (
+    <g>
+      <rect x="0" y="0" width="120" height="84" rx="10" fill="#FAF7F0" />
+      <ellipse cx="60" cy="48" rx="44" ry="28" fill="#F5EFE4" />
+
+      {/* Warm home roofline backdrop */}
+      <path d="M22 44 L60 18 L98 44" stroke="#D97706" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" opacity="0.45" />
+      <rect x="28" y="44" width="64" height="30" rx="3" fill="#FFFBEB" stroke="#E7E5E4" strokeWidth="1.2" />
+
+      {/* Floating crimson heart between couple */}
+      <path
+        d="M60 33 C60 33 52 27.5 52 23 C52 20.5 54 19 56.2 19 C58 19 59.3 20 60 21.3 C60.7 20 62 19 63.8 19 C66 19 68 20.5 68 23 C68 27.5 60 33 60 33 Z"
+        fill="#B91C1C"
+      />
+
+      {/* Left faceless figure */}
+      <ellipse cx="46" cy="40" rx="5.5" ry="6.8" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M35 74 L37 54 C38 49, 41 47, 46 47 C51 47, 54 49, 55 54 L57 74 Z" fill="#1C1917" />
+      <path d="M52 54 L60 59" stroke="#1C1917" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Right faceless figure */}
+      <ellipse cx="74" cy="41.5" rx="5.3" ry="6.5" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M63 74 L65 55 C66 50, 69 48, 74 48 C79 48, 82 50, 83 55 L85 74 Z" fill="#B91C1C" />
+      <path d="M68 55 L60 59" stroke="#B91C1C" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Ground line */}
+      <line x1="18" y1="74" x2="102" y2="74" stroke="#57534E" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function EducationScene() {
+  return (
+    <g>
+      <rect x="0" y="0" width="120" height="84" rx="10" fill="#FAF7F0" />
+      <ellipse cx="60" cy="48" rx="44" ry="28" fill="#F5EFE4" />
+
+      {/* Campus arch / bookshelf backdrop */}
+      <path d="M26 74 V34 C26 22 94 22 94 34 V74" fill="#FFFFFF" stroke="#D6D3D1" strokeWidth="1.4" />
+      <line x1="34" y1="42" x2="86" y2="42" stroke="#E7E5E4" strokeWidth="1.2" />
+
+      {/* Faceless student/scholar figure */}
+      <ellipse cx="60" cy="34" rx="6" ry="7.2" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      {/* Graduation cap (mortarboard) */}
+      <polygon points="48,27 60,21 72,27 60,32" fill="#1C1917" />
+      <line x1="71" y1="27" x2="73" y2="35" stroke="#D97706" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="73" cy="36" r="1.6" fill="#D97706" />
+
+      {/* Torso / gown */}
+      <path d="M46 74 L49 50 C50 45, 54 43, 60 43 C66 43, 70 45, 71 50 L74 74 Z" fill="#047857" />
+      <path d="M56 43 L60 52 L64 43 Z" fill="#FAF7F0" />
+
+      {/* Open book held in front */}
+      <path d="M44 62 Q52 58 60 62 Q68 58 76 62 L74 72 Q67 68 60 72 Q53 68 46 72 Z" fill="#FEF3C7" stroke="#1C1917" strokeWidth="1.4" />
+      <line x1="60" y1="62" x2="60" y2="72" stroke="#1C1917" strokeWidth="1.3" />
+
+      {/* Ground line */}
+      <line x1="18" y1="74" x2="102" y2="74" stroke="#57534E" strokeWidth="1.5" strokeLinecap="round" />
     </g>
   );
 }

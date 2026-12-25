@@ -2510,13 +2510,14 @@ export function GameApp() {
                                 Peringatan Burnout (Stres {character.stress}%): efektivitas investigasi & peluang sukses turun!
                               </div>
                             )}
-                            <div className="flex items-start gap-2.5">
-                              <ActionIllustration
-                                scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id)}
-                                compact
-                                className="w-16 h-12 shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-white"
-                              />
-                              <div className="min-w-0 flex-1">
+                            <div className="space-y-2">
+                              <div className="w-full h-24 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden">
+                                <ActionIllustration
+                                  scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id)}
+                                  className="h-22 w-auto"
+                                />
+                              </div>
+                              <div>
                                 <div className="text-xs font-medium text-stone-900">{ac.title}</div>
                                 <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
                                 <div className="text-[11px] text-stone-500 mt-0.5">Pemicu: {ac.sourceLabel}</div>
@@ -4321,12 +4322,14 @@ export function GameApp() {
 
               {/* Parchment Body */}
               <div className="p-4 sm:p-5 space-y-3.5 max-h-[78dvh] overflow-y-auto">
-                <div className="bg-white rounded-2xl p-3.5 border border-stone-200 flex items-start gap-3">
-                  <ActionIllustration
-                    scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId)}
-                    className="w-20 h-14 shrink-0 rounded-xl overflow-hidden border border-stone-200"
-                  />
-                  <div className="min-w-0 flex-1">
+                <div className="bg-white rounded-2xl p-3.5 border border-stone-200 space-y-2.5">
+                  <div className="w-full h-28 rounded-xl bg-[#FAF7F0] border border-stone-200 flex items-center justify-center overflow-hidden">
+                    <ActionIllustration
+                      scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId)}
+                      className="h-24 w-auto"
+                    />
+                  </div>
+                  <div>
                     <h2 className="text-base font-semibold text-stone-900 leading-snug">
                       {activeEvent.title}
                     </h2>
