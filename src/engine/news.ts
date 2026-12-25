@@ -620,11 +620,22 @@ export function getNewsDecisionOptions(state: GameState, article: NewsArticle): 
       hint: 'Health +4, Kebugaran +6, Rep +2, Stres -3',
     });
   } else if (isPoliticalTurmoil) {
-    opts.push({
-      id: 'civic_petition',
-      label: 'Tanda Tangani Petisi Transparansi & Reformasi',
-      hint: 'Etika +4, Rep +3, risiko Heat +4, Stres +3',
-    });
+    const isStateOfficial =
+      (char.careerId === 'politician' && char.careerTier >= 2) ||
+      (['police', 'prosecutor', 'judge', 'military'].includes(char.careerId) && char.careerTier >= 1);
+    if (isStateOfficial) {
+      opts.push({
+        id: 'humble_focus',
+        label: 'Rilis Sikap Resmi & Koordinasi Lembaga',
+        hint: 'Kinerja +4, Smarts +3, Stres -4 (sikap resmi pejabat/aparat)',
+      });
+    } else {
+      opts.push({
+        id: 'civic_petition',
+        label: 'Tanda Tangani Petisi Transparansi & Reformasi',
+        hint: 'Etika +4, Rep +3, risiko Heat +4, Stres +3',
+      });
+    }
     if (isAdult) {
       opts.push({
         id: 'lobby_elite',

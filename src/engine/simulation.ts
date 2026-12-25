@@ -445,8 +445,8 @@ function pickWeightedEvent(state: GameState): GameEvent | null {
   const country = countries[character.countryId];
 
   const isHighOffice =
-    (character.careerId === 'politician' && character.careerTier >= 4) ||
-    (['judge', 'prosecutor', 'police', 'military'].includes(character.careerId) && character.careerTier >= 4);
+    (character.careerId === 'politician' && character.careerTier >= 2) ||
+    (['judge', 'prosecutor', 'police', 'military'].includes(character.careerId) && character.careerTier >= 1);
 
   const eligible = EVENTS_DATA.filter((ev) => {
     if (ev.minAge !== undefined && character.age < ev.minAge) return false;
@@ -6903,7 +6903,7 @@ export function setSecurityLevel(state: GameState, level: 0 | 1 | 2 | 3): GameSt
 
 export function performBudgetCorruption(
   state: GameState,
-  kind: 'markup' | 'bansos' | 'kickback'
+  kind: 'markup' | 'bansos' | 'kickback' | 'siluman'
 ): GameState {
   const char0 = state.character;
   if (char0.careerId !== 'politician' || char0.careerTier < 3) {
@@ -6918,6 +6918,7 @@ export function performBudgetCorruption(
       markup: { label: 'Mark-Up Proyek Infrastruktur', cutPct: 0.04, minCut: 18000, maxCut: 180000, risk: 18, heat: 12, ethics: 14, corr: 5 },
       bansos: { label: 'Potong Dana Bansos & Subsidi', cutPct: 0.03, minCut: 14000, maxCut: 140000, risk: 24, heat: 16, ethics: 20, corr: 6 },
       kickback: { label: 'Kickback Tender Pengadaan', cutPct: 0.05, minCut: 22000, maxCut: 240000, risk: 22, heat: 14, ethics: 16, corr: 5 },
+      siluman: { label: 'Dana Taktis & Anggaran Siluman', cutPct: 0.06, minCut: 30000, maxCut: 300000, risk: 28, heat: 18, ethics: 22, corr: 7 },
     }[kind];
 
     const cut = clamp(Math.round(budget.treasury * cfg.cutPct), cfg.minCut, cfg.maxCut);
@@ -7141,7 +7142,7 @@ export function attemptConstitutionalAmendment(state: GameState, amendmentId: st
 export function performRivalIntrigue(
   state: GameState,
   rivalId: string,
-  mode: 'smear' | 'assassinate_direct' | 'assassinate_fixer'
+  mode: 'reconcile' | 'intimidate' | 'smear' | 'assassinate_direct' | 'assassinate_fixer'
 ): GameState {
   const rivals = (state.character.activeRivals ?? []).map((r) => ({ ...r }));
   const idx = rivals.findIndex((r) => r.id === rivalId && r.isAlive);
@@ -7150,6 +7151,35 @@ export function performRivalIntrigue(
 
   const char = { ...state.character, activeRivals: rivals };
   const country = JSON.parse(JSON.stringify(state.countries[char.countryId])) as Country;
+
+  if (mode === 'reconcile') {
+    const cost = 4000;
+    if (char.money < cost) return { ...state, lastActionFeedback: `Butuh $${cost.toLocaleString()} untuk jamuan & lobi rekonsiliasi.` };
+    char.money -= cost;
+    char.stress = clamp(char.stress - 3, 0, 100);
+    r.hostility = clamp(r.hostility - 25, 10, 100);
+    const msg = `Lobi rekonsiliasi dengan ${r.name} menurunkan ketegangan (Permusuhan -25%, Stres -3).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Rekonsiliasi: ${r.name}`, detail: msg, mood: 'good' }, ...state.timeline],
+    };
+  }
+
+  if (mode === 'intimidate') {
+    char.stress = clamp(char.stress + 5, 0, 100);
+    char.heat = clamp(char.heat + 4, 0, 100);
+    r.influence = clamp(r.influence - 18, 5, 100);
+    r.hostility = clamp(r.hostility + 12, 0, 100);
+    const msg = `Anda menekan sponsor & jejaring ${r.name}! Pengaruh rival -18%, tapi permusuhan +12% & Heat +4.`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: `Tekan Sponsor: ${r.name}`, detail: msg, mood: 'neutral' }, ...state.timeline],
+    };
+  }
 
   if (mode === 'smear') {
     const cost = 6000;
@@ -7253,7 +7283,7 @@ export function performRivalIntrigue(
 
 export function performActiveCrime(
   state: GameState,
-  crimeKind: 'petty' | 'fraud' | 'launder'
+  crimeKind: 'petty' | 'fraud' | 'launder' | 'bribe_scheme'
 ): GameState {
   if (state.character.age < 16) return { ...state, lastActionFeedback: 'Minimal usia 16 tahun.' };
   if ((state.character.prisonYearsLeft ?? 0) > 0) {
@@ -7266,6 +7296,7 @@ export function performActiveCrime(
       petty: { label: 'Pencurian & Pasar Gelap', pay: [1200, 4500] as [number, number], risk: 0.34, heat: 10 },
       fraud: { label: 'Penipuan Investasi & Penggelapan', pay: [8500, 32000] as [number, number], risk: 0.38, heat: 16 },
       launder: { label: 'Sindikat Pencucian Uang', pay: [28000, 95000] as [number, number], risk: 0.44, heat: 24 },
+      bribe_scheme: { label: 'Makelar & Pengaturan Proyek Gelap', pay: [16000, 58000] as [number, number], risk: 0.4, heat: 19 },
     }[crimeKind];
 
     const caughtChance = clamp(cfg.risk + country.politics.ruleOfLaw * 0.002 - char.smarts * 0.0015, 0.15, 0.78);

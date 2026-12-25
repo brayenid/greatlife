@@ -309,6 +309,34 @@ export function getPolicyProposalsForOffice(char: CharacterState, country: Count
     effects: { approval: -3, reputation: 2, stress: 6, heat: 4, stability: 8 },
   });
 
+  // 5. Education origin
+  list.push({
+    id: 'pol_edu_reform',
+    title: level === 'perda' ? 'Perda Beasiswa Pelajar & Guru Daerah' : 'Program Beasiswa Nasional & Riset Kampus',
+    level,
+    minTier: 2,
+    originIssue: `Subsidi pendidikan nasional berada di ${country.economy.educationSubsidy}/100`,
+    budgetCost: Math.round(budgetScale * 0.85),
+    immediateHint: 'Acceptance +5, Rep +5, Public Trust +5 (pakai Kas Pemerintahan)',
+    longTermSummary: 'Kualitas SDM & dukungan akademisi meningkat selama 4 tahun',
+    durationYears: 4,
+    effects: { approval: 5, reputation: 5, stress: 4, publicTrust: 5 },
+  });
+
+  // 6. Business / SME origin
+  list.push({
+    id: 'pol_sme_incentive',
+    title: level === 'perda' ? 'Perda Insentif UMKM & Pasar Rakyat' : 'Paket Deregulasi Bisnis & Kredit UMKM',
+    level,
+    minTier: 2,
+    originIssue: `Iklim bisnis saat ini ${country.economy.businessClimate}/100`,
+    budgetCost: Math.round(budgetScale * 0.65),
+    immediateHint: 'Acceptance +4, Stabilitas +4, Rep +4, Stres +4',
+    longTermSummary: 'Pertumbuhan usaha lokal & pajak daerah naik selama 3 tahun',
+    durationYears: 3,
+    effects: { approval: 4, reputation: 4, stress: 4, stability: 4, publicTrust: 3 },
+  });
+
   return list.filter((p) => tier >= p.minTier);
 }
 

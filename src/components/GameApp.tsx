@@ -2660,12 +2660,13 @@ export function GameApp() {
                         <summary className="text-[11px] font-semibold text-rose-900 cursor-pointer select-none">
                           Jalur Gelap Anggaran (Korupsi ke Kas Pribadi)
                         </summary>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-2">
+                        <div className="grid grid-cols-2 gap-1.5 mt-2">
                           {(
                             [
                               { id: 'markup', label: 'Mark-Up Proyek', hint: 'Audit +18%, Heat +12' },
                               { id: 'bansos', label: 'Potong Bansos', hint: 'Audit +24%, Etika -20' },
                               { id: 'kickback', label: 'Kickback Tender', hint: 'Audit +22%, Heat +14' },
+                              { id: 'siluman', label: 'Anggaran Siluman', hint: 'Audit +28%, Heat +18' },
                             ] as const
                           ).map((c) => (
                             <button
@@ -2814,6 +2815,18 @@ export function GameApp() {
                                 </div>
                                 <div className="flex flex-wrap gap-1.5">
                                   <button
+                                    onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'reconcile') : g))}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-semibold"
+                                  >
+                                    Rekonsiliasi ($4K)
+                                  </button>
+                                  <button
+                                    onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'intimidate') : g))}
+                                    className="px-2.5 py-1 rounded-lg bg-amber-700 text-white text-[11px] font-semibold"
+                                  >
+                                    Tekan Sponsor
+                                  </button>
+                                  <button
                                     onClick={() => setGame((g) => (g ? performRivalIntrigue(g, r.id, 'smear') : g))}
                                     className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold"
                                   >
@@ -2853,11 +2866,12 @@ export function GameApp() {
                               : 'Warga Biasa'}
                         </span>
                       </summary>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 mt-2.5">
+                      <div className="grid grid-cols-2 gap-1.5 mt-2.5">
                         {(
                           [
                             { id: 'petty', t: 'Pasar Gelap', d: '+$1.2K–$4.5K · Heat +10' },
                             { id: 'fraud', t: 'Penggelapan Dana', d: '+$8.5K–$32K · Heat +16' },
+                            { id: 'bribe_scheme', t: 'Makelar Proyek', d: '+$16K–$58K · Heat +19' },
                             { id: 'launder', t: 'Pencucian Uang', d: '+$28K–$95K · Heat +24' },
                           ] as const
                         ).map((cr) => (
