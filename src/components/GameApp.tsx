@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { ActionIllustration, inferSceneFromText } from '@/components/ActionIllustration';
 import {
   BookOpen,
   Briefcase,
@@ -286,6 +287,7 @@ export function GameApp() {
   const [showElectionPicker, setShowElectionPicker] = useState(false);
   const [subPage, setSubPage] = useState<string | null>(null);
   const [socialSubTab, setSocialSubTab] = useState<'feed' | 'inbox' | 'monetize'>('feed');
+  const [careerSubTab, setCareerSubTab] = useState<'tasks' | 'policy' | 'intrigue'>('tasks');
   const [collapseOldYears, setCollapseOldYears] = useState(true);
   const [hasSavedGame, setHasSavedGame] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -676,9 +678,14 @@ export function GameApp() {
                 : 'opacity-0 -translate-y-5 scale-95 pointer-events-none'
             }`}
           >
-            <div className="bg-[#1C1917] text-[#FAF7F0] border-2 border-amber-400/70 rounded-2xl px-4 py-3 shadow-[0_6px_20px_rgba(28,25,23,0.35)] flex items-start justify-between gap-3">
-              <p className="text-xs sm:text-sm font-medium leading-snug">{game.lastActionFeedback}</p>
-              <span className="text-[11px] font-semibold text-stone-400 shrink-0 mt-0.5">✕</span>
+            <div className="bg-[#1C1917] text-[#FAF7F0] border-2 border-amber-400/70 rounded-2xl px-3 py-2.5 shadow-[0_6px_20px_rgba(28,25,23,0.35)] flex items-center justify-between gap-2.5">
+              <ActionIllustration
+                scene={inferSceneFromText(game.lastActionFeedback, character.careerId)}
+                compact
+                className="w-12 h-9 shrink-0 rounded-lg overflow-hidden bg-[#FAF7F0]"
+              />
+              <p className="text-xs font-medium leading-snug flex-1 min-w-0">{game.lastActionFeedback}</p>
+              <span className="text-[11px] font-semibold text-stone-400 shrink-0 self-start">✕</span>
             </div>
           </div>
         )}
@@ -2427,8 +2434,42 @@ export function GameApp() {
                       </div>
                     );
                   })()}
+                  {/* CAREER ACTION SUB-TABS (COMPACT MOBILE UX) */}
+                  {(() => {
+                    const isPol = currentCareerDef.id === 'politician' && character.careerTier >= 2;
+                    const rivalCount = (character.activeRivals ?? []).filter((r) => r.isAlive).length;
+                    const tabs: { id: 'tasks' | 'policy' | 'intrigue'; label: string }[] = isPol
+                      ? [
+                          { id: 'tasks', label: 'Tugas & Misi' },
+                          { id: 'policy', label: 'Kebijakan' },
+                          { id: 'intrigue', label: rivalCount > 0 ? `Intrik (${rivalCount})` : 'Intrik' },
+                        ]
+                      : [
+                          { id: 'tasks', label: 'Tugas & Misi' },
+                          { id: 'intrigue', label: rivalCount > 0 ? `Intrik (${rivalCount})` : 'Intrik & Risiko' },
+                        ];
+                    const effectiveTab = !isPol && careerSubTab === 'policy' ? 'tasks' : careerSubTab;
+                    return (
+                      <div className={`grid ${isPol ? 'grid-cols-3' : 'grid-cols-2'} gap-1 p-1 rounded-xl bg-stone-100 border border-stone-200`}>
+                        {tabs.map((t) => (
+                          <button
+                            key={t.id}
+                            onClick={() => setCareerSubTab(t.id)}
+                            className={`py-1.5 rounded-lg text-[11px] font-semibold transition ${
+                              effectiveTab === t.id
+                                ? 'bg-stone-900 text-white shadow-xs'
+                                : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {t.label}
+                          </button>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
                   {/* TRIGGER-BASED ROUTINE INSPECTION & ACTIVE CASE */}
-                  {isCaseCareer(currentCareerDef.id) && (() => {
+                  {(careerSubTab === 'tasks' || (currentCareerDef.id !== 'politician' && careerSubTab === 'policy')) && isCaseCareer(currentCareerDef.id) && (() => {
                     const labels = CASE_LABELS[currentCareerDef.id];
                     const ac = game.activeCase;
                     const routineSt = getActionStatus(game, `routine:${currentCareerDef.id}`, 2);
@@ -2469,10 +2510,17 @@ export function GameApp() {
                                 Peringatan Burnout (Stres {character.stress}%): efektivitas investigasi & peluang sukses turun!
                               </div>
                             )}
-                            <div>
-                              <div className="text-xs font-medium text-stone-900">{ac.title}</div>
-                              <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
-                              <div className="text-[11px] text-stone-500 mt-0.5">Pemicu: {ac.sourceLabel}</div>
+                            <div className="flex items-start gap-2.5">
+                              <ActionIllustration
+                                scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id)}
+                                compact
+                                className="w-16 h-12 shrink-0 rounded-xl overflow-hidden border border-stone-200 bg-white"
+                              />
+                              <div className="min-w-0 flex-1">
+                                <div className="text-xs font-medium text-stone-900">{ac.title}</div>
+                                <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
+                                <div className="text-[11px] text-stone-500 mt-0.5">Pemicu: {ac.sourceLabel}</div>
+                              </div>
                             </div>
                             <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
                               <div
@@ -2541,7 +2589,7 @@ export function GameApp() {
                     </div>
                   )}
 
-                  {(() => {
+                  {(careerSubTab === 'tasks' || (currentCareerDef.id !== 'politician' && careerSubTab === 'policy')) && (() => {
                     const unlockedActs = currentCareerDef.actions.filter((a) => !a.minTier || character.careerTier >= a.minTier);
                     const lockedActs = currentCareerDef.actions.filter((a) => !!a.minTier && character.careerTier < a.minTier);
                     return (
@@ -2593,7 +2641,7 @@ export function GameApp() {
                   })()}
 
                   {/* PHASE 1: STATE BUDGET & CORRUPTION (POLITICIAN TIER 3+) */}
-                  {character.careerId === 'politician' && character.careerTier >= 3 && character.stateBudget && (
+                  {careerSubTab === 'policy' && character.careerId === 'politician' && character.careerTier >= 3 && character.stateBudget && (
                     <div className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
@@ -2634,7 +2682,7 @@ export function GameApp() {
                   )}
 
                   {/* PHASE 2: ORIGIN-BASED POLICY PROPOSALS & POLICY LEDGER (POLITICIAN TIER 2+) */}
-                  {character.careerId === 'politician' && character.careerTier >= 2 && (() => {
+                  {careerSubTab === 'policy' && character.careerId === 'politician' && character.careerTier >= 2 && (() => {
                     const proposals = getPolicyProposalsForOffice(character, country);
                     return (
                       <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2.5">
@@ -2682,7 +2730,7 @@ export function GameApp() {
                   })()}
 
                   {/* PHASE 2B: CONSTITUTIONAL AMENDMENTS (TIER 8-9) */}
-                  {character.careerId === 'politician' && character.careerTier >= 8 && (
+                  {careerSubTab === 'policy' && character.careerId === 'politician' && character.careerTier >= 8 && (
                     <div className="rounded-2xl border border-amber-400 bg-amber-50/60 p-3 space-y-2">
                       <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-950">
                         Major Action · Amandemen Konstitusi
@@ -2716,7 +2764,7 @@ export function GameApp() {
                   )}
 
                   {/* PHASE 3: ACTIVE RIVALS, INTRIGUE/ASSASSINATION & SECURITY */}
-                  {((character.activeRivals ?? []).some((r) => r.isAlive) || character.careerTier >= 2) && (
+                  {careerSubTab === 'intrigue' && ((character.activeRivals ?? []).some((r) => r.isAlive) || character.careerTier >= 2) && (
                     <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
@@ -2792,7 +2840,7 @@ export function GameApp() {
                   )}
 
                   {/* PHASE 3B: ACTIVE CRIMINALITY & TIERED JUSTICE */}
-                  {character.age >= 16 && (
+                  {careerSubTab === 'intrigue' && character.age >= 16 && (
                     <details className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3">
                       <summary className="text-[11px] font-semibold uppercase tracking-wider text-stone-800 cursor-pointer select-none flex items-center justify-between">
                         <span>Jalur Kriminal Aktif & Status Hukum</span>
@@ -4273,13 +4321,19 @@ export function GameApp() {
 
               {/* Parchment Body */}
               <div className="p-4 sm:p-5 space-y-3.5 max-h-[78dvh] overflow-y-auto">
-                <div className="bg-white rounded-2xl p-3.5 border border-stone-200">
-                  <h2 className="text-base font-semibold text-stone-900 leading-snug">
-                    {activeEvent.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-stone-700 mt-1.5 leading-relaxed">
-                    {activeEvent.description}
-                  </p>
+                <div className="bg-white rounded-2xl p-3.5 border border-stone-200 flex items-start gap-3">
+                  <ActionIllustration
+                    scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId)}
+                    className="w-20 h-14 shrink-0 rounded-xl overflow-hidden border border-stone-200"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-semibold text-stone-900 leading-snug">
+                      {activeEvent.title}
+                    </h2>
+                    <p className="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                      {activeEvent.description}
+                    </p>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
