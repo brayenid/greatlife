@@ -2677,6 +2677,60 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
     }
   );
 
+  // Hydrate heir's actual parents from the deceased previous-generation character
+  const prevChar = state.character;
+  const otherName = chosenChild?.otherParentName ?? prevChar.partner?.name;
+  const deceasedSpouse = (prevChar.deceasedNpcs ?? []).find(
+    (d) => d.role === 'Pasangan' && (!otherName || d.name === otherName)
+  );
+  const livingPartnerMatches =
+    prevChar.partner && (!otherName || prevChar.partner.name === otherName) ? prevChar.partner : null;
+  const otherAlive = deceasedSpouse ? false : livingPartnerMatches ? true : Boolean(otherName);
+  const otherAge = deceasedSpouse
+    ? deceasedSpouse.ageAtDeath
+    : livingPartnerMatches
+      ? livingPartnerMatches.age
+      : Math.max(heirAge + 24, prevChar.age - 1);
+  const otherJob = livingPartnerMatches?.job ?? 'Wiraswasta';
+  const prevJob = prevChar.peakCareerTitle || 'Tokoh Masyarakat';
+  const prevCause = state.obituary.causeOfDeath || 'usia lanjut';
+
+  if (prevChar.gender === 'male') {
+    nextState.character.parents = {
+      ...nextState.character.parents,
+      fatherName: prevChar.name,
+      fatherJob: prevJob,
+      fatherAge: prevChar.age,
+      fatherAlive: false,
+      fatherDeathYear: state.currentYear,
+      fatherDeathCause: prevCause,
+      motherName: otherName ?? nextState.character.parents.motherName,
+      motherJob: otherJob,
+      motherAge: otherAge,
+      motherAlive: otherAlive,
+      motherDeathYear: deceasedSpouse?.year,
+      motherDeathCause: deceasedSpouse?.cause,
+      relationship: chosenChild ? clamp(chosenChild.relationship, 20, 100) : 75,
+    };
+  } else {
+    nextState.character.parents = {
+      ...nextState.character.parents,
+      motherName: prevChar.name,
+      motherJob: prevJob,
+      motherAge: prevChar.age,
+      motherAlive: false,
+      motherDeathYear: state.currentYear,
+      motherDeathCause: prevCause,
+      fatherName: otherName ?? nextState.character.parents.fatherName,
+      fatherJob: otherJob,
+      fatherAge: otherAge,
+      fatherAlive: otherAlive,
+      fatherDeathYear: deceasedSpouse?.year,
+      fatherDeathCause: deceasedSpouse?.cause,
+      relationship: chosenChild ? clamp(chosenChild.relationship, 20, 100) : 75,
+    };
+  }
+
   if (chosenChild) {
     const nc = nextState.character;
     nc.smarts = clamp(chosenChild.smarts, 10, 100);
