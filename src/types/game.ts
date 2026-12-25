@@ -530,6 +530,13 @@ export interface CharacterState {
   hasDegree: boolean;
   activeDegreeLevel?: DegreeLevel;
   degrees?: DegreeRecord[];
+  highSchoolTrack?: 'ipa' | 'ips' | 'bahasa';
+  highSchoolGpa?: number; // 0-100 nilai rapor SMA
+  academicHonors?: number; // jumlah prestasi olimpiade/debat/OSIS
+  collegeGpa?: number; // 0.00-4.00 IPK kuliah
+  papersPublished?: number; // jumlah paper/jurnal ilmiah terbit
+  campusOrgScore?: number; // 0-100 skor aktivis kampus/BEM
+  isCumLaude?: boolean;
   parents: ParentsState;
   partner: PartnerState | null;
   exPartners?: ExPartnerRecord[];

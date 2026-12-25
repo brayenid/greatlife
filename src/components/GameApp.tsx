@@ -28,6 +28,8 @@ import {
   createInitialGameState,
   DatingCandidate,
   enrollUniversity,
+  setHighSchoolTrack,
+  getUniversityAdmissionOdds,
   executeCrisisAction,
   canSeeNewsAccuracy,
   CASE_LABELS,
@@ -296,6 +298,7 @@ export function GameApp() {
   const [datingMinAge, setDatingMinAge] = useState(18);
   const [datingMaxAge, setDatingMaxAge] = useState(30);
   const [selectedDegreeLevel, setSelectedDegreeLevel] = useState<'S1' | 'S2' | 'S3'>('S1');
+  const [admissionPath, setAdmissionPath] = useState<'regular' | 'scholarship' | 'independent'>('regular');
   const [showGiftModal, setShowGiftModal] = useState(false);
   const [showIntimacyModal, setShowIntimacyModal] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
@@ -1583,6 +1586,57 @@ export function GameApp() {
                       </h2>
                     </div>
                   </div>
+                  {/* SMA ACADEMIC PROFILE */}
+                  {character.educationStage === 'sma' && (
+                    <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-stone-800">Profil Akademik SMA</span>
+                        <span className="text-[11px] font-semibold text-emerald-800">
+                          Rapor {character.highSchoolGpa ?? Math.round(52 + character.smarts * 0.35)}/100 · Prestasi {character.academicHonors ?? 0}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: 'ipa', label: 'IPA (Medis)' },
+                            { id: 'ips', label: 'IPS (Hukum/Eko)' },
+                            { id: 'bahasa', label: 'Bahasa & Seni' },
+                          ] as const
+                        ).map((tr) => (
+                          <button
+                            key={tr.id}
+                            onClick={() => setGame((g) => (g ? setHighSchoolTrack(g, tr.id) : g))}
+                            className={`py-1.5 px-2 rounded-lg text-[10px] font-semibold border transition ${
+                              character.highSchoolTrack === tr.id
+                                ? 'bg-stone-900 text-white border-stone-900'
+                                : 'bg-white text-stone-700 border-stone-300 hover:border-stone-900'
+                            }`}
+                          >
+                            {tr.label}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-[10px] text-stone-500">
+                        Rapor, Peminatan, dan Prestasi SMA langsung menentukan peluang lolos seleksi & Beasiswa kuliah.
+                      </p>
+                    </div>
+                  )}
+
+                  {/* COLLEGE ACADEMIC PROFILE (IPK, PAPERS, BEM) */}
+                  {(character.educationStage === 'university' || (character.papersPublished ?? 0) > 0 || (character.campusOrgScore ?? 0) > 0) && (
+                    <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-3 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-[11px]">
+                        <span className="font-semibold text-stone-800">Rekam Akademik Kampus</span>
+                        <span className="font-semibold text-indigo-800">
+                          IPK {(character.collegeGpa ?? 3.0).toFixed(2)}/4.00 · Paper {character.papersPublished ?? 0} · BEM {character.campusOrgScore ?? 0}%
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-stone-600">
+                        Paper terbit membuka peluang Hibah Riset, Beasiswa S2/S3, serta menaikkan skor teknokrat. Aktivis BEM memperkuat jalur Politik.
+                      </p>
+                    </div>
+                  )}
+
                   {character.educationStage !== 'university' && (
                     <>
                       <div className="grid grid-cols-3 gap-1.5">
@@ -1596,7 +1650,7 @@ export function GameApp() {
                           <button
                             key={tab.lvl}
                             onClick={() => setSelectedDegreeLevel(tab.lvl)}
-                            className={`py-1.5 px-2 rounded-xl border-2 text-center transition ${
+                            className={`py-1.5 px-2 rounded-xl border text-center transition ${
                               selectedDegreeLevel === tab.lvl
                                 ? 'bg-stone-900 text-[#FAF7F0] border-stone-900'
                                 : 'bg-[#FAF7F0] text-stone-800 border-stone-200 hover:border-stone-900'
@@ -1607,32 +1661,55 @@ export function GameApp() {
                           </button>
                         ))}
                       </div>
-                      {(selectedDegreeLevel === 'S2' || selectedDegreeLevel === 'S3') && character.smarts >= 80 && (
-                        <p className="text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-2.5 py-1">
-                          Beasiswa Prestasi aktif (Smarts 80+): potongan biaya kuliah 60%!
-                        </p>
-                      )}
+
+                      {/* 3 ADMISSION PATHS */}
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 border border-stone-200">
+                        {(
+                          [
+                            { id: 'scholarship' as const, label: 'Beasiswa (-80%)' },
+                            { id: 'regular' as const, label: 'Reguler' },
+                            { id: 'independent' as const, label: 'Mandiri (2.5×)' },
+                          ]
+                        ).map((p) => (
+                          <button
+                            key={p.id}
+                            onClick={() => setAdmissionPath(p.id)}
+                            className={`py-1 rounded-lg text-[10px] font-semibold transition ${
+                              admissionPath === p.id ? 'bg-[#B91C1C] text-white' : 'text-stone-600 hover:text-stone-900'
+                            }`}
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         {UNIVERSITY_MAJORS.map((m) => {
-                          const isSuggested = selectedDegreeLevel === 'S1' && !character.hasDegree && character.parents.suggestedMajor === m.id;
+                          const isSuggested =
+                            selectedDegreeLevel === 'S1' &&
+                            !character.hasDegree &&
+                            admissionPath !== 'independent' &&
+                            character.parents.suggestedMajor === m.id;
                           const degTitle = getDegreeTitle(m.id, selectedDegreeLevel);
                           const mult = selectedDegreeLevel === 'S3' ? 1.8 : selectedDegreeLevel === 'S2' ? 1.35 : 1.0;
-                          const estCost = Math.round(m.tuition * mult * (selectedDegreeLevel !== 'S1' && character.smarts >= 80 ? 0.4 : 1));
+                          const pathMult = admissionPath === 'scholarship' ? 0.2 : admissionPath === 'independent' ? 2.5 : 1.0;
+                          const estCost = Math.round(m.tuition * mult * pathMult);
+                          const odds = getUniversityAdmissionOdds(character, m.id, selectedDegreeLevel, admissionPath);
                           return (
                             <button
                               key={m.id}
-                              onClick={() => setGame((g) => (g ? enrollUniversity(g, m.id, selectedDegreeLevel) : g))}
+                              onClick={() => setGame((g) => (g ? enrollUniversity(g, m.id, selectedDegreeLevel, admissionPath) : g))}
                               className="p-3 rounded-xl border border-stone-200 hover:border-stone-900 text-left transition bg-[#FAF7F0]"
                             >
                               <div className="flex items-center justify-between gap-1">
-                                <span className="font-semibold text-xs text-stone-900">{m.name}</span>
-                                <span className="text-[11px] font-medium bg-stone-200 text-stone-800 px-1.5 py-0.5 rounded-md shrink-0">
-                                  {degTitle}
+                                <span className="font-semibold text-xs text-stone-900 truncate">{m.name}</span>
+                                <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${odds >= 65 ? 'bg-emerald-100 text-emerald-800' : odds >= 40 ? 'bg-amber-100 text-amber-900' : 'bg-rose-100 text-rose-800'}`}>
+                                  Lolos {odds}%
                                 </span>
                               </div>
                               <p className="text-[11px] text-stone-600 mt-0.5">{m.description}</p>
                               <div className="text-[11px] font-semibold text-stone-500 mt-1">
-                                {isSuggested ? 'Gratis (Saran Ortu)' : `Est. $${estCost.toLocaleString()}`} · {selectedDegreeLevel === 'S1' ? '4 thn' : selectedDegreeLevel === 'S2' ? '2 thn' : '3 thn'}
+                                {degTitle} · {isSuggested ? 'Gratis (Saran Ortu)' : `Est. ${formatMoney(estCost)}`}
                               </div>
                             </button>
                           );

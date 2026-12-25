@@ -2925,10 +2925,68 @@ export function askParentsForMoney(state: GameState): GameState {
   };
 }
 
+export function setHighSchoolTrack(state: GameState, track: 'ipa' | 'ips' | 'bahasa'): GameState {
+  if (state.character.educationStage !== 'sma') {
+    return { ...state, lastActionFeedback: 'Peminatan SMA hanya dapat dipilih saat menempuh jenjang SMA.' };
+  }
+  const labels = { ipa: 'IPA (Sains & Kedokteran)', ips: 'IPS (Hukum & Ekonomi)', bahasa: 'Bahasa & Seni' };
+  return {
+    ...state,
+    character: {
+      ...state.character,
+      highSchoolTrack: track,
+      highSchoolGpa: state.character.highSchoolGpa ?? clamp(Math.round(52 + state.character.smarts * 0.35), 45, 85),
+    },
+    lastActionFeedback: `Peminatan SMA ditetapkan ke jurusan ${labels[track]}.`,
+  };
+}
+
+export function getUniversityAdmissionOdds(
+  char: GameState['character'],
+  majorId: UniversityMajor,
+  level: DegreeLevel = 'S1',
+  path: 'regular' | 'scholarship' | 'independent' = 'regular'
+): number {
+  const hsGpa = char.highSchoolGpa ?? clamp(Math.round(52 + char.smarts * 0.35), 45, 85);
+  const honors = char.academicHonors ?? 0;
+  const papers = char.papersPublished ?? 0;
+  const cGpa = char.collegeGpa ?? 3.0;
+  const luckBonus = ((char.luck ?? 50) - 50) * 0.12;
+
+  if (level === 'S2' || level === 'S3') {
+    const base =
+      level === 'S3'
+        ? 28 + (char.smarts - 60) * 0.8 + (cGpa - 3.0) * 28 + papers * 10 + luckBonus
+        : 45 + (char.smarts - 55) * 0.7 + (cGpa - 2.8) * 22 + papers * 8 + luckBonus;
+    const pathMod = path === 'scholarship' ? -18 + papers * 5 : path === 'independent' ? 22 : 0;
+    return clamp(Math.round(base + pathMod), 10, 96);
+  }
+
+  // S1 selectivity by major
+  const reqGpa = majorId === 'medicine' ? 78 : majorId === 'law_politics' || majorId === 'economics' ? 68 : 58;
+  const reqSmarts = majorId === 'medicine' ? 72 : majorId === 'law_politics' || majorId === 'economics' ? 60 : 50;
+  const trackMatch =
+    (char.highSchoolTrack === 'ipa' && majorId === 'medicine') ||
+    (char.highSchoolTrack === 'ips' && (majorId === 'law_politics' || majorId === 'economics')) ||
+    (char.highSchoolTrack === 'bahasa' && (majorId === 'media_arts' || majorId === 'education'));
+  const trackBonus = trackMatch ? 14 : char.highSchoolTrack ? -4 : 0;
+
+  const base =
+    52 +
+    (hsGpa - reqGpa) * 1.15 +
+    (char.smarts - reqSmarts) * 0.75 +
+    honors * 7 +
+    trackBonus +
+    luckBonus;
+  const pathMod = path === 'scholarship' ? -22 + honors * 6 : path === 'independent' ? 26 : 0;
+  return clamp(Math.round(base + pathMod), 8, 96);
+}
+
 export function enrollUniversity(
   state: GameState,
   majorId: UniversityMajor,
-  level: DegreeLevel = 'S1'
+  level: DegreeLevel = 'S1',
+  path: 'regular' | 'scholarship' | 'independent' = 'regular'
 ): GameState {
   const major = UNIVERSITY_MAJORS.find((m) => m.id === majorId);
   if (!major) return state;
@@ -2953,26 +3011,41 @@ export function enrollUniversity(
   if (level === 'S3' && !hasS2) {
     return { ...state, lastActionFeedback: 'Anda harus lulus S2 (Magister) terlebih dahulu sebelum mendaftar S3 (Doktoral).' };
   }
-  if (level === 'S3' && char.smarts < 65) {
-    return { ...state, lastActionFeedback: 'Program Doktoral (S3) mensyaratkan Smarts minimal 65.' };
-  }
 
   const subsidyDiscount = 1 - country.economy.educationSubsidy / 130;
   const levelMultiplier = level === 'S3' ? 1.8 : level === 'S2' ? 1.35 : 1.0;
-  let finalTuition = Math.max(0, Math.round(major.tuition * levelMultiplier * subsidyDiscount));
+  const pathTuitionMult = path === 'scholarship' ? 0.2 : path === 'independent' ? 2.5 : 1.0;
+  const finalTuition = Math.max(0, Math.round(major.tuition * levelMultiplier * subsidyDiscount * pathTuitionMult));
 
-  // Beasiswa Prestasi 60% untuk S2/S3 jika Smarts >= 80
-  const meritScholarship = (level === 'S2' || level === 'S3') && char.smarts >= 80;
-  if (meritScholarship) finalTuition = Math.round(finalTuition * 0.4);
-
-  // Orang tua membantu biaya S1 pertama jika sesuai saran
-  const parentHelps = level === 'S1' && !hasS1 && char.parents.suggestedMajor === majorId && char.parents.relationship >= 55;
+  // Orang tua membantu biaya S1 pertama jalur reguler/beasiswa jika sesuai saran
+  const parentHelps =
+    level === 'S1' && !hasS1 && path !== 'independent' && char.parents.suggestedMajor === majorId && char.parents.relationship >= 55;
   const playerCost = parentHelps ? 0 : finalTuition;
 
   if (playerCost > 0 && char.money < playerCost) {
     return {
       ...state,
-      lastActionFeedback: `Biaya kuliah ${level} $${playerCost.toLocaleString()} tidak mencukupi.`,
+      lastActionFeedback: `Biaya kuliah ${level} (${path === 'independent' ? 'Jalur Mandiri' : path === 'scholarship' ? 'Beasiswa' : 'Reguler'}) $${playerCost.toLocaleString()} tidak mencukupi.`,
+    };
+  }
+
+  // Dynamic admission selection roll!
+  const odds = getUniversityAdmissionOdds(char, majorId, level, path);
+  const admitted = Math.random() * 100 < odds;
+  if (!admitted) {
+    const regFee = Math.min(char.money, 100);
+    char.money -= regFee;
+    char.stress = clamp(char.stress + 5, 0, 100);
+    const pathName = path === 'scholarship' ? 'Beasiswa Prestasi' : path === 'independent' ? 'Mandiri' : 'Seleksi Reguler';
+    const failMsg = `Seleksi ${pathName} ${level} ${major.name} GAGAL (peluang ${odds}%, biaya tes -$${regFee}). Tingkatkan Smarts/Rapor, pilih jurusan lain, atau coba Jalur Mandiri!`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: failMsg,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Gagal Seleksi: ${major.name}`, detail: failMsg, mood: 'bad' },
+        ...state.timeline,
+      ],
     };
   }
 
@@ -2982,13 +3055,15 @@ export function enrollUniversity(
   char.universityMajor = majorId;
   char.activeDegreeLevel = level;
   char.universityYearsLeft = duration;
+  char.collegeGpa = Number(clamp(2.85 + (char.smarts - 50) * 0.008, 2.5, 3.45).toFixed(2));
   char.educator = generateEducatorForStage('university', char.countryId, char.gender);
   if (parentHelps) char.parents.relationship = clamp(char.parents.relationship + 10, 0, 100);
 
   const degLabel = getDegreeTitle(majorId, level);
+  const pathTag = path === 'scholarship' ? 'Jalur Beasiswa 80%' : path === 'independent' ? 'Jalur Mandiri' : 'Seleksi Reguler';
   const msg = parentHelps
-    ? `Resmi kuliah S1 ${major.name} (target ${degLabel})! Karena sesuai saran orang tua, biaya ditanggung penuh.`
-    : `Resmi masuk program ${level} ${major.name} (target ${degLabel}, durasi ${duration} thn, biaya $${playerCost.toLocaleString()}${meritScholarship ? ' · Beasiswa Prestasi 60%!' : ''}).`;
+    ? `LOLOS (${odds}%)! Resmi kuliah S1 ${major.name} (${pathTag}, target ${degLabel}) — biaya ditanggung penuh orang tua.`
+    : `LOLOS (${odds}%)! Resmi masuk ${level} ${major.name} (${pathTag}, target ${degLabel}, durasi ${duration} thn, biaya $${playerCost.toLocaleString()}).`;
 
   return {
     ...state,
@@ -6254,43 +6329,109 @@ export function performEducationAction(state: GameState, actionId: EducationActi
     let msg = '';
     let mood: TimelineEntry['mood'] = 'good';
 
+    const isBurnout = char.stress >= 85;
+
     if (actionId === 'academic_journal') {
-      char.smarts = clamp(char.smarts + 4, 0, 100);
-      char.reputation = clamp(char.reputation + 3, 0, 100);
-      char.stress = clamp(char.stress + 6, 0, 100);
-      if (ed) ed.warmth = clamp(ed.warmth + 6, 0, 100);
-      msg = 'Makalah jurnal ilmiah Anda terbit dan disitasi akademisi (Smarts +4, Rep +3, Stres +6).';
-      statChanges.push({ label: 'Smarts +4', tone: 'pos' }, { label: 'Rep +3', tone: 'pos' }, { label: 'Stres +6', tone: 'neg' });
+      const reviewOdds = clamp(Math.round(42 + (char.smarts - 50) * 0.65 + ((char.collegeGpa ?? 3.0) - 3.0) * 18 + (luck - 50) * 0.2 - (isBurnout ? 18 : 0)), 20, 92);
+      const accepted = Math.random() * 100 < reviewOdds;
+      if (accepted) {
+        const smGain = randRange(2, 5);
+        const repGain = randRange(2, 5);
+        const gpaGain = Number((0.1 + Math.random() * 0.12).toFixed(2));
+        char.smarts = clamp(char.smarts + smGain, 0, 100);
+        char.reputation = clamp(char.reputation + repGain, 0, 100);
+        char.stress = clamp(char.stress + randRange(5, 8), 0, 100);
+        char.papersPublished = (char.papersPublished ?? 0) + 1;
+        char.collegeGpa = Number(clamp((char.collegeGpa ?? 3.0) + gpaGain, 0, 4.0).toFixed(2));
+        if (ed) ed.warmth = clamp(ed.warmth + randRange(4, 8), 0, 100);
+        let grantNote = '';
+        if (Math.random() < 0.55) {
+          const grant = randRange(400, 1500);
+          char.money += grant;
+          grantNote = ` Anda juga memenangkan Hibah Riset +$${grant.toLocaleString()}!`;
+          statChanges.push({ label: `Hibah +$${grant.toLocaleString()}`, tone: 'pos' });
+        }
+        msg = `LOLOS PEER-REVIEW (${reviewOdds}%)! Paper Anda terbit (Total ${char.papersPublished} paper · IPK ${char.collegeGpa.toFixed(2)}). Smarts +${smGain}, Rep +${repGain}.${grantNote}`;
+        statChanges.unshift({ label: `Paper +1`, tone: 'pos' }, { label: `IPK +${gpaGain.toFixed(2)}`, tone: 'pos' }, { label: `Smarts +${smGain}`, tone: 'pos' });
+      } else {
+        const smGain = randRange(1, 2);
+        const gpaGain = Number((0.02 + Math.random() * 0.04).toFixed(2));
+        const stAdd = randRange(6, 10);
+        char.smarts = clamp(char.smarts + smGain, 0, 100);
+        char.collegeGpa = Number(clamp((char.collegeGpa ?? 3.0) + gpaGain, 0, 4.0).toFixed(2));
+        char.stress = clamp(char.stress + stAdd, 0, 100);
+        mood = 'neutral';
+        msg = `REVISI / DITOLAK (${reviewOdds}%): Reviewer meminta perbaikan metodologi. Pengalaman riset tetap naik (Smarts +${smGain}, IPK +${gpaGain.toFixed(2)}, Stres +${stAdd}).`;
+        statChanges.push({ label: `Smarts +${smGain}`, tone: 'pos' }, { label: `Stres +${stAdd}`, tone: 'neg' });
+      }
     } else if (actionId === 'academic_seminar') {
       if (char.money < 200) return { ...state, lastActionFeedback: 'Butuh $200 untuk pendaftaran seminar kampus.' };
       char.money -= 200;
-      char.smarts = clamp(char.smarts + 2, 0, 100);
-      char.reputation = clamp(char.reputation + 3, 0, 100);
-      char.stress = clamp(char.stress + 4, 0, 100);
-      msg = 'Menjadi pembicara di seminar akademik memperluas jejaring ilmuwan (Smarts +2, Rep +3, -$200).';
-      statChanges.push({ label: 'Smarts +2', tone: 'pos' }, { label: 'Rep +3', tone: 'pos' }, { label: '-$200', tone: 'neg' });
+      const smGain = randRange(1, 4);
+      const repGain = randRange(2, 5);
+      const gpaGain = Number((0.04 + Math.random() * 0.07).toFixed(2));
+      char.smarts = clamp(char.smarts + smGain, 0, 100);
+      char.reputation = clamp(char.reputation + repGain, 0, 100);
+      char.collegeGpa = Number(clamp((char.collegeGpa ?? 3.0) + gpaGain, 0, 4.0).toFixed(2));
+      char.stress = clamp(char.stress + randRange(3, 5), 0, 100);
+      msg = `Menjadi pembicara di seminar akademik memperluas jejaring ilmuwan (IPK ${char.collegeGpa.toFixed(2)}, Smarts +${smGain}, Rep +${repGain}, -$200).`;
+      statChanges.push({ label: `IPK +${gpaGain.toFixed(2)}`, tone: 'pos' }, { label: `Rep +${repGain}`, tone: 'pos' }, { label: '-$200', tone: 'neg' });
     } else if (actionId === 'study_hard' || actionId === 'uni_prep' || actionId === 'uni_research') {
-      const gain = actionId === 'study_hard' ? randRange(2, 4) : randRange(3, 6);
-      const stressAdd = actionId === 'uni_research' ? 6 : 4;
+      let gain = actionId === 'study_hard' ? randRange(2, 4) : randRange(3, 6);
+      if (isBurnout) gain = Math.max(1, Math.round(gain * 0.6));
+      const stressAdd = actionId === 'uni_research' ? randRange(5, 7) : randRange(3, 5);
       char.smarts = clamp(char.smarts + gain, 0, 100);
       char.stress = clamp(char.stress + stressAdd, 0, 100);
+      let extraNote = '';
+      if (stage === 'sma') {
+        const hsGain = isBurnout ? randRange(1, 3) : randRange(3, 8);
+        char.highSchoolGpa = clamp((char.highSchoolGpa ?? 62) + hsGain, 0, 100);
+        extraNote = ` Rapor SMA naik ke ${char.highSchoolGpa}/100.`;
+        statChanges.push({ label: `Rapor +${hsGain}`, tone: 'pos' });
+      } else if (stage === 'university') {
+        const gpaGain = Number(((isBurnout ? 0.03 : 0.06) + Math.random() * 0.08).toFixed(2));
+        char.collegeGpa = Number(clamp((char.collegeGpa ?? 3.0) + gpaGain, 0, 4.0).toFixed(2));
+        extraNote = ` IPK naik ke ${char.collegeGpa.toFixed(2)}.`;
+        statChanges.push({ label: `IPK +${gpaGain.toFixed(2)}`, tone: 'pos' });
+      }
       if (actionId === 'uni_research') {
-        char.reputation = clamp(char.reputation + 2, 0, 100);
+        char.reputation = clamp(char.reputation + randRange(1, 3), 0, 100);
         statChanges.push({ label: 'Rep +2', tone: 'pos' });
       }
-      if (ed) ed.warmth = clamp(ed.warmth + 3, 0, 100);
-      msg = `${def.label} meningkatkan pemahaman Anda (Smarts +${gain}, Stres +${stressAdd}).`;
+      if (ed) ed.warmth = clamp(ed.warmth + randRange(2, 4), 0, 100);
+      msg = `${def.label} meningkatkan pemahaman Anda (Smarts +${gain}, Stres +${stressAdd}).${extraNote}`;
       statChanges.unshift({ label: `Smarts +${gain}`, tone: 'pos' }, { label: `Stres +${stressAdd}`, tone: 'neg' });
     } else if (actionId === 'competition' || actionId === 'extracurricular' || actionId === 'student_org' || actionId === 'uni_bem') {
       const repGain = actionId === 'student_org' || actionId === 'uni_bem' ? randRange(3, 6) : randRange(2, 4);
-      const smGain = actionId === 'competition' ? randRange(2, 4) : 1;
+      const smGain = actionId === 'competition' ? randRange(2, 4) : randRange(0, 2);
       char.reputation = clamp(char.reputation + repGain, 0, 100);
       char.smarts = clamp(char.smarts + smGain, 0, 100);
-      char.stress = clamp(char.stress + 5, 0, 100);
+      char.stress = clamp(char.stress + randRange(4, 6), 0, 100);
       char.health = clamp(char.health - 2, 0, 100);
-      if (actionId === 'uni_bem') char.flags = Array.from(new Set([...char.flags, 'strong_party_backing']));
-      msg = `Aktif di ${def.label}: Reputasi +${repGain}, Smarts +${smGain}, tapi jadwal padat (Stres +5, Health -2).`;
-      statChanges.push({ label: `Rep +${repGain}`, tone: 'pos' }, { label: `Smarts +${smGain}`, tone: 'pos' }, { label: 'Stres +5', tone: 'neg' });
+      let extra = '';
+      if (stage === 'sma' && (actionId === 'competition' || actionId === 'student_org')) {
+        const honorOdds = clamp(38 + (char.smarts - 50) * 0.5 + (luck - 50) * 0.25, 25, 85);
+        if (Math.random() * 100 < honorOdds) {
+          char.academicHonors = (char.academicHonors ?? 0) + 1;
+          char.highSchoolGpa = clamp((char.highSchoolGpa ?? 62) + randRange(2, 5), 0, 100);
+          extra = ` Meraih Prestasi SMA #${char.academicHonors} (mendongkrak peluang Beasiswa kuliah)!`;
+          statChanges.push({ label: 'Prestasi +1', tone: 'pos' });
+        }
+      }
+      if (actionId === 'uni_bem') {
+        const orgGain = randRange(10, 22);
+        char.campusOrgScore = clamp((char.campusOrgScore ?? 0) + orgGain, 0, 100);
+        char.flags = Array.from(new Set([...char.flags, 'strong_party_backing']));
+        extra += ` Skor Aktivis BEM ${char.campusOrgScore}% (modal kuat masuk Politik).`;
+        if (char.stress >= 68) {
+          const gpaDrop = Number((0.05 + Math.random() * 0.09).toFixed(2));
+          char.collegeGpa = Number(clamp((char.collegeGpa ?? 3.0) - gpaDrop, 1.5, 4.0).toFixed(2));
+          extra += ` Jadwal padat menurunkan IPK -${gpaDrop.toFixed(2)}.`;
+          statChanges.push({ label: `IPK -${gpaDrop.toFixed(2)}`, tone: 'neg' });
+        }
+      }
+      msg = `Aktif di ${def.label}: Reputasi +${repGain}, Smarts +${smGain} (Stres naik, Health -2).${extra}`;
+      statChanges.unshift({ label: `Rep +${repGain}`, tone: 'pos' }, { label: `Smarts +${smGain}`, tone: 'pos' });
     } else if (actionId === 'find_classmate') {
       if (char.friends.length >= 10) {
         return { ...state, lastActionFeedback: 'Daftar pertemanan Anda sudah penuh (maks 10 teman).' };
