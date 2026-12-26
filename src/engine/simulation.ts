@@ -2397,12 +2397,21 @@ export function joinCareer(
   if (!def) return state;
   const char = { ...state.character };
 
-  if (!transition && char.careerId !== 'unemployed') {
+  const hasActiveCareer =
+    char.careerId !== 'unemployed' &&
+    char.careerTier > 0 &&
+    Boolean(getCareerDef(char.careerId)?.tiers.some((t) => t.tier === char.careerTier));
+
+  if (!transition && hasActiveCareer) {
     const curDef = getCareerDef(char.careerId);
     return {
       ...state,
       lastActionFeedback: `Anda masih aktif di ${curDef?.name ?? char.careerId}. Resign terlebih dahulu sebelum pindah ke profesi lain.`,
     };
+  }
+  if (!hasActiveCareer) {
+    char.careerId = 'unemployed';
+    char.careerTier = 0;
   }
 
   if (char.age < def.minAge) {

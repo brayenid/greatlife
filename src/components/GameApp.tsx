@@ -4167,11 +4167,11 @@ export function GameApp() {
                                     </button>
                                   ))}
                                   <button
-                                    disabled={character.careerId !== 'unemployed' || !degCheck.ok}
+                                    disabled={Boolean(currentCareerDef && currentTier) || !degCheck.ok}
                                     onClick={() => setGame((g) => (g ? joinCareer(g, c.id) : g))}
                                     className="w-full py-1.5 px-2.5 rounded-lg bg-[#B91C1C] text-white text-[11px] font-semibold hover:bg-[#991B1B] disabled:bg-stone-100 disabled:text-stone-500 disabled:cursor-not-allowed transition"
                                   >
-                                    {character.careerId !== 'unemployed'
+                                    {Boolean(currentCareerDef && currentTier)
                                       ? 'Resign Dulu'
                                       : !degCheck.ok
                                         ? 'Syarat Gelar Belum Terpenuhi'
