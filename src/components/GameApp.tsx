@@ -1444,30 +1444,18 @@ export function GameApp() {
                     </div>
                     {character.age >= 21 && (() => {
                       const vipCheck = canNetworkVipColleague(character);
-                      const hasAide = (character.friends ?? []).some((f) => f.isDiscreetStaff);
                       return (
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {!hasAide && (
-                            <button
-                              onClick={() => setGame((g) => (g ? hirePersonalAide(g) : g))}
-                              title="Rekrut Ajudan / Sekretaris Pribadi yang sangat diskrit"
-                              className="px-2 py-1 rounded-lg text-[10px] font-semibold border bg-stone-50 border-stone-300 text-stone-800 hover:border-stone-700 transition tabular-nums"
-                            >
-                              + Ajudan/Sekretaris ($6K)
-                            </button>
-                          )}
-                          <button
-                            onClick={() => setGame((g) => (g ? networkVipColleague(g) : g))}
-                            title={vipCheck.ok ? 'Kenalan dengan Presiden, Gubernur, Menteri, atau Konglomerat' : vipCheck.reason}
-                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition tabular-nums ${
-                              vipCheck.ok
-                                ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
-                                : 'bg-stone-50 border-stone-200 text-stone-400'
-                            }`}
-                          >
-                            + Kolega VIP ({formatMoney(vipCheck.cost)})
-                          </button>
-                        </div>
+                        <button
+                          onClick={() => setGame((g) => (g ? networkVipColleague(g) : g))}
+                          title={vipCheck.ok ? 'Kenalan dengan Presiden, Gubernur, Menteri, atau Konglomerat' : vipCheck.reason}
+                          className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition tabular-nums ${
+                            vipCheck.ok
+                              ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
+                              : 'bg-stone-50 border-stone-200 text-stone-400'
+                          }`}
+                        >
+                          + Kolega VIP ({formatMoney(vipCheck.cost)})
+                        </button>
                       );
                     })()}
                   </div>

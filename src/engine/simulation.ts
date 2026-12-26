@@ -1556,6 +1556,9 @@ export function advanceTime(state: GameState): GameState {
       nextState = { ...nextState, pendingPoliticalDecision: polTick.decision };
     }
 
+    // Ensure attached Ajudan Pribadi / Sekretaris Pribadi for officials & elites
+    ensureAttachedPersonalAide(nextState.character);
+
     // Two-Way Romance & Hot Scandal Engine
     const scnTick = tickScandalsYearly(
       nextState.character,
@@ -4725,8 +4728,46 @@ function generateFriendForAge(
   };
 }
 
+/** Memastikan pejabat (Tier 3+) / pimpinan bisnis (Tier 4+ / punya bisnis) otomatis memiliki Ajudan / Sekretaris Pribadi melekat (tanpa bayar). */
+function ensureAttachedPersonalAide(char: GameState['character']): void {
+  const isOfficial =
+    (char.careerId === 'politician' && char.careerTier >= 3) ||
+    (['military', 'police', 'prosecutor', 'judge'].includes(char.careerId) && char.careerTier >= 5);
+  const isExec =
+    (char.careerId === 'entrepreneur' && char.careerTier >= 4) ||
+    (char.personalBusinesses?.length ?? 0) >= 1 ||
+    char.money >= 250000;
+  if (!isOfficial && !isExec) return;
+
+  const existing = [...(char.friends ?? [])];
+  if (existing.some((f) => f.isDiscreetStaff)) return;
+
+  const gender: 'male' | 'female' = char.gender === 'male' ? 'female' : 'male';
+  const role = isOfficial ? 'Ajudan Pribadi' : 'Sekretaris Pribadi';
+  const aide: FriendState = {
+    id: `aide_${uid()}`,
+    name: randomFullName(gender, char.countryId),
+    gender,
+    age: clamp(randRange(23, 33), 22, 36),
+    origin: 'work',
+    careerId: char.careerId === 'unemployed' ? 'entrepreneur' : char.careerId,
+    jobTitle: role,
+    closeness: 64,
+    trust: 80,
+    attraction: randRange(58, 82),
+    wealth: 8000,
+    debtOwed: 0,
+    rebelliousness: 35,
+    fertility: 80,
+    isOfficialContact: true,
+    isDiscreetStaff: true,
+  };
+  char.friends = [aide, ...existing].slice(0, 14);
+}
+
 /** Otomatis menambahkan 2-3 kontak pejabat/bawahan relevan saat player dilantik menjabat. */
 function populateOfficialContacts(char: GameState['character'], count = 3): void {
+  ensureAttachedPersonalAide(char);
   if (char.careerId !== 'politician' || char.careerTier < 2) return;
   const existing = [...(char.friends ?? [])];
   const usedTitles = new Set(existing.map((f) => f.jobTitle));
