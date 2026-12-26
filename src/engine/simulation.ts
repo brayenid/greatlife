@@ -867,7 +867,15 @@ export function advanceTime(state: GameState): GameState {
   const ageHealthDecay = nextAge > 50 ? (nextAge - 50) * 0.14 * fraction : 0;
   const lifestyleHealthBonus =
     state.character.lifestyle === 'luxury' ? 2 * fraction : state.character.lifestyle === 'frugal' ? -1 * fraction : 0;
-  const stressDelta = ((tier?.stressPerYear ?? -3) + (state.character.lifestyle === 'luxury' ? -3 : 0)) * fraction + hustleStress;
+  const careerYearlyStress = tier ? Math.round(tier.stressPerYear * 0.55) : -4;
+  const lifestyleStressBuffer =
+    state.character.lifestyle === 'luxury' ? -5 : state.character.lifestyle === 'balanced' ? -2 : 0;
+  const happyStressBuffer = state.character.happiness >= 70 ? -3 : state.character.happiness >= 50 ? -1 : 0;
+  const partnerStressBuffer = state.character.partner && state.character.partner.affection >= 65 ? -2 : 0;
+  const highStressCooldown = state.character.stress >= 60 ? -2 : 0;
+  const stressDelta =
+    (careerYearlyStress + lifestyleStressBuffer + happyStressBuffer + partnerStressBuffer + highStressCooldown) * fraction +
+    hustleStress * 0.65;
   const repDelta = (tier?.reputationPerYear ?? 0) * fraction + hustleRep;
   const heatDelta = ((tier?.heatPerYear ?? -4) - (country.politics.ruleOfLaw < 50 ? 1 : 0)) * fraction + hustleHeat;
 
@@ -4724,23 +4732,23 @@ export function healthRoutine(state: GameState, id: HealthRoutine['id']): GameSt
     char.money -= actualCost;
     if (id === 'rest') {
       char.health = clamp(char.health + 10, 0, 100);
-      char.stress = clamp(char.stress - 12, 0, 100);
+      char.stress = clamp(char.stress - 16, 0, 100);
       char.sleepQuality = clamp((char.sleepQuality ?? 60) + 15, 0, 100);
     } else if (id === 'clinic') {
       char.health = clamp(char.health + 12, 0, 100);
     } else if (id === 'gym') {
       char.fitness = clamp((char.fitness ?? 55) + 22, 0, 100);
       char.health = clamp(char.health + 6, 0, 100);
-      char.stress = clamp(char.stress - 6, 0, 100);
+      char.stress = clamp(char.stress - 10, 0, 100);
     } else if (id === 'diet') {
       char.diet = clamp((char.diet ?? 55) + 22, 0, 100);
       char.health = clamp(char.health + 5, 0, 100);
     } else if (id === 'sleep') {
       char.health = clamp(char.health + 4, 0, 100);
       char.sleepQuality = clamp((char.sleepQuality ?? 60) + 24, 0, 100);
-      char.stress = clamp(char.stress - 10, 0, 100);
+      char.stress = clamp(char.stress - 14, 0, 100);
     } else {
-      char.stress = clamp(char.stress - 18, 0, 100);
+      char.stress = clamp(char.stress - 22, 0, 100);
       char.health = clamp(char.health + 3, 0, 100);
       char.happiness = clamp(char.happiness + 6, 0, 100);
       char.sleepQuality = clamp((char.sleepQuality ?? 60) + 10, 0, 100);
