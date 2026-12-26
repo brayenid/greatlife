@@ -1,7 +1,9 @@
 import {
   CareerId,
   CharacterState,
+  Country,
   SocialBrandDeal,
+  SocialFeedItem,
   SocialInteraction,
   SocialMediaState,
   SocialNiche,
@@ -454,3 +456,222 @@ export function formatFollowers(n: number): string {
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
   return String(n);
 }
+
+/** Menghasilkan unggahan lini masa dinamis dari Media Besar, Pejabat, Rival, Elit, Teman & Netizen yang terkait real-life karakter. */
+export function generateAnnualSocialFeed(
+  char: CharacterState,
+  country: Country,
+  year: number
+): SocialFeedItem[] {
+  const items: SocialFeedItem[] = [];
+  const handle = char.socialMedia?.handle ?? `@${char.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10)}`;
+  const prestige = char.prestige ?? 10;
+  const assets = char.ownedLifestyleAssets ?? [];
+  const latestBook = (char.publishedBooks ?? [])[0];
+  const aliveRivals = (char.activeRivals ?? []).filter((r) => r.isAlive);
+  const friends = char.friends ?? [];
+
+  // 1. MEDIA BESAR (menyorot karakter jika berprestasi/mewah/panas, atau isu nasional)
+  if (char.heat >= 45) {
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'media',
+      authorName: 'Koran Nusantara',
+      handle: '@koran_nusantara',
+      roleBadge: 'Media Nasional',
+      verified: 'blue',
+      mentionsPlayer: true,
+      content: `SOROTAN: Nama ${char.name} (${handle}) ramai diperbincangkan publik menyusul meningkatnya sorotan aparat & isu integritas (Heat ${char.heat}%). Publik menunggu klarifikasi resmi.`,
+      likes: rr(420, 2800),
+      comments: rr(180, 950),
+      reposts: rr(120, 640),
+      mood: 'backlash',
+    });
+  } else if (prestige >= 55 && assets.length > 0 && Math.random() < 0.65) {
+    const assetName = assets[0].name;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'media',
+      authorName: 'Ekonomi & Gaya Hidup',
+      handle: '@ekonomi_kini',
+      roleBadge: 'Media Nasional',
+      verified: 'blue',
+      mentionsPlayer: true,
+      content: `Gaya hidup ${char.name} (${handle}) jadi buah bibir netizen usai kepemilikan ${assetName} mencuat ke publik. Sebagian memuji kerja keras, sebagian mempertanyakan transparansi harta.`,
+      likes: rr(380, 2100),
+      comments: rr(110, 620),
+      reposts: rr(80, 410),
+      mood: char.careerId === 'politician' ? 'backlash' : 'viral',
+    });
+  } else if (latestBook && latestBook.year >= year - 1) {
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'media',
+      authorName: 'Radar Pustaka & Opini',
+      handle: '@radar_opini',
+      roleBadge: 'Media Nasional',
+      verified: 'blue',
+      mentionsPlayer: true,
+      content: `RESENSI: Buku "${latestBook.title}" karya ${char.name} (${handle}) ramai dibahas di forum pembaca nasional. Banyak yang mengutip bab utamanya di lini masa!`,
+      likes: rr(300, 1900),
+      comments: rr(65, 340),
+      reposts: rr(90, 450),
+      mood: 'good',
+    });
+  } else if (char.reputation >= 72 && char.careerTier >= 2 && Math.random() < 0.55) {
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'media',
+      authorName: 'Koran Nusantara',
+      handle: '@koran_nusantara',
+      roleBadge: 'Media Nasional',
+      verified: 'blue',
+      mentionsPlayer: true,
+      content: `PROFIL TOKOH: Kiprah ${char.name} (${char.peakCareerTitle || char.careerId}) masuk daftar figur paling berpengaruh tahun ${year} dengan reputasi publik ${char.reputation}%.`,
+      likes: rr(550, 3200),
+      comments: rr(90, 480),
+      reposts: rr(140, 720),
+      mood: 'viral',
+    });
+  } else {
+    const macroPost =
+      country.politics.stability < 55
+        ? `BREAKING: Dinamika politik & biaya hidup di ${country.name} memicu perdebatan hangat di ruang publik. Warga mendesak langkah nyata pemerintah.`
+        : `EKONOMI ${year}: Pertumbuhan pasar ${country.name} stabil (Pajak ${Math.round(country.economy.taxRate * 100)}%). Pelaku usaha dan pekerja menanti kebijakan insentif baru.`;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'media',
+      authorName: 'Koran Nusantara',
+      handle: '@koran_nusantara',
+      roleBadge: 'Media Nasional',
+      verified: 'blue',
+      mentionsPlayer: false,
+      content: macroPost,
+      likes: rr(400, 2600),
+      comments: rr(85, 520),
+      reposts: rr(95, 490),
+      mood: 'neutral',
+    });
+  }
+
+  // 2. RIVAL AKTIF atau PEJABAT / PRESIDEN
+  if (aliveRivals.length > 0) {
+    const rv = pick(aliveRivals);
+    const rvHandle = `@${rv.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'elite',
+      authorName: rv.name,
+      handle: rvHandle,
+      roleBadge: `Rival · ${rv.role}`,
+      verified: 'gold',
+      mentionsPlayer: true,
+      relatedRivalId: rv.id,
+      content: `Publik jangan mudah terkecoh pencitraan ${handle}. Rekam jejak nyata lebih penting daripada sekadar manis di depan kamera.`,
+      likes: rr(220, 1600),
+      comments: rr(140, 720),
+      reposts: rr(90, 480),
+      mood: 'backlash',
+    });
+  } else if (country.president && country.president.name !== char.name) {
+    const pres = country.president;
+    const pHandle = `@${pres.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}_official`;
+    const mentions = char.careerId === 'politician' && char.careerTier >= 4 && Math.random() < 0.55;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'official',
+      authorName: pres.name,
+      handle: pHandle,
+      roleBadge: 'Kepala Negara',
+      verified: 'gold',
+      mentionsPlayer: mentions,
+      content: mentions
+        ? `Apresiasi untuk kerja koordinasi ${char.name} (${handle}) di jajaran pemerintahan. Mari tetap jaga stabilitas dan fokus pada target rakyat.`
+        : `Fokus pemerintah tahun ${year} adalah menjaga stabilitas nasional (${country.politics.stability}%) dan memperkuat daya beli masyarakat di seluruh daerah.`,
+      likes: rr(1200, 9500),
+      comments: rr(320, 2100),
+      reposts: rr(280, 1800),
+      mood: 'good',
+    });
+  }
+
+  // 3. TEMAN DEKAT (dari daftar friends nyata!)
+  if (friends.length > 0) {
+    const fr = pick(friends);
+    const frHandle = `@${fr.name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12)}`;
+    const mentions = Math.random() < 0.65;
+    const friendText = mentions
+      ? fr.closeness >= 60
+        ? `Bangga banget lihat perjalanan ${handle} sekarang! Dari dulu sudah kelihatan bakal jadi orang besar. Kapan kita ngopi bareng lagi?`
+        : `Baru lihat kabar terbaru soal ${handle} di berita. Dunia cepat banget berubah ya!`
+      : fr.relationshipStatus === 'married'
+        ? `Akhir pekan tenang bareng keluarga kecil. Bersyukur masih bisa menyeimbangkan pekerjaan (${fr.jobTitle}) dan rumah tangga.`
+        : `Lembur lagi sebagai ${fr.jobTitle}, tapi tetap semangat mengejar target tahun ${year}!`;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'friend',
+      authorName: fr.name,
+      handle: frHandle,
+      roleBadge: `Teman · ${fr.jobTitle}`,
+      mentionsPlayer: mentions,
+      relatedFriendId: fr.id,
+      content: friendText,
+      likes: rr(18, 240),
+      comments: rr(4, 48),
+      reposts: rr(1, 22),
+      mood: 'good',
+    });
+  }
+
+  // 4. ORANG ELIT / KONGLOMERAT atau NETIZEN
+  if (Math.random() < 0.55) {
+    const isRichPlayer = char.money >= 80000 || prestige >= 50;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'elite',
+      authorName: pick(['Hendra Wijaya', 'Surya Pranata', 'Clara Halim', 'Baskara Group']),
+      handle: pick(['@hendra_capital', '@surya_ventures', '@clara_halim', '@baskara_exec']),
+      roleBadge: 'Tokoh Bisnis',
+      verified: 'gold',
+      mentionsPlayer: isRichPlayer && Math.random() < 0.5,
+      content:
+        isRichPlayer && Math.random() < 0.5
+          ? `Menarik melihat portofolio & langkah ekspansi ${handle}. Pemain baru dengan jaringan kuat selalu patut dipantau di lingkaran bisnis.`
+          : `Di tengah fluktuasi pasar tahun ${year}, kunci bertahan bukan cuma modal besar, tapi akses informasi dan ketenangan mengambil keputusan.`,
+      likes: rr(280, 1800),
+      comments: rr(45, 290),
+      reposts: rr(60, 340),
+      mood: 'neutral',
+    });
+  } else {
+    const mentions = char.reputation >= 55 || (char.socialMedia?.followers ?? 0) >= 500;
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'netizen',
+      authorName: pick(['Rizky Pratama', 'Nabila Putri', 'Dimas Saputra', 'Sari Wulandari']),
+      handle: pick(['@rizky_warga', '@nabila_talks', '@dimas_kritis', '@sari_daily']),
+      roleBadge: 'Warganet',
+      mentionsPlayer: mentions,
+      content: mentions
+        ? `Jujur aku ikuti perjalanan ${handle} dari awal. Menurut kalian langkah kariernya tahun ini bakal makin naik atau malah kena drama?`
+        : `Harga kebutuhan makin terasa tahun ini, tapi lini masa tetap ramai bahas drama pejabat dan tren baru tiap hari.`,
+      likes: rr(25, 450),
+      comments: rr(8, 120),
+      reposts: rr(3, 85),
+      mood: 'neutral',
+    });
+  }
+
+  return items;
+}
+

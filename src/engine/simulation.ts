@@ -53,6 +53,7 @@ import {
   applySocialMediaTick,
   buildDefaultHandle,
   formatFollowers,
+  generateAnnualSocialFeed,
   generateFollowerInteraction,
   getRecommendedNiche,
   getSocialContext,
@@ -1155,6 +1156,13 @@ export function advanceTime(state: GameState): GameState {
       hustleIncome += sr.creatorRevenue;
     }
     if (sr.note) socialNote = sr.note;
+    if (nextChar.socialMedia?.isActive) {
+      const freshFeed = generateAnnualSocialFeed(nextChar, country, nextYear);
+      nextChar.socialMedia = {
+        ...nextChar.socialMedia,
+        feed: [...freshFeed, ...(nextChar.socialMedia.feed ?? [])].slice(0, 24),
+      };
+    }
   }
 
   let nextNews = [...(state.news ?? [])];
@@ -5149,7 +5157,9 @@ export function createSocialAccount(state: GameState, niche?: SocialNiche): Game
     verified: false,
     creatorRevenueLastYear: 0,
     interactions: [generateFollowerInteraction(char, state.currentYear)],
+    feed: [],
   };
+  char.socialMedia.feed = generateAnnualSocialFeed(char, state.countries[char.countryId], state.currentYear);
   const msg = `Akun Sosial Media ${handle} resmi aktif dengan ${startFollowers} follower awal!`;
   return {
     ...state,
@@ -5313,6 +5323,24 @@ export function postSocialContent(
 
     const postRec = buildSocialPostRecord(char, style, state.currentYear, postMood);
     sm.recentPosts = [postRec, ...(sm.recentPosts ?? [])].slice(0, 8);
+    sm.feed = [
+      {
+        id: postRec.id,
+        year: state.currentYear,
+        actorType: 'self' as const,
+        authorName: char.name,
+        handle: sm.handle,
+        roleBadge: char.peakCareerTitle || undefined,
+        verified: sm.verified ? ('blue' as const) : undefined,
+        content: postRec.caption,
+        mentionsPlayer: true,
+        likes: postRec.likes,
+        comments: postRec.comments,
+        reposts: postRec.reposts,
+        mood: postRec.mood,
+      },
+      ...(sm.feed ?? []),
+    ].slice(0, 24);
     sm.verified = sm.followers >= 50000;
     if (sm.interactions.length < 5) {
       sm.interactions = [generateFollowerInteraction(char, state.currentYear), ...sm.interactions].slice(0, 5);
@@ -5337,6 +5365,154 @@ export function postSocialContent(
       ],
     };
   });
+}
+
+export function interactWithSocialFeed(
+  state: GameState,
+  itemId: string,
+  action: 'like' | 'quote' | 'repost'
+): GameState {
+  if ((state.character.prisonYearsLeft ?? 0) > 0 && !state.character.prisonVipCell) {
+    return { ...state, lastActionFeedback: 'Akses Sosial Media diblokir selama di penjara.' };
+  }
+  const sm0 = state.character.socialMedia;
+  if (!sm0?.isActive) return state;
+  const feed = [...(sm0.feed ?? [])];
+  const idx = feed.findIndex((x) => x.id === itemId);
+  if (idx === -1) return state;
+  const item = { ...feed[idx] };
+  if (item.actorType === 'self' || item.playerAction) {
+    return { ...state, lastActionFeedback: 'Anda sudah menanggapi unggahan ini.' };
+  }
+
+  const char = {
+    ...state.character,
+    friends: [...(state.character.friends ?? [])],
+    activeRivals: [...(state.character.activeRivals ?? [])],
+    socialMedia: { ...sm0, feed },
+  };
+  const sm = char.socialMedia;
+  const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [];
+  let msg = '';
+  let mood: TimelineEntry['mood'] = 'good';
+
+  if (action === 'like') {
+    item.playerAction = 'like';
+    item.likes += 1;
+    sm.sentiment = clamp(sm.sentiment + 2, 0, 100);
+    sm.engagement = clamp(sm.engagement + 1, 0, 100);
+    let realNote = '';
+    if (item.relatedFriendId) {
+      const fIdx = char.friends.findIndex((f) => f.id === item.relatedFriendId);
+      if (fIdx >= 0) {
+        char.friends[fIdx] = { ...char.friends[fIdx], closeness: clamp(char.friends[fIdx].closeness + 5, 0, 100) };
+        realNote = ` Kedekatan nyata dengan ${char.friends[fIdx].name} naik (+5)!`;
+        statChanges.push({ label: `Dekat ${char.friends[fIdx].name} +5`, tone: 'pos' });
+      }
+    }
+    item.playerReplySummary = 'Disukai';
+    msg = `Anda menyukai unggahan ${item.authorName} (${item.handle}). Sentimen +2.${realNote}`;
+  } else if (action === 'repost') {
+    item.playerAction = 'repost';
+    item.reposts += 1;
+    const fGain = Math.max(8, Math.round((sm.followers * 0.018 + 15) * (0.7 + sm.engagement / 120)));
+    sm.followers += fGain;
+    sm.engagement = clamp(sm.engagement + randRange(3, 6), 0, 100);
+    let realNote = '';
+    if (item.relatedFriendId) {
+      const fIdx = char.friends.findIndex((f) => f.id === item.relatedFriendId);
+      if (fIdx >= 0) {
+        char.friends[fIdx] = { ...char.friends[fIdx], closeness: clamp(char.friends[fIdx].closeness + 3, 0, 100) };
+        realNote = ` ${char.friends[fIdx].name} senang unggahannya dibagikan (+3 dekat).`;
+      }
+    }
+    item.playerReplySummary = `Repost · +${fGain} follower`;
+    msg = `Anda membagikan ulang unggahan ${item.authorName}: +${fGain.toLocaleString()} follower, Engagement naik.${realNote}`;
+    statChanges.push({ label: `Follower +${fGain.toLocaleString()}`, tone: 'pos' });
+  } else {
+    // Quote-Reply Tajam -> Dampak nyata ke Rival, Media, Pejabat, & Citra!
+    item.playerAction = 'quote';
+    item.comments += 1;
+    const appeal = clamp(
+      Math.round(char.smarts * 0.4 + char.reputation * 0.3 + sm.engagement * 0.2 + randRange(-14, 16)),
+      15,
+      99
+    );
+    const won = appeal >= 58;
+    const baseScale = Math.max(30, Math.round(sm.followers * 0.045));
+
+    if (won) {
+      const fGain = Math.max(25, Math.round(baseScale * (0.9 + (appeal - 55) / 50)));
+      sm.followers += fGain;
+      sm.engagement = clamp(sm.engagement + randRange(6, 11), 0, 100);
+      char.reputation = clamp(char.reputation + randRange(2, 4), 0, 100);
+      if (char.careerId === 'politician') {
+        char.approvalRating = applyApprovalDelta(char.approvalRating ?? 35, 3, false);
+      }
+      let rivalNote = '';
+      if (item.relatedRivalId) {
+        const rIdx = char.activeRivals.findIndex((r) => r.id === item.relatedRivalId);
+        if (rIdx >= 0) {
+          char.activeRivals[rIdx] = {
+            ...char.activeRivals[rIdx],
+            influence: clamp(char.activeRivals[rIdx].influence - 10, 5, 100),
+          };
+          rivalNote = ` Argumen Anda mematahkan sindiran ${char.activeRivals[rIdx].name} (Pengaruh Rival -10)!`;
+          statChanges.push({ label: 'Pengaruh Rival -10', tone: 'pos' });
+        }
+      }
+      item.playerReplySummary = `Viral · +${fGain} follower`;
+      msg = `BALASAN TAJAM VIRAL! Kutipan Anda ke ${item.authorName} menuai dukungan luas (+${fGain.toLocaleString()} follower, Rep naik).${rivalNote}`;
+      statChanges.push({ label: `Follower +${fGain.toLocaleString()}`, tone: 'pos' }, { label: 'Rep +3', tone: 'pos' });
+    } else {
+      const fLoss = Math.min(sm.followers, Math.max(10, Math.round(baseScale * 0.35)));
+      sm.followers = Math.max(0, sm.followers - fLoss);
+      sm.sentiment = clamp(sm.sentiment - 8, 0, 100);
+      char.heat = clamp(char.heat + 5, 0, 100);
+      char.stress = clamp(char.stress + 6, 0, 100);
+      mood = 'bad';
+      let extraNote = '';
+      if (item.relatedRivalId) {
+        const rIdx = char.activeRivals.findIndex((r) => r.id === item.relatedRivalId);
+        if (rIdx >= 0) {
+          char.activeRivals[rIdx] = {
+            ...char.activeRivals[rIdx],
+            influence: clamp(char.activeRivals[rIdx].influence + 6, 5, 100),
+            hostility: clamp(char.activeRivals[rIdx].hostility + 8, 0, 100),
+          };
+          extraNote = ` ${char.activeRivals[rIdx].name} membalikkan narasi (Pengaruh Rival +6)!`;
+        }
+      } else if (['police', 'judge', 'prosecutor', 'military', 'politician'].includes(char.careerId) && char.careerTier >= 2) {
+        char.publicEthics = clamp((char.publicEthics ?? 80) - 5, 0, 100);
+        extraNote = ' Debat terbuka ini dinilai kurang etis bagi pejabat (Etika -5).';
+      }
+      item.playerReplySummary = `Kena kecam · -${fLoss} follower`;
+      msg = `BACKLASH DI LINI MASA! Balasan Anda ke ${item.authorName} justru memicu hujatan (-${fLoss.toLocaleString()} follower, Heat +5, Stres +6).${extraNote}`;
+      statChanges.push({ label: `Follower -${fLoss.toLocaleString()}`, tone: 'neg' }, { label: 'Heat +5', tone: 'neg' });
+    }
+  }
+
+  feed[idx] = item;
+  sm.feed = feed;
+
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'decision',
+        title: `Sosmed (${action === 'like' ? 'Suka' : action === 'repost' ? 'Repost' : 'Balas Tajam'}): ${item.authorName}`,
+        detail: msg,
+        mood,
+        statChanges,
+      },
+      ...state.timeline,
+    ],
+  };
 }
 
 export function respondSocialInteraction(

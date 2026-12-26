@@ -104,6 +104,7 @@ import {
   shareNewsToSocial,
   getPartnerStatusHint,
   givePartnerGift,
+  interactWithSocialFeed,
   joinCareer,
   loadGameState,
   makeNewFriend,
@@ -305,6 +306,8 @@ export function GameApp() {
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [showBookModal, setShowBookModal] = useState(false);
+  const [socialFeedFilter, setSocialFeedFilter] = useState<'all' | 'mentions'>('all');
+  const [showPostComposer, setShowPostComposer] = useState(false);
   const [bookGenre, setBookGenre] = useState<BookGenre>('academic');
   const [bookPublisher, setBookPublisher] = useState<BookPublisher>('indie');
   const [bookCustomTitle, setBookCustomTitle] = useState('');
@@ -879,6 +882,7 @@ export function GameApp() {
                       university: 'Pendidikan',
                       hustle: 'Side Hustle',
                       social: 'Sosial Media',
+                      media_tv: 'Media & TV',
                       health: 'Kesehatan',
                       careers: 'Karier & Profesi',
                       underworld: 'Dunia Gelap',
@@ -938,9 +942,18 @@ export function GameApp() {
                           ? `${character.socialMedia.handle} · ${formatFollowers(character.socialMedia.followers)} follower${(character.socialMedia.interactions?.length ?? 0) > 0 ? ` · ${character.socialMedia.interactions.length} interaksi` : ''}`
                           : character.age < 13
                             ? 'Terbuka mulai usia 13 thn'
-                            : 'Belum buat akun · Bangun audiens & konten',
+                            : 'Belum buat akun · Lini masa & audiens',
                         icon: SocialIcon,
                         color: 'bg-sky-50 text-sky-800',
+                      },
+                      {
+                        id: 'media_tv',
+                        title: 'Media & TV',
+                        sub: isEligibleForMediaShow(character)
+                          ? 'Podcast, Wawancara TV & Talkshow terbuka'
+                          : 'Terkunci · Bangun reputasi / karier publik dulu',
+                        icon: NewsIcon,
+                        color: 'bg-amber-50 text-amber-800',
                       },
                       {
                         id: 'health',
@@ -1791,126 +1804,120 @@ export function GameApp() {
                 );
               })()}
 
-              {/* SOCIAL MEDIA SUB-PAGE */}
+              {/* MEDIA & TV SUB-PAGE (SEPARATED FROM SOCIAL MEDIA) */}
+              {subPage === 'media_tv' && (
+                <div className="space-y-2.5">
+                  <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-sm font-semibold text-stone-900">Panggung Media & TV</h2>
+                        <p className="text-[11px] text-stone-500">Podcast, Wawancara TV & Talkshow Nasional</p>
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+                          isEligibleForMediaShow(character)
+                            ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                            : 'bg-stone-100 text-stone-600 border border-stone-200'
+                        }`}
+                      >
+                        {isEligibleForMediaShow(character) ? 'Terbuka' : 'Terkunci'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-stone-600 leading-relaxed">
+                      Tampil di panggung media sesuai latar belakang karier Anda. Jawaban cerdas & berani bisa viral, menaikkan reputasi, hingga masuk Koran Nasional.
+                    </p>
+                    <div className="divide-y divide-stone-100 border border-stone-200 rounded-xl overflow-hidden">
+                      {(['podcast', 'tv_interview', 'talkshow'] as MediaShowKind[]).map((kind) => {
+                        const meta = SHOW_META[kind];
+                        const st = getActionStatus(game, `media_show:${kind}`, 4);
+                        const disabled = !isEligibleForMediaShow(character) || st.blocked;
+                        return (
+                          <button
+                            key={kind}
+                            disabled={disabled}
+                            onClick={() => setGame((g) => (g ? requestMediaShow(g, kind) : g))}
+                            className="w-full px-3 py-2.5 bg-white hover:bg-[#FAF7F0] text-left disabled:opacity-45 disabled:cursor-not-allowed transition flex items-center justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-stone-900">{meta.label}</div>
+                              <div className="text-[11px] text-stone-500 leading-snug mt-0.5">{meta.desc}</div>
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#B91C1C] whitespace-nowrap shrink-0">
+                              {st.blocked ? `Jeda · ${st.availableLabel}` : 'Tampil →'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SOCIAL MEDIA SUB-PAGE (COMPACT & LIVING MULTI-ACTOR FEED) */}
               {subPage === 'social' && (() => {
                 const sm = character.socialMedia;
                 const ctx = getSocialContext(character);
+                const feedItems = sm?.feed ?? [];
+                const filteredFeed =
+                  socialFeedFilter === 'mentions'
+                    ? feedItems.filter((it) => it.mentionsPlayer || it.actorType === 'self')
+                    : feedItems;
+                const mentionCount = feedItems.filter((it) => it.mentionsPlayer && it.actorType !== 'self' && !it.playerAction).length;
+
                 return character.age < 13 ? (
                   <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-center text-xs text-stone-700">
                     Fitur <strong>Sosial Media</strong> terbuka mulai usia <strong>13 tahun</strong> (jenjang SMP).
                   </div>
                 ) : !sm?.isActive ? (
-                  <div className="bg-white border border-stone-300 rounded-2xl p-3.5 space-y-2.5">
+                  <div className="bg-white border border-stone-200 rounded-2xl p-3.5 space-y-2.5">
                     <div className="flex items-center gap-2">
-                      <SocialIcon className="w-5 h-5 text-stone-900" />
+                      <SocialIcon className="w-4 h-4 text-stone-900" />
                       <h2 className="text-sm font-semibold text-stone-900">Buat Akun Sosial Media</h2>
                     </div>
                     <p className="text-xs text-stone-600 leading-relaxed">
-                      Bangun pengaruh, bagikan kehidupan atau keahlian profesimu, dan berinteraksi dengan follower. Jika memilih Side Hustle <strong>Konten Kreator</strong>, pertumbuhan follower dan pendapatan monetisasi meningkat drastis.
+                      Ikuti perkembangan media besar, pejabat, tokoh elit, dan teman dekat Anda di lini masa. Bangun pengaruh atau tanggapi langsung isu yang menyinggung nama Anda.
                     </p>
-                    <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-3 space-y-1 text-[11px] text-stone-700">
-                      <div><strong>Lingkup Saat Ini:</strong> {ctx.scopeSummary}</div>
-                      <div><strong>Pengaruh Profesi:</strong> {ctx.careerNote}</div>
-                    </div>
                     <button
                       onClick={() => setGame((g) => (g ? createSocialAccount(g) : g))}
-                      className="w-full py-2.5 rounded-xl bg-stone-900 text-[#FAF7F0] text-xs font-medium hover:bg-stone-800 transition"
+                      className="w-full py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold transition"
                     >
                       Aktifkan Akun Sosial Media
                     </button>
                   </div>
                 ) : (
-                  <div className="space-y-3">
-                    {/* PANGGUNG MEDIA & HIBURAN */}
-                    <div className="bg-white border border-stone-300 rounded-xl p-3.5 space-y-2.5">
+                  <div className="space-y-2.5">
+                    {/* COMPACT PROFILE HEADER + TABS */}
+                    <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-800 truncate">
-                          Panggung Media
-                        </h3>
-                        <span
-                          className={`text-[11px] font-medium px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
-                            isEligibleForMediaShow(character)
-                              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                              : 'bg-stone-100 text-stone-600 border border-stone-200'
-                          }`}
-                        >
-                          {isEligibleForMediaShow(character) ? 'Terbuka' : 'Terkunci'}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-stone-600">
-                        Tampil di Podcast, Wawancara TV, atau Talkshow sesuai latar belakang karier Anda. Jawaban cerdas & berani bisa viral hingga masuk Koran!
-                      </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {(['podcast', 'tv_interview', 'talkshow'] as MediaShowKind[]).map((kind) => {
-                          const meta = SHOW_META[kind];
-                          const st = getActionStatus(game, `media_show:${kind}`, 4);
-                          const disabled = !isEligibleForMediaShow(character) || st.blocked;
-                          return (
-                            <button
-                              key={kind}
-                              disabled={disabled}
-                              onClick={() => setGame((g) => (g ? requestMediaShow(g, kind) : g))}
-                              className="p-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200 hover:border-stone-900 text-left disabled:opacity-45 disabled:cursor-not-allowed transition"
-                            >
-                              <div className="text-xs font-medium text-stone-900">{meta.label}</div>
-                              <div className="text-[11px] text-stone-600 mt-0.5 leading-snug">{meta.desc}</div>
-                              {st.blocked && (
-                                <div className="text-[11px] font-semibold text-stone-500 mt-1">
-                                  Jeda · {st.availableLabel}
-                                </div>
-                              )}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* PROFILE & METRICS CARD */}
-                    <div className="bg-white border border-stone-300 rounded-2xl p-3.5 space-y-2.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <SocialIcon className="w-4 h-4 text-stone-900" />
-                            <h2 className="text-sm font-medium text-stone-900">{sm.handle}</h2>
+                            <h2 className="text-xs font-semibold text-stone-900 truncate">{sm.handle}</h2>
                             {sm.verified && (
-                              <span className="text-[11px] font-medium px-1.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-300">
-                                Verified
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 whitespace-nowrap">
+                                ✓ Verified
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-stone-500 mt-0.5">
-                            {SOCIAL_NICHES.find((n) => n.id === sm.niche)?.label} · {sm.postsCount} konten
-                          </p>
-                        </div>
-                        {ctx.isCreatorHustle && (
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 shrink-0">
-                            Kreator Aktif
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 text-center">
-                          <div className="text-[11px] text-stone-500">Follower</div>
-                          <div className="text-sm font-semibold text-stone-900">{formatFollowers(sm.followers)}</div>
-                        </div>
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 text-center">
-                          <div className="text-[11px] text-stone-500">Engagement</div>
-                          <div className="text-sm font-semibold text-stone-900">{sm.engagement}%</div>
-                        </div>
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 text-center">
-                          <div className="text-[11px] text-stone-500">Sentimen</div>
-                          <div className={`text-sm font-semibold ${sm.sentiment >= 60 ? 'text-emerald-700' : sm.sentiment >= 35 ? 'text-amber-700' : 'text-rose-700'}`}>
-                            {sm.sentiment}%
+                          <div className="flex items-center gap-2.5 text-[11px] text-stone-600 mt-0.5 tabular-nums">
+                            <span><strong className="text-stone-900">{formatFollowers(sm.followers)}</strong> pengikut</span>
+                            <span>Eng <strong className="text-stone-900">{sm.engagement}%</strong></span>
+                            <span>Sentimen <strong className={sm.sentiment >= 60 ? 'text-emerald-700' : sm.sentiment >= 35 ? 'text-amber-700' : 'text-rose-700'}>{sm.sentiment}%</strong></span>
                           </div>
                         </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowPostComposer(true)}
+                          className="px-3 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold whitespace-nowrap shrink-0 transition"
+                        >
+                          + Post
+                        </button>
                       </div>
 
-                      {/* 3-TAB NAVIGATION */}
-                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100 border border-stone-200">
+                      {/* 3 FOCUSED TABS */}
+                      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-stone-100">
                         {(
                           [
-                            { id: 'feed', label: 'Timeline' },
+                            { id: 'feed', label: mentionCount > 0 ? `Beranda (${mentionCount})` : 'Beranda' },
                             { id: 'inbox', label: `Interaksi (${(sm.interactions ?? []).length})` },
                             { id: 'monetize', label: 'Monetisasi' },
                           ] as const
@@ -1929,102 +1936,189 @@ export function GameApp() {
                         ))}
                       </div>
 
-                      {sm.ongoingRivalHandle && (
-                        <div className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-800">
-                          <strong>Rivalitas Aktif:</strong> Perseteruan dengan <strong>{sm.ongoingRivalHandle}</strong> masih berlangsung. Balas dengan data atau lakukan Klarifikasi untuk meredakannya.
-                        </div>
-                      )}
-
                       {socialSubTab === 'feed' && (
-                        <div className="space-y-3">
-                          {/* POSTING ACTIONS */}
-                          <div className="space-y-1.5">
-                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Buat Konten</div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {(
-                                [
-                                  { id: 'educational', t: 'Edukasi & Profesi', d: 'Berbasis Smarts · +Rep, Stres +4', tone: 'normal' },
-                                  { id: 'lifestyle', t: 'Daily Vlog & Hiburan', d: 'Cepat naik Follower · Happy +3, Stres +3', tone: 'normal' },
-                                  { id: 'live_stream', t: 'Live Stream & Q&A', d: 'Engagement tinggi + saweran · Health -3', tone: 'normal' },
-                                  { id: 'hot_take', t: 'Opini Panas & Sensasi', d: 'Viral besar, risiko cancel & jejak digital!', tone: 'danger' },
-                                  { id: 'pr_clarify', t: 'Klarifikasi & PR Krisis', d: 'Pulihkan Sentimen +10..16, redam rivalitas', tone: 'pr' },
-                                ] as const
-                              ).map((act) => {
-                                const st = getActionStatus(game, `social:post:${act.id}`, 2);
+                        <div className="space-y-2">
+                          {/* Filter Pills: Semua vs Terkait Saya */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setSocialFeedFilter('all')}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                                  socialFeedFilter === 'all'
+                                    ? 'bg-stone-900 text-white'
+                                    : 'bg-stone-100 text-stone-600 hover:text-stone-900'
+                                }`}
+                              >
+                                Semua ({feedItems.length})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSocialFeedFilter('mentions')}
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition ${
+                                  socialFeedFilter === 'mentions'
+                                    ? 'bg-[#B91C1C] text-white'
+                                    : 'bg-stone-100 text-stone-600 hover:text-stone-900'
+                                }`}
+                              >
+                                Terkait Saya
+                              </button>
+                            </div>
+                            <span className="text-[10px] text-stone-500 truncate">
+                              {SOCIAL_NICHES.find((n) => n.id === sm.niche)?.label}
+                            </span>
+                          </div>
+
+                          {/* LIVING MULTI-ACTOR FEED */}
+                          {filteredFeed.length === 0 ? (
+                            <div className="bg-[#FAF7F0] rounded-xl border border-stone-200 p-3.5 text-center text-xs text-stone-500">
+                              Belum ada unggahan di filter ini. Tekan <strong>+ Post</strong> atau lanjutkan tahun untuk melihat lini masa baru.
+                            </div>
+                          ) : (
+                            <div className="rounded-xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
+                              {filteredFeed.map((it) => {
+                                const isSelf = it.actorType === 'self';
+                                const badgeCls =
+                                  it.actorType === 'media'
+                                    ? 'bg-sky-50 text-sky-800'
+                                    : it.actorType === 'official' || it.actorType === 'elite'
+                                      ? 'bg-amber-50 text-amber-800'
+                                      : it.actorType === 'friend'
+                                        ? 'bg-emerald-50 text-emerald-800'
+                                        : 'bg-stone-100 text-stone-600';
                                 return (
-                                  <button
-                                    key={act.id}
-                                    disabled={st.blocked}
-                                    onClick={() => setGame((g) => (g ? postSocialContent(g, act.id) : g))}
-                                    className={`p-2.5 rounded-xl border text-left transition disabled:opacity-45 disabled:cursor-not-allowed ${
-                                      act.tone === 'danger'
-                                        ? 'bg-rose-50 border-rose-200 hover:border-rose-500'
-                                        : act.tone === 'pr'
-                                          ? 'bg-sky-50 border-sky-200 hover:border-sky-600 sm:col-span-2'
-                                          : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
-                                    }`}
-                                  >
-                                    <div className="text-xs font-medium text-stone-900">{act.t}</div>
-                                    <div className="text-[11px] text-stone-600 mt-0.5">{act.d}</div>
-                                    {st.blocked ? (
-                                      <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
-                                    ) : st.factor < 1 ? (
-                                      <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%)</div>
-                                    ) : null}
-                                  </button>
+                                  <article key={it.id} className="p-2.5 bg-white space-y-1.5">
+                                    <div className="flex items-start gap-2">
+                                      <SocialAvatar
+                                        handle={it.handle}
+                                        kind={it.actorType === 'media' ? 'collab' : it.actorType === 'official' || it.actorType === 'elite' ? 'endorse' : 'comment'}
+                                        size={28}
+                                      />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="flex items-center justify-between gap-1.5">
+                                          <div className="flex items-center gap-1 min-w-0">
+                                            <span className="text-xs font-semibold text-stone-900 truncate">{it.authorName}</span>
+                                            {it.verified && (
+                                              <span className={`text-[10px] font-bold shrink-0 ${it.verified === 'gold' ? 'text-amber-600' : 'text-sky-600'}`}>
+                                                ✓
+                                              </span>
+                                            )}
+                                            <span className="text-[10px] text-stone-400 truncate">{it.handle}</span>
+                                          </div>
+                                          <span className="text-[10px] text-stone-400 tabular-nums shrink-0">{it.year}</span>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-1 mt-0.5">
+                                          {it.roleBadge && (
+                                            <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${badgeCls}`}>
+                                              {it.roleBadge}
+                                            </span>
+                                          )}
+                                          {it.mentionsPlayer && !isSelf && (
+                                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-50 text-rose-700">
+                                              Menyebut Anda
+                                            </span>
+                                          )}
+                                        </div>
+
+                                        <p className="text-xs text-stone-800 mt-1 leading-relaxed">{it.content}</p>
+
+                                        <div className="flex items-center justify-between gap-2 mt-1.5 pt-1.5 border-t border-stone-100">
+                                          <div className="flex items-center gap-2.5 text-[10px] text-stone-500 tabular-nums">
+                                            <span>♥ {formatFollowers(it.likes)}</span>
+                                            <span>💬 {formatFollowers(it.comments)}</span>
+                                            <span>↻ {formatFollowers(it.reposts)}</span>
+                                          </div>
+
+                                          {!isSelf && !it.playerAction ? (
+                                            <div className="flex items-center gap-1">
+                                              <button
+                                                type="button"
+                                                onClick={() => setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'like') : g))}
+                                                className="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-semibold transition"
+                                              >
+                                                Suka
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'quote') : g))}
+                                                className="px-2 py-0.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 text-[10px] font-semibold transition"
+                                              >
+                                                Balas Tajam
+                                              </button>
+                                              <button
+                                                type="button"
+                                                onClick={() => setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'repost') : g))}
+                                                className="px-2 py-0.5 rounded-md bg-stone-100 hover:bg-stone-200 text-stone-700 text-[10px] font-semibold transition"
+                                              >
+                                                Repost
+                                              </button>
+                                            </div>
+                                          ) : it.playerReplySummary ? (
+                                            <span className="text-[10px] font-medium text-emerald-700">
+                                              ✓ {it.playerReplySummary}
+                                            </span>
+                                          ) : null}
+                                        </div>
+                                      </div>
+                                    </div>
+                                  </article>
                                 );
                               })}
                             </div>
-                          </div>
-
-                          {/* TIMELINE POST CARDS */}
-                          <div className="space-y-2">
-                            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">
-                              Riwayat Unggahan ({(sm.recentPosts ?? []).length})
-                            </div>
-                            {(sm.recentPosts ?? []).length === 0 ? (
-                              <p className="text-xs text-stone-500 bg-[#FAF7F0] border border-stone-200 rounded-xl p-3">
-                                Belum ada unggahan terbaru. Buat konten di atas untuk mulai membangun timeline Anda.
-                              </p>
-                            ) : (
-                              <div className="space-y-2">
-                                {(sm.recentPosts ?? []).map((p) => (
-                                  <div key={p.id} className="rounded-xl border border-stone-200 bg-white p-3 space-y-2">
-                                    <div className="flex items-center justify-between gap-2">
-                                      <div className="flex items-center gap-1.5 min-w-0">
-                                        <span className="text-xs font-semibold text-stone-900 truncate">{sm.handle}</span>
-                                        <span className="text-[11px] text-stone-400">· {p.year}</span>
-                                      </div>
-                                      <span
-                                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                                          p.mood === 'viral'
-                                            ? 'bg-emerald-100 text-emerald-800'
-                                            : p.mood === 'backlash'
-                                              ? 'bg-rose-100 text-rose-800'
-                                              : 'bg-stone-100 text-stone-700'
-                                        }`}
-                                      >
-                                        {p.mood === 'viral' ? 'Trending' : p.mood === 'backlash' ? 'Kontroversi' : 'Organik'}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-stone-800 leading-relaxed">{p.caption}</p>
-                                    <div className="flex items-center gap-4 text-[11px] text-stone-500 pt-0.5">
-                                      <span>♥ {formatFollowers(p.likes)}</span>
-                                      <span>💬 {formatFollowers(p.comments)}</span>
-                                      <span>↻ {formatFollowers(p.reposts)}</span>
-                                    </div>
-                                    <div className="rounded-lg bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 text-[11px] text-stone-700 flex items-start gap-2">
-                                      <SocialAvatar handle={p.topCommentHandle} kind="comment" size={22} />
-                                      <div className="min-w-0 flex-1">
-                                        <strong className="text-stone-900">{p.topCommentHandle}:</strong> {p.topCommentText}
-                                      </div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
+                          )}
                         </div>
+                      )}
+
+                      {/* SWIPEABLE BOTTOM SHEET: BUAT POSTINGAN BARU */}
+                      {showPostComposer && (
+                        <BottomSheet onClose={() => setShowPostComposer(false)} zIndexClass="z-[56]" sheetClassName="p-4 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="text-sm font-semibold text-stone-900">Buat Postingan Baru</h3>
+                              <p className="text-[11px] text-stone-500">Pilih gaya konten untuk {sm.handle}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setShowPostComposer(false)}
+                              className="text-xs font-medium px-2.5 py-1 rounded-lg bg-stone-200 text-stone-700"
+                            >
+                              Tutup
+                            </button>
+                          </div>
+                          <div className="space-y-1.5">
+                            {(
+                              [
+                                { id: 'educational', label: 'Konten Edukasi & Profesi', desc: 'Naikkan Reputasi & audiens profesional (Smarts)' },
+                                { id: 'lifestyle', label: 'Daily Vlog & Gaya Hidup', desc: 'Ramah pengikut, jaga Sentimen positif (Looks)' },
+                                { id: 'live_stream', label: 'Live Stream & Q&A', desc: 'Lonjakan Engagement + potensi saweran/gift' },
+                                { id: 'hot_take', label: 'Opini Panas & Kontroversi', desc: 'Potensi viral besar, tapi rawan backlash & Heat' },
+                                { id: 'pr_clarify', label: 'Klarifikasi & PR Krisis', desc: 'Redam sorotan Heat & pulihkan Sentimen publik' },
+                              ] as const
+                            ).map((stAct) => {
+                              const st = getActionStatus(game, `social:post:${stAct.id}`, 2);
+                              return (
+                                <button
+                                  key={stAct.id}
+                                  disabled={st.blocked}
+                                  onClick={() => {
+                                    setShowPostComposer(false);
+                                    setGame((g) => (g ? postSocialContent(g, stAct.id) : g));
+                                  }}
+                                  className="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-stone-900 disabled:opacity-45 transition"
+                                >
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-xs font-semibold text-stone-900">{stAct.label}</span>
+                                    {st.blocked && (
+                                      <span className="text-[10px] font-medium text-stone-500">Jeda · {st.availableLabel}</span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-stone-500 mt-0.5">{stAct.desc}</div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </BottomSheet>
                       )}
 
                       {socialSubTab === 'inbox' && (

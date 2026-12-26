@@ -433,6 +433,28 @@ export interface SocialBrandDeal {
   minSentiment: number;
 }
 
+export type SocialFeedActorType = 'self' | 'media' | 'official' | 'elite' | 'friend' | 'netizen';
+
+export interface SocialFeedItem {
+  id: string;
+  year: number;
+  actorType: SocialFeedActorType;
+  authorName: string;
+  handle: string;
+  roleBadge?: string;
+  verified?: 'blue' | 'gold';
+  content: string;
+  mentionsPlayer?: boolean;
+  relatedFriendId?: string;
+  relatedRivalId?: string;
+  likes: number;
+  comments: number;
+  reposts: number;
+  mood: 'viral' | 'good' | 'neutral' | 'backlash';
+  playerAction?: 'like' | 'quote' | 'repost';
+  playerReplySummary?: string;
+}
+
 export interface SocialMediaState {
   isActive: boolean;
   handle: string;
@@ -445,6 +467,7 @@ export interface SocialMediaState {
   creatorRevenueLastYear: number;
   interactions: SocialInteraction[];
   recentPosts?: SocialPostRecord[];
+  feed?: SocialFeedItem[];
   activeBrandDeals?: SocialBrandDeal[];
   digitalFootprintFlags?: string[];
   ongoingRivalHandle?: string;
