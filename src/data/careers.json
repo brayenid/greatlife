@@ -132,7 +132,8 @@
         },
         "successText": "Basis akar rumput dan dukungan internal partai Anda menguat!",
         "difficulty": "rutin",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "maxTier": 4
       },
       {
         "id": "pol_blusukan",
@@ -156,7 +157,8 @@
         },
         "successText": "Kunjungan lapangan Anda disambut hangat media dan warga.",
         "difficulty": "rutin",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "minTier": 1
       },
       {
         "id": "pol_lobby_coalition",
@@ -177,7 +179,8 @@
         },
         "successText": "Elite partai menyepakati koalisi strategis mendukung langkah Anda.",
         "difficulty": "rutin",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "minTier": 1
       },
       {
         "id": "pol_kickback",
@@ -226,7 +229,10 @@
         "successText": "Warga merasa didengar; elektabilitas Anda menguat.",
         "cost": 800,
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          2
+        ]
       },
       {
         "id": "pol_committee",
@@ -254,7 +260,10 @@
         },
         "successText": "Anda dikenal teliti mengawal anggaran, meski jam kerja menggila.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          2
+        ]
       },
       {
         "id": "pol_interpelasi",
@@ -280,7 +289,10 @@
         "failChanceBase": 0.2,
         "failText": "Interpelasi dipatahkan fraksi pendukung pemerintah; Anda dicap oportunis.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          2
+        ]
       },
       {
         "id": "pol_project",
@@ -307,7 +319,12 @@
         "failChanceBase": 0.15,
         "failText": "Proyek molor dan diwarnai dugaan mark-up; reputasi tergerus.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          4,
+          6,
+          9
+        ]
       },
       {
         "id": "pol_crisis_presser",
@@ -329,7 +346,13 @@
         "failChanceBase": 0.2,
         "failText": "Salah ucap di depan kamera; potongan videonya viral.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          4,
+          6,
+          7,
+          9
+        ]
       },
       {
         "id": "pol_speech",
@@ -355,7 +378,12 @@
         "failChanceBase": 0.15,
         "failText": "Pidato dianggap pencitraan kosong dan dirisak warganet.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          6,
+          8,
+          9
+        ]
       },
       {
         "id": "pol_sidak_layanan",
@@ -382,7 +410,13 @@
         "failChanceBase": 0.16,
         "failText": "Sidak dinilai seremonial; pejabat daerah dan media mengkritik langkah Anda.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          3,
+          4,
+          5,
+          6
+        ]
       },
       {
         "id": "pol_deputy_represent",
@@ -404,7 +438,12 @@
         },
         "failChanceBase": 0.1,
         "failText": "Pernyataan Anda di forum dinilai sedikit berbeda nada dengan arahan Kepala.",
-        "successText": "Kehadiran Anda mewakili Kepala berjalan mulus dan mendapat respons positif publik."
+        "successText": "Kehadiran Anda mewakili Kepala berjalan mulus dan mendapat respons positif publik.",
+        "allowedTiers": [
+          3,
+          5,
+          8
+        ]
       },
       {
         "id": "pol_deputy_memo",
@@ -430,7 +469,12 @@
         },
         "failChanceBase": 0.18,
         "failText": "Nota rekomendasi Anda dikesampingkan oleh lingkaran dalam Kepala.",
-        "successText": "Kajian Anda diapresiasi dan dijadikan bahan rapat pimpinan!"
+        "successText": "Kajian Anda diapresiasi dan dijadikan bahan rapat pimpinan!",
+        "allowedTiers": [
+          3,
+          5,
+          8
+        ]
       },
       {
         "id": "pol_rakor_provinsi",
@@ -457,7 +501,11 @@
         "failChanceBase": 0.15,
         "failText": "Koordinasi terhambat tarik-menarik kepentingan daerah; target investasi meleset.",
         "difficulty": "menengah",
-        "statCheck": "reputation"
+        "statCheck": "reputation",
+        "allowedTiers": [
+          5,
+          6
+        ]
       },
       {
         "id": "pol_permen_kebijakan",
@@ -485,7 +533,10 @@
         "failText": "Regulasi menuai penolakan pelaku usaha dan DPR; Anda terpaksa merevisinya.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          7
+        ]
       },
       {
         "id": "pol_raker_dpr",
@@ -513,13 +564,16 @@
         "failText": "Anda dicecar tajam oleh komisi DPR hingga potongan videonya viral di media.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          7
+        ]
       },
       {
         "id": "pol_sidang_kabinet",
         "label": "Sidang Kabinet Paripurna",
         "description": "Mengarahkan seluruh menteri untuk menyelaraskan kebijakan ekonomi & stabilitas.",
-        "minTier": 8,
+        "minTier": 7,
         "cost": 1500,
         "riskHint": "Stabilitas & Rep naik, tekanan tinggi",
         "effects": {
@@ -537,13 +591,18 @@
         "failText": "Terjadi perbedaan pandangan terbuka antarmenteri yang bocor ke pers.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          7,
+          8,
+          9
+        ]
       },
       {
         "id": "pol_diplomasi_ktt",
         "label": "Diplomasi & KTT Luar Negeri",
         "description": "Mewakili negara di forum internasional untuk perjanjian dagang dan prestise.",
-        "minTier": 8,
+        "minTier": 7,
         "cost": 8000,
         "riskHint": "Prestise tinggi, biaya & kelelahan besar",
         "effects": {
@@ -565,7 +624,12 @@
         "failText": "Perundingan dagang menemui jalan buntu dan dinilai kurang menguntungkan.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          7,
+          8,
+          9
+        ]
       },
       {
         "id": "pol_perppu_darurat",
@@ -593,7 +657,10 @@
         "failText": "Perppu dianggap otoriter oleh oposisi; gelombang kritik parlemen memanas.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          9
+        ]
       },
       {
         "id": "pol_reshuffle",
@@ -620,7 +687,169 @@
         "failText": "Partai pendukung marah karena kehilangan kursi; koalisi retak.",
         "difficulty": "tinggi",
         "statCheck": "reputation",
-        "isMajorIssue": true
+        "isMajorIssue": true,
+        "allowedTiers": [
+          9
+        ]
+      },
+      {
+        "id": "pol_hak_angket",
+        "label": "Ajukan Hak Angket DPRD",
+        "description": "Bentuk pansus penyelidikan DPRD terhadap dugaan penyimpangan eksekutif daerah.",
+        "minTier": 2,
+        "allowedTiers": [
+          2
+        ],
+        "cost": 2500,
+        "difficulty": "tinggi",
+        "statCheck": "reputation",
+        "isMajorIssue": true,
+        "riskHint": "Tinggi · Rep +7–12, Pengaruh Partai naik, risiko serangan balik fraksi penguasa",
+        "effects": {
+          "reputation": [
+            7,
+            12
+          ],
+          "smarts": [
+            1,
+            2
+          ],
+          "stress": [
+            6,
+            10
+          ],
+          "heat": [
+            4,
+            8
+          ]
+        },
+        "failChanceBase": 0.28,
+        "failText": "Usulan Hak Angket kandas di paripurna; fraksi pemerintah membalas kritik Anda.",
+        "successText": "Pansus Hak Angket disahkan! Nama Anda melambung sebagai pengawas vokal di parlemen."
+      },
+      {
+        "id": "pol_veto_rapbd",
+        "label": "Negosiasi & Kunci RAPBD",
+        "description": "Tahan pengesahan RAPBD di Badan Anggaran sampai aspirasi dapil & fraksi diakomodasi.",
+        "minTier": 2,
+        "allowedTiers": [
+          2
+        ],
+        "cost": 1200,
+        "difficulty": "menengah",
+        "statCheck": "smarts",
+        "riskHint": "Menengah · Kas Fraksi & Pengaruh Partai naik, risiko tudingan menghambat pembangunan",
+        "effects": {
+          "reputation": [
+            3,
+            6
+          ],
+          "smarts": [
+            1,
+            2
+          ],
+          "stress": [
+            4,
+            7
+          ],
+          "heat": [
+            2,
+            5
+          ]
+        },
+        "failChanceBase": 0.2,
+        "failText": "Publik menilai Anda menyandera anggaran daerah demi kepentingan kelompok.",
+        "successText": "Eksekutif menyetujui perubahan RAPBD; posisi tawar fraksi Anda menguat drastis."
+      },
+      {
+        "id": "pol_deputy_lobby_scope",
+        "label": "Lobi Jatah Kewenangan Wakil",
+        "description": "Minta delegasi proyek/dinas spesifik kepada Kepala agar peran Anda tidak sekadar ban serep.",
+        "minTier": 3,
+        "allowedTiers": [
+          3,
+          5,
+          8
+        ],
+        "difficulty": "menengah",
+        "statCheck": "reputation",
+        "riskHint": "Menengah · Harmoni Duet & kinerja naik, risiko dianggap terlalu ambisius",
+        "effects": {
+          "reputation": [
+            3,
+            6
+          ],
+          "stress": [
+            3,
+            6
+          ]
+        },
+        "failChanceBase": 0.22,
+        "failText": "Lingkaran dalam Kepala menolak memperluas kewenangan Anda; Harmoni Duet terganggu.",
+        "successText": "Kepala mendelegasikan pengawasan dinas strategis kepada Anda. Harmoni Duet menguat!"
+      },
+      {
+        "id": "pol_deputy_steal_spotlight",
+        "label": "Curi Panggung Media dari Kepala",
+        "description": "Tampil agresif di media nasional mengklaim keberhasilan program agar elektabilitas pribadi melesat.",
+        "minTier": 3,
+        "allowedTiers": [
+          3,
+          5,
+          8
+        ],
+        "cost": 4000,
+        "difficulty": "tinggi",
+        "statCheck": "reputation",
+        "isMajorIssue": true,
+        "riskHint": "Tinggi · Rep +7–11, tapi Harmoni Duet anjlok keras & rawan pecah kongsi",
+        "effects": {
+          "reputation": [
+            7,
+            11
+          ],
+          "stress": [
+            5,
+            9
+          ],
+          "heat": [
+            2,
+            6
+          ]
+        },
+        "failChanceBase": 0.25,
+        "failText": "Manuver Anda terbaca media sebagai politik pecah kongsi; publik & Kepala murka!",
+        "successText": "Nama Anda mendominasi headline sebagai figur paling bekerja—meski Kepala mulai gerah."
+      },
+      {
+        "id": "pol_pagu_kementerian",
+        "label": "Lobi Tambahan Pagu Kementerian",
+        "description": "Ajukan penambahan pagu anggaran kementerian dalam rapat kerja bersama Menteri Keuangan & DPR.",
+        "minTier": 7,
+        "allowedTiers": [
+          7
+        ],
+        "cost": 4500,
+        "difficulty": "menengah",
+        "statCheck": "smarts",
+        "riskHint": "Menengah · Tambah kas anggaran kementerian, Smarts +1–2",
+        "effects": {
+          "reputation": [
+            3,
+            6
+          ],
+          "smarts": [
+            1,
+            2
+          ],
+          "stress": [
+            4,
+            7
+          ]
+        },
+        "failChanceBase": 0.22,
+        "failText": "Usulan kenaikan pagu dipangkas di Badan Anggaran DPR karena efisiensi fiskal.",
+        "successText": "Tambahan pagu kementerian disetujui! Ruang fiskal program unggulan Anda melebar."
       }
     ],
     "transitions": [

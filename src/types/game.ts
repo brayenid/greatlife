@@ -137,6 +137,8 @@ export interface CareerAction {
   label: string;
   description: string;
   minTier?: number;
+  maxTier?: number;
+  allowedTiers?: number[];
   cost?: number;
   isIllegal?: boolean;
   difficulty?: 'rutin' | 'menengah' | 'tinggi';
@@ -289,6 +291,7 @@ export interface ActiveCrisis {
   ticketSolidarity?: number; // 0-100 soliditas pasangan (khusus Wakil)
   coalitionSeatsPct?: number;
   coalitionPartyNames?: string[];
+  selectedPromiseIds?: string[];
   bill?: {
     lawKey: LawKey;
     targetValue: boolean;
@@ -329,6 +332,7 @@ export interface CoalitionDraft {
   contributionRequired: number;
   independentMode?: boolean;
   statusNote?: string;
+  selectedPromiseIds?: string[];
 }
 
 export interface TimelineEntry {
@@ -676,6 +680,70 @@ export interface CharacterState {
   pendingExpertInvite?: ExpertInvite | null;
   activeResearchGrant?: ActiveResearchGrant | null;
   doctoralStudentsGuided?: number;
+  // Expanded Political Mechanics (Pillars 2-7)
+  politicalPartner?: PoliticalPartner | null;
+  activeCoalition?: ActiveCoalition | null;
+  campaignPromises?: CampaignPromise[];
+  partyRank?: PartyRank;
+  partyInfluence?: number; // 0-100
+  lastPartyCongressYear?: number;
+  kpkStage?: 0 | 1 | 2; // 0=aman, 1=klarifikasi/penyelidikan, 2=tersangka/ancaman OTT
+  impeachmentRisk?: number; // 0-100
+}
+
+export type PartyRank = 'none' | 'member' | 'dpd' | 'sekjen' | 'ketum';
+
+export interface PoliticalPartner {
+  name: string;
+  partyName: string;
+  roleLabel: string; // e.g. 'Wali Kota (Kepala)' atau 'Wakil Wali Kota'
+  isPlayerDeputy: boolean;
+  harmony: number; // 0-100
+  loyalty: number; // 0-100
+  scandalRisk: number; // 0-100
+}
+
+export interface ActiveCoalition {
+  seatsPct: number; // 0-100
+  partyIds: string[];
+  partyNames: string[];
+  satisfaction: number; // 0-100
+  broken?: boolean;
+}
+
+export type CampaignPromiseKey = 'jobs' | 'infra' | 'clean' | 'health' | 'stability';
+
+export interface CampaignPromise {
+  id: string;
+  key: CampaignPromiseKey;
+  title: string;
+  description: string;
+  targetDesc: string;
+  yearSet: number;
+  targetTier: number;
+  baselineVal: number;
+  status: 'active' | 'fulfilled' | 'broken';
+}
+
+export interface PoliticalDecisionOption {
+  id: string;
+  label: string;
+  hint: string;
+  tone?: 'primary' | 'danger' | 'neutral';
+}
+
+export interface PoliticalDecisionEvent {
+  id: string;
+  kind: 'coalition_demand' | 'duet_dilemma' | 'kpk_investigation' | 'impeachment_motion' | 'party_congress';
+  year: number;
+  badge: string;
+  title: string;
+  description: string;
+  severity?: 'amber' | 'rose' | 'stone';
+  partyName?: string;
+  partnerName?: string;
+  targetRank?: PartyRank;
+  options: PoliticalDecisionOption[];
 }
 
 export type ProfessorStatus = 'none' | 'functional' | 'honorary';
@@ -902,6 +970,7 @@ export interface GameState {
   activeCrisis: ActiveCrisis | null;
   activeCase?: ActiveCase | null;
   pendingPoliticalOffer?: PendingPoliticalOffer | null;
+  pendingPoliticalDecision?: PoliticalDecisionEvent | null;
   pendingMediaInvite?: MediaShowInvite | null;
   pendingMilestone?: MilestoneInfo | null;
   news?: NewsArticle[];

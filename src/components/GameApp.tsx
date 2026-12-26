@@ -1,6 +1,17 @@
 'use client';
 
 import { initStateBudgetForOffice } from '@/engine/powerSystems';
+import {
+  BUDGET_PRESETS,
+  CAMPAIGN_PROMISE_CATALOG,
+  PARTY_RANK_META,
+  getActionUnlockLabel,
+  getEffectivePartyRank,
+  getParliamentVoteOdds,
+  isCareerActionAllowedForTier,
+  isCareerActionFutureLocked,
+  isDeputyPoliticalTier,
+} from '@/engine/politicalMechanics';
 
 import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
@@ -158,6 +169,9 @@ import {
   getPartyById,
   getPresidentPartyId,
   joinPoliticalParty,
+  rebalanceStateBudget,
+  attemptPartyPromotion,
+  resolvePoliticalDecision,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -3179,8 +3193,8 @@ export function GameApp() {
                   )}
 
                   {(careerSubTab === 'tasks' || (currentCareerDef.id !== 'politician' && careerSubTab === 'policy')) && (() => {
-                    const unlockedActs = currentCareerDef.actions.filter((a) => !a.minTier || character.careerTier >= a.minTier);
-                    const lockedActs = currentCareerDef.actions.filter((a) => !!a.minTier && character.careerTier < a.minTier);
+                    const unlockedActs = currentCareerDef.actions.filter((a) => isCareerActionAllowedForTier(a, character.careerTier));
+                    const lockedActs = currentCareerDef.actions.filter((a) => isCareerActionFutureLocked(a, character.careerTier));
                     return (
                       <div className="space-y-2">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -3238,7 +3252,7 @@ export function GameApp() {
                               {lockedActs.map((act) => (
                                 <div key={act.id} className="p-2 rounded-lg bg-white border border-stone-200 opacity-65">
                                   <div className="text-[11px] font-medium text-stone-800">{act.label}</div>
-                                  <div className="text-[10px] text-stone-500">Terbuka di jenjang {act.minTier}</div>
+                                  <div className="text-[10px] text-stone-500">{getActionUnlockLabel(act)}</div>
                                 </div>
                               ))}
                             </div>
@@ -3248,10 +3262,176 @@ export function GameApp() {
                     );
                   })()}
 
+                  {/* EXPANDED POLITICS: DUET, KOALISI, KPK/PEMAKZULAN, JANJI & STRUKTUR PARTAI */}
+                  {careerSubTab === 'policy' && character.careerId === 'politician' && (
+                    <div className="space-y-2.5">
+                      {/* Alert KPK / Pemakzulan */}
+                      {((character.kpkStage ?? 0) >= 1 || (character.impeachmentRisk ?? 0) >= 35) && (
+                        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-rose-900">
+                          {(character.kpkStage ?? 0) >= 1 && (
+                            <span className="font-semibold">
+                              ⚠ Status KPK: {character.kpkStage === 2 ? 'Tersangka (Rawan OTT!)' : 'Penyelidikan'}
+                            </span>
+                          )}
+                          {(character.impeachmentRisk ?? 0) >= 35 && (
+                            <span className="font-semibold tabular-nums">
+                              ⚠ Risiko Pemakzulan: {character.impeachmentRisk}%
+                            </span>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Harmoni Duet & Koalisi Parlemen */}
+                      {(character.politicalPartner || character.activeCoalition) && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {character.politicalPartner && (
+                            <div className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                  Harmoni Duet
+                                </span>
+                                <span className="text-xs font-semibold tabular-nums text-stone-900">
+                                  {character.politicalPartner.harmony}%
+                                </span>
+                              </div>
+                              <div className="text-[11px] font-medium text-stone-800 truncate">
+                                {character.politicalPartner.name}{' '}
+                                <span className="font-normal text-stone-500">· {character.politicalPartner.roleLabel}</span>
+                              </div>
+                              <div className="h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    character.politicalPartner.harmony >= 60
+                                      ? 'bg-emerald-600'
+                                      : character.politicalPartner.harmony >= 35
+                                        ? 'bg-amber-500'
+                                        : 'bg-rose-600'
+                                  }`}
+                                  style={{ width: `${character.politicalPartner.harmony}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {character.activeCoalition && (
+                            <div className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-1">
+                              <div className="flex items-center justify-between gap-1">
+                                <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                  Koalisi ({character.activeCoalition.seatsPct}% Kursi)
+                                </span>
+                                <span
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
+                                    character.activeCoalition.broken
+                                      ? 'bg-rose-100 text-rose-800'
+                                      : 'bg-emerald-50 text-emerald-800'
+                                  }`}
+                                >
+                                  {character.activeCoalition.broken
+                                    ? 'Pecah'
+                                    : `Solid ${character.activeCoalition.satisfaction}%`}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-stone-600 truncate">
+                                {character.activeCoalition.partyNames.join(' · ')}
+                              </div>
+                              <div className="h-1.5 rounded-full bg-stone-100 overflow-hidden">
+                                <div
+                                  className={`h-full rounded-full ${
+                                    character.activeCoalition.broken
+                                      ? 'bg-rose-600'
+                                      : character.activeCoalition.satisfaction >= 55
+                                        ? 'bg-stone-800'
+                                        : 'bg-amber-500'
+                                  }`}
+                                  style={{ width: `${character.activeCoalition.satisfaction}%` }}
+                                />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Janji Kampanye Aktif */}
+                      {(character.campaignPromises ?? []).length > 0 && (
+                        <div className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1.5">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-600">
+                            Janji Kampanye Periode Ini
+                          </div>
+                          <div className="space-y-1">
+                            {(character.campaignPromises ?? []).map((pr) => (
+                              <div
+                                key={pr.id}
+                                className="flex items-center justify-between gap-2 rounded-lg bg-white border border-stone-200 px-2.5 py-1.5"
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-[11px] font-medium text-stone-900 truncate">{pr.title}</div>
+                                  <div className="text-[10px] text-stone-500 truncate">{pr.targetDesc}</div>
+                                </div>
+                                <span
+                                  className={`text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0 ${
+                                    pr.status === 'fulfilled'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : pr.status === 'broken'
+                                        ? 'bg-rose-100 text-rose-800'
+                                        : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {pr.status === 'fulfilled' ? '✓ Terpenuhi' : pr.status === 'broken' ? '✗ Meleset' : 'Aktif'}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Struktur Internal Partai */}
+                      {character.partyId && (() => {
+                        const rank = getEffectivePartyRank(character);
+                        const meta = PARTY_RANK_META[rank];
+                        const nextMeta = meta.nextRank ? PARTY_RANK_META[meta.nextRank] : null;
+                        const inf = character.partyInfluence ?? 20;
+                        return (
+                          <div className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                Struktur Partai · {meta.shortLabel}
+                              </span>
+                              <span className="text-[11px] font-semibold text-stone-800 tabular-nums">
+                                Pengaruh {inf}%
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-stone-600">
+                              {meta.label}
+                              {meta.campaignDiscount > 0 && (
+                                <span className="text-emerald-700 font-medium">
+                                  {' '}· Diskon Kampanye {Math.round(meta.campaignDiscount * 100)}% & +{meta.seatBonus}% Kursi
+                                </span>
+                              )}
+                            </div>
+                            {nextMeta && (
+                              <div className="flex items-center justify-between gap-2 pt-0.5">
+                                <span className="text-[10px] text-stone-500 tabular-nums">
+                                  Target {nextMeta.shortLabel}: Pengaruh ≥{meta.reqInfluence} · Rep ≥{meta.reqRep}
+                                </span>
+                                <button
+                                  onClick={() => setGame((g) => (g ? attemptPartyPromotion(g) : g))}
+                                  className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold hover:bg-stone-800 shrink-0 tabular-nums"
+                                >
+                                  Maju Kongres ({formatMoney(meta.cost ?? 6000)})
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  )}
+
                   {/* PHASE 1: STATE BUDGET & CORRUPTION (POLITICIAN TIER 2+) */}
                   {careerSubTab === 'policy' && character.careerId === 'politician' && character.careerTier >= 2 && (() => {
                     const activeBudget = character.stateBudget ?? initStateBudgetForOffice(character, country);
                     if (!activeBudget) return null;
+                    const canAllocate = character.careerTier >= 4 && !isDeputyPoliticalTier(character.careerTier);
                     return (
                     <div className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3 space-y-2.5">
                       <div className="flex items-center justify-between gap-2">
@@ -3266,6 +3446,45 @@ export function GameApp() {
                         <span>Pemasukan/thn: <strong className="tabular-nums">{formatMoney(activeBudget.annualRevenue)}</strong></span>
                         <span>· Risiko Audit BPK/KPK: <strong className={activeBudget.auditRisk >= 45 ? 'text-rose-700' : 'text-stone-800'}>{activeBudget.auditRisk}%</strong></span>
                       </div>
+
+                      {/* Alokasi Prioritas Anggaran (Kepala Eksekutif & Menteri) */}
+                      {canAllocate && (
+                        <div className="rounded-xl border border-stone-200 bg-white p-2.5 space-y-2">
+                          <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-stone-600">
+                            <span>Alokasi Prioritas Anggaran</span>
+                            <span className="tabular-nums text-stone-500">
+                              Bansos {activeBudget.allocations.welfare}% · Kes {activeBudget.allocations.health}% · Infra {activeBudget.allocations.infrastructure}% · Aman {activeBudget.allocations.security}%
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                            {BUDGET_PRESETS.map((pr) => {
+                              const isCurrent =
+                                activeBudget.allocations.welfare === pr.allocations.welfare &&
+                                activeBudget.allocations.infrastructure === pr.allocations.infrastructure &&
+                                activeBudget.allocations.security === pr.allocations.security;
+                              return (
+                                <button
+                                  key={pr.id}
+                                  onClick={() =>
+                                    setGame((g) => (g ? rebalanceStateBudget(g, pr.allocations, pr.label) : g))
+                                  }
+                                  className={`px-2 py-1.5 rounded-lg border text-left transition ${
+                                    isCurrent
+                                      ? 'bg-stone-900 text-white border-stone-900'
+                                      : 'bg-stone-50 text-stone-800 border-stone-200 hover:border-stone-500'
+                                  }`}
+                                >
+                                  <div className="text-[10px] font-semibold leading-tight">{pr.label}</div>
+                                  <div className={`text-[9px] leading-tight mt-0.5 ${isCurrent ? 'text-stone-300' : 'text-stone-500'}`}>
+                                    {pr.desc}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
                       <details className="rounded-xl border border-rose-200 bg-rose-50/70 p-2.5">
                         <summary className="text-[11px] font-semibold text-rose-900 cursor-pointer select-none">
                           Jalur Gelap Anggaran (Korupsi ke Kas Pribadi)
@@ -3316,6 +3535,7 @@ export function GameApp() {
                             const activePol = (character.enactedPolicies ?? []).find(
                               (ep) => ep.title === p.title && (ep.yearsRemaining > 0 || ep.yearsRemaining === -1)
                             );
+                            const vote = getParliamentVoteOdds(character, country, p);
                             return (
                               <div
                                 key={p.id}
@@ -3325,9 +3545,24 @@ export function GameApp() {
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <span className="text-xs font-medium text-stone-900">{p.title}</span>
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 uppercase shrink-0">
-                                    {p.level}
-                                  </span>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    {!activePol && (
+                                      <span
+                                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded tabular-nums ${
+                                          vote.odds >= 65
+                                            ? 'bg-emerald-100 text-emerald-800'
+                                            : vote.odds >= 45
+                                              ? 'bg-amber-100 text-amber-800'
+                                              : 'bg-rose-100 text-rose-800'
+                                        }`}
+                                      >
+                                        Parlemen {vote.odds}%
+                                      </span>
+                                    )}
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 uppercase">
+                                      {p.level}
+                                    </span>
+                                  </div>
                                 </div>
                                 <div className="text-[11px] text-amber-900">
                                   <strong>Asal-usul:</strong> {p.originIssue}
@@ -3343,7 +3578,7 @@ export function GameApp() {
                                     onClick={() => setGame((g) => (g ? enactOriginPolicy(g, p.id) : g))}
                                     className="mt-1 px-3 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold hover:bg-stone-800"
                                   >
-                                    Sahkan Kebijakan (Kas {formatMoney(p.budgetCost)})
+                                    Ajukan Voting Parlemen (Kas {formatMoney(p.budgetCost)})
                                   </button>
                                 )}
                               </div>
@@ -4999,6 +5234,40 @@ export function GameApp() {
                 })}
               </div>
 
+              {/* Pilih Maks 2 Janji Kampanye Utama */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  <span>Janji Kampanye Utama (Pilih maks 2)</span>
+                  <span className="tabular-nums text-stone-600">{(d.selectedPromiseIds ?? []).length}/2</span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {CAMPAIGN_PROMISE_CATALOG.map((pr) => {
+                    const picked = (d.selectedPromiseIds ?? []).includes(pr.key);
+                    return (
+                      <button
+                        key={pr.key}
+                        onClick={() => {
+                          const cur = d.selectedPromiseIds ?? [];
+                          const next = picked
+                            ? cur.filter((k) => k !== pr.key)
+                            : cur.length < 2
+                              ? [...cur, pr.key]
+                              : [cur[1], pr.key];
+                          setCoalitionDraft({ ...d, selectedPromiseIds: next });
+                        }}
+                        className={`text-[10px] px-2 py-1 rounded-lg border font-medium transition ${
+                          picked
+                            ? 'bg-stone-900 text-white border-stone-900'
+                            : 'bg-stone-50 text-stone-700 border-stone-200 hover:border-stone-500'
+                        }`}
+                      >
+                        {picked ? `✓ ${pr.title}` : `+ ${pr.title}`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Deklarasi */}
               <div className="flex gap-2 pt-1">
                 <button
@@ -5025,6 +5294,60 @@ export function GameApp() {
             </BottomSheet>
           );
         })()}
+
+        {/* POLITICAL DECISION MODAL (KOALISI / DUET / KPK / PEMAKZULAN) */}
+        {game.pendingPoliticalDecision && isAlive && !activeCrisis && !game.pendingPoliticalOffer && (
+          <div className="fixed inset-0 z-[62] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+              <div
+                className={`px-4 py-3 flex items-center justify-between ${
+                  game.pendingPoliticalDecision.severity === 'rose'
+                    ? 'bg-rose-950 text-rose-50'
+                    : 'bg-[#1C1917] text-[#FAF7F0]'
+                }`}
+              >
+                <span className="text-xs font-semibold uppercase tracking-widest text-amber-200">
+                  {game.pendingPoliticalDecision.badge}
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-stone-100">
+                  Keputusan Politik
+                </span>
+              </div>
+              <div className="p-5 space-y-3">
+                <h3 className="text-lg font-medium text-stone-900 leading-tight">
+                  {game.pendingPoliticalDecision.title}
+                </h3>
+                <p className="text-sm text-stone-700 leading-relaxed">
+                  {game.pendingPoliticalDecision.description}
+                </p>
+                <div className="space-y-2 pt-1">
+                  {game.pendingPoliticalDecision.options.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setGame((g) => (g ? resolvePoliticalDecision(g, opt.id) : g))}
+                      className={`w-full text-left p-3 rounded-2xl border transition ${
+                        opt.tone === 'primary'
+                          ? 'bg-stone-900 text-[#FAF7F0] border-stone-900 hover:bg-stone-800'
+                          : opt.tone === 'danger'
+                            ? 'bg-rose-50 text-rose-950 border-rose-300 hover:border-rose-600'
+                            : 'bg-white text-stone-900 border-stone-300 hover:border-stone-900'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 ${
+                          opt.tone === 'primary' ? 'text-stone-300' : 'text-stone-600'
+                        }`}
+                      >
+                        {opt.hint}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ORGANIC POLITICAL OFFER MODAL (MINISTER / VP RUNNING MATE) */}
         {game.pendingPoliticalOffer && isAlive && !activeCrisis && (

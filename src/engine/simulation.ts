@@ -80,12 +80,27 @@ import {
   SHOW_META,
 } from '@/engine/entertainment';
 import {
+  applyPoliticalActionSynergy,
+  createCampaignPromises,
+  getEffectivePartyRank,
+  getParliamentVoteOdds,
+  getPromiseElectionBonus,
+  initActiveCoalitionForOffice,
+  initPoliticalPartnerForOffice,
+  isCareerActionAllowedForTier,
+  isDeputyPoliticalTier,
+  PARTY_RANK_META,
+  tickPoliticalDynamicsYearly,
+} from '@/engine/politicalMechanics';
+import {
   ActiveCrisis,
   ActiveResearchGrant,
   BookGenre,
   BookPublisher,
+  CampaignPromiseKey,
   CareerAction,
   CareerDefinition,
+  StateBudget,
   CareerId,
   CareerTransitionRule,
   CoalitionDraft,
@@ -1385,6 +1400,7 @@ export function advanceTime(state: GameState): GameState {
     scheduledEvents: nextScheduled,
     activeCase: state.activeCase && state.activeCase.careerId === nextChar.careerId ? state.activeCase : null,
     pendingPoliticalOffer: state.pendingPoliticalOffer ?? null,
+    pendingPoliticalDecision: state.pendingPoliticalDecision ?? null,
     currentMood: nextChar.stress > 75 || nextChar.heat > 65 ? 'tense' : 'neutral',
   };
 
@@ -1428,6 +1444,66 @@ export function advanceTime(state: GameState): GameState {
     }
     if (pTick.assassinatedByRival) {
       rivalAssassinationCause = `Tewas dalam upaya pembunuhan terencana yang didalangi rival politik (${pTick.attackerName ?? 'pihak tak dikenal'}).`;
+    }
+
+    // Expanded Political Dynamics (Duet, Coalition, Promises, Budget Alloc, KPK/OTT, Impeachment)
+    const polTick = tickPoliticalDynamicsYearly(
+      nextState.character,
+      nextState.countries[nextState.character.countryId],
+      nextYear
+    );
+    if (polTick.succeededToHead) {
+      const polDef = getCareerDef('politician');
+      const newTierObj = polDef?.tiers.find((t) => t.tier === polTick.succeededToHead!.newTier);
+      const newTitle = newTierObj
+        ? getPoliticalTierTitle(nextState.character.countryId, newTierObj.tier, newTierObj.title)
+        : 'Kepala Definitif';
+      nextState.character.peakPoliticalTier = Math.max(
+        nextState.character.peakPoliticalTier ?? 0,
+        polTick.succeededToHead.newTier
+      );
+      nextState.character.peakCareerTitle = newTitle;
+      nextState.character.stateBudget = initStateBudgetForOffice(
+        nextState.character,
+        nextState.countries[nextState.character.countryId]
+      );
+      nextState.pendingMilestone = {
+        badge: 'Suksesi Darurat',
+        title: `Naik Jadi ${newTitle}!`,
+        description: `${polTick.succeededToHead.oldBossName} diberhentikan karena skandal hukum. Sesuai konstitusi, Anda resmi dilantik menggantikannya sebagai ${newTitle}!`,
+        nextSteps: [
+          'Kewenangan penuh anggaran & pengesahan kebijakan kini ada di tangan Anda.',
+          'Jaga stabilitas koalisi dan buktikan kepemimpinan Anda hingga akhir masa jabatan.',
+        ],
+        ctaLabel: 'Buka Karier',
+        ctaTab: 'career',
+        ctaSubPage: 'careers',
+      };
+    }
+    if (polTick.notes.length > 0) {
+      nextState = {
+        ...nextState,
+        timeline: [
+          {
+            id: uid(),
+            year: nextYear,
+            age: nextState.character.age,
+            type: 'politics',
+            title: 'Dinamika Politik & Pemerintahan',
+            detail: polTick.notes.join(' '),
+            mood: polTick.succeededToHead ? 'good' : 'neutral',
+          },
+          ...nextState.timeline,
+        ],
+      };
+    }
+    if (
+      polTick.decision &&
+      !nextState.activeCrisis &&
+      !nextState.pendingPoliticalOffer &&
+      !nextState.pendingPoliticalDecision
+    ) {
+      nextState = { ...nextState, pendingPoliticalDecision: polTick.decision };
     }
   }
 
@@ -2618,8 +2694,8 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
   const def = getCareerDef(state.character.careerId);
   const action = def?.actions.find((a) => a.id === actionId);
   if (!action) return state;
-  if (action.minTier && state.character.careerTier < action.minTier) {
-    return { ...state, lastActionFeedback: `Aksi ini terbuka di jenjang ${action.minTier} ke atas.` };
+  if (!isCareerActionAllowedForTier(action, state.character.careerTier)) {
+    return { ...state, lastActionFeedback: `Aksi "${action.label}" tidak sesuai dengan kewenangan jenjang jabatan Anda saat ini.` };
   }
 
   const char = {
@@ -2676,6 +2752,8 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
     }
 
     let text = action.failText ?? 'Aksi gagal dan menimbulkan konsekuensi!';
+    const failSynergy = applyPoliticalActionSynergy(char, action.id, false);
+    if (failSynergy.length > 0) text += ` (${failSynergy.join(', ')})`;
     if (meta.isMajorIssue || action.isIllegal) {
       const headline = action.isIllegal
         ? `Skandal! Dugaan Pelanggaran ${char.name} Terbongkar ke Publik`
@@ -2748,7 +2826,8 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
     }
   }
 
-  let successMsg = `${action.successText}${meta.perfGain > 0 ? ` (Kinerja +${meta.perfGain})` : ''}${polarNote}`;
+  const winSynergy = applyPoliticalActionSynergy(char, action.id, true);
+  let successMsg = `${action.successText}${meta.perfGain > 0 ? ` (Kinerja +${meta.perfGain})` : ''}${winSynergy.length > 0 ? ` [${winSynergy.join(' · ')}]` : ''}${polarNote}`;
   if (meta.isMajorIssue) {
     const headline = `${char.name} Jadi Sorotan Nasional Lewat "${action.label}"`;
     const newsArt: NewsArticle = {
@@ -3120,6 +3199,33 @@ export function executeCrisisAction(
         char.approvalRating = clamp(Math.max(char.approvalRating ?? 55, crisis.progress + 5), 40, 92);
         char.officeTermYearsLeft = 5;
         char.officeTermsServed = crisis.isReelection ? (char.officeTermsServed ?? 1) + 1 : 1;
+        char.kpkStage = 0;
+        char.impeachmentRisk = 0;
+        const winCountry = state.countries[char.countryId];
+        char.stateBudget = initStateBudgetForOffice(char, winCountry);
+        char.politicalPartner = initPoliticalPartnerForOffice(
+          char,
+          winCountry,
+          crisis.partnerName,
+          crisis.partnerPartyName
+        );
+        char.activeCoalition = initActiveCoalitionForOffice(
+          char,
+          winCountry,
+          crisis.coalitionSeatsPct,
+          undefined,
+          crisis.coalitionPartyNames
+        );
+        if (crisis.selectedPromiseIds && crisis.selectedPromiseIds.length > 0) {
+          char.campaignPromises = createCampaignPromises(
+            crisis.selectedPromiseIds as CampaignPromiseKey[],
+            winCountry,
+            state.currentYear,
+            targetTier.tier
+          );
+        } else {
+          char.campaignPromises = [];
+        }
         populateOfficialContacts(char, 3);
       } else if (!won && crisis.isReelection) {
         char.previousCareers = Array.from(new Set([...char.previousCareers, 'politician' as CareerId]));
@@ -8532,6 +8638,38 @@ export function enactOriginPolicy(state: GameState, proposalId: string): GameSta
     if (budget && budget.treasury < prop.budgetCost) {
       return { ...state, lastActionFeedback: `Kas ${budget.scopeLabel} tidak cukup ($${prop.budgetCost.toLocaleString()} dibutuhkan).` };
     }
+
+    // Voting Parlemen (berdasarkan kursi & kepuasan koalisi + penerimaan publik)
+    const vote = getParliamentVoteOdds(char0, country, prop);
+    if (Math.random() * 100 > vote.odds) {
+      const lobbyLoss = Math.round(prop.budgetCost * 0.2);
+      if (budget) budget.treasury = Math.max(0, budget.treasury - lobbyLoss);
+      const charFail = {
+        ...char0,
+        stress: clamp(char0.stress + 5, 0, 100),
+        approvalRating: clamp((char0.approvalRating ?? 55) - 2, 0, 100),
+        stateBudget: budget,
+      };
+      const failMsg = `DITOLAK PARLEMEN! Usulan "${prop.title}" kalah voting (peluang lolos ${vote.odds}% · ${vote.reason}). Lobi koalisi atau tingkatkan Acceptance sebelum mengajukan ulang.`;
+      return {
+        ...state,
+        character: charFail,
+        lastActionFeedback: failMsg,
+        timeline: [
+          {
+            id: uid(),
+            year: state.currentYear,
+            age: charFail.age,
+            type: 'politics',
+            title: `Kebijakan Ditolak Parlemen: ${prop.title}`,
+            detail: failMsg,
+            mood: 'bad',
+          },
+          ...state.timeline,
+        ],
+      };
+    }
+
     if (budget) budget.treasury -= prop.budgetCost;
 
     const e = prop.effects;
@@ -9900,7 +10038,9 @@ export function startElectionFromCoalition(
   }
 
   const char = { ...state.character, flags: [...state.character.flags] };
-  const discount = partner.costDiscount ?? 0;
+  const partyRank = getEffectivePartyRank(char);
+  const rankMeta = PARTY_RANK_META[partyRank];
+  const discount = clamp((partner.costDiscount ?? 0) + rankMeta.campaignDiscount, 0, 0.55);
   const totalCost = Math.round(draft.baseLogisticsCost * (1 - discount)) + (draft.contributionRequired ?? 0);
   let sponsorNote = '';
   if (useSponsor) {
@@ -9920,6 +10060,7 @@ export function startElectionFromCoalition(
 
   const flavor = getCountryFlavor(char.countryId);
   const party = getPartyById(char.countryId, char.partyId);
+  const allCountryParties = getPartiesForCountry(char.countryId);
   const crisis = makeElectionCrisis(
     char,
     draft.targetTier,
@@ -9939,16 +10080,21 @@ export function startElectionFromCoalition(
   crisis.partnerArchetype = partner.archetype;
   crisis.partnerElectability = partner.electability;
   crisis.ticketSolidarity = 76;
-  crisis.coalitionSeatsPct = draft.totalSeatsPct;
+  crisis.coalitionSeatsPct = clamp(draft.totalSeatsPct + rankMeta.seatBonus, 15, 88);
+  crisis.coalitionPartyNames = draft.coalitionPartyIds.map(
+    (pid) => allCountryParties.find((p) => p.id === pid)?.shortName ?? pid
+  );
+  crisis.selectedPromiseIds = (draft.selectedPromiseIds ?? []).slice(0, 2);
 
-  const coalitionBonus = Math.min(8, Math.round((draft.totalSeatsPct - draft.thresholdPct) * 0.25));
+  const promiseAdj = getPromiseElectionBonus(char);
+  const coalitionBonus = Math.min(10, Math.round(((crisis.coalitionSeatsPct ?? draft.totalSeatsPct) - draft.thresholdPct) * 0.25));
   if (draft.isDeputyRole) {
     // 65% bobot dari Calon Kepala (NPC) + 35% dari kontribusi Anda sebagai Wakil
     const playerBase = clamp(Math.round((char.reputation + (char.approvalRating ?? 45)) / 2), 20, 85);
-    crisis.progress = clamp(Math.round(partner.electability * 0.65 + playerBase * 0.35 + coalitionBonus - 12), 20, 68);
+    crisis.progress = clamp(Math.round(partner.electability * 0.65 + playerBase * 0.35 + coalitionBonus + promiseAdj.bonus - 12), 20, 68);
   } else {
     const partnerBoost = Math.round((partner.electability - 45) * 0.18);
-    crisis.progress = clamp(crisis.progress + (party?.electionBonus ?? 0) + coalitionBonus + partnerBoost, 18, 72);
+    crisis.progress = clamp(crisis.progress + (party?.electionBonus ?? 0) + coalitionBonus + partnerBoost + promiseAdj.bonus, 18, 72);
   }
 
   return {
@@ -9977,8 +10123,313 @@ export function startElectionFromCoalition(
   };
 }
 
+export function rebalanceStateBudget(
+  state: GameState,
+  allocations: StateBudget['allocations'],
+  presetLabel?: string
+): GameState {
+  const char0 = state.character;
+  if (char0.careerId !== 'politician' || char0.careerTier < 4 || isDeputyPoliticalTier(char0.careerTier)) {
+    return { ...state, lastActionFeedback: 'Hanya Kepala Eksekutif / Menteri yang berwenang mengatur alokasi anggaran.' };
+  }
+  const country = state.countries[char0.countryId];
+  const budget0 = char0.stateBudget ?? initStateBudgetForOffice(char0, country);
+  if (!budget0) return state;
 
+  const total = allocations.welfare + allocations.health + allocations.infrastructure + allocations.security;
+  if (total !== 100) {
+    return { ...state, lastActionFeedback: `Total alokasi anggaran harus 100% (saat ini ${total}%).` };
+  }
 
+  const nextBudget: StateBudget = {
+    ...budget0,
+    allocations: { ...allocations },
+  };
+  const label = presetLabel ? `Prioritas "${presetLabel}"` : 'Komposisi Anggaran';
+  const msg = `${label} diterapkan untuk ${nextBudget.scopeLabel}: Bansos ${allocations.welfare}%, Kesehatan ${allocations.health}%, Infrastruktur ${allocations.infrastructure}%, Keamanan ${allocations.security}%.`;
 
+  return {
+    ...state,
+    character: {
+      ...char0,
+      stateBudget: nextBudget,
+    },
+    lastActionFeedback: msg,
+  };
+}
 
+export function attemptPartyPromotion(state: GameState): GameState {
+  const char0 = state.character;
+  if (!char0.partyId) {
+    return { ...state, lastActionFeedback: 'Anda belum bergabung dengan partai politik.' };
+  }
+  const curRank = getEffectivePartyRank(char0);
+  const meta = PARTY_RANK_META[curRank];
+  if (!meta.nextRank) {
+    return { ...state, lastActionFeedback: 'Anda sudah menduduki posisi puncak sebagai Ketua Umum Partai!' };
+  }
+  const nextRank = meta.nextRank;
+  const nextMeta = PARTY_RANK_META[nextRank];
+  const inf = char0.partyInfluence ?? 20;
+  const reqInf = meta.reqInfluence ?? 35;
+  const reqRep = meta.reqRep ?? 35;
+  const cost = meta.cost ?? 6000;
 
+  if (inf < reqInf || char0.reputation < reqRep) {
+    return {
+      ...state,
+      lastActionFeedback: `Syarat belum cukup untuk maju ${nextMeta.shortLabel}: butuh Pengaruh Partai >= ${reqInf} (kini ${inf}) & Reputasi >= ${reqRep} (kini ${char0.reputation}).`,
+    };
+  }
+  if (char0.money < cost) {
+    return { ...state, lastActionFeedback: `Dana konsolidasi Munas/Kongres tidak cukup (butuh $${cost.toLocaleString()}).` };
+  }
+  if (char0.lastPartyCongressYear && state.currentYear - char0.lastPartyCongressYear < 2) {
+    return { ...state, lastActionFeedback: 'Kongres/Munas Partai hanya bisa diikuti tiap 2 tahun sekali.' };
+  }
+
+  const char = { ...char0, money: char0.money - cost, lastPartyCongressYear: state.currentYear };
+  const odds = clamp(0.45 + (inf - reqInf) * 0.012 + (char.reputation - reqRep) * 0.008, 0.35, 0.92);
+  const won = Math.random() < odds;
+
+  if (won) {
+    char.partyRank = nextRank;
+    char.reputation = clamp(char.reputation + 6, 0, 100);
+    char.prestige = clamp((char.prestige ?? 10) + 6, 0, 100);
+    char.stress = clamp(char.stress + 6, 0, 100);
+    const msg = `TERPILIH DI KONGRES PARTAI! Anda resmi menjabat ${nextMeta.label} (Diskon kampanye ${Math.round(nextMeta.campaignDiscount * 100)}%, +${nextMeta.seatBonus}% kursi koalisi).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'politics',
+          title: `Naik Struktur Partai: ${nextMeta.shortLabel}`,
+          detail: msg,
+          mood: 'good',
+        },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  char.stress = clamp(char.stress + 8, 0, 100);
+  char.partyInfluence = clamp(inf - 6, 0, 100);
+  const failMsg = `Kalah suara di Munas/Kongres Partai untuk posisi ${nextMeta.shortLabel}. Perkuat konsolidasi kader & lobi sebelum mencoba lagi.`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: failMsg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'politics',
+        title: `Gagal di Kongres Partai (${nextMeta.shortLabel})`,
+        detail: failMsg,
+        mood: 'bad',
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function resolvePoliticalDecision(state: GameState, optionId: string): GameState {
+  const dec = state.pendingPoliticalDecision;
+  if (!dec) return state;
+
+  const char = {
+    ...state.character,
+    flags: [...state.character.flags],
+    politicalPartner: state.character.politicalPartner ? { ...state.character.politicalPartner } : null,
+    activeCoalition: state.character.activeCoalition ? { ...state.character.activeCoalition } : null,
+    stateBudget: state.character.stateBudget ? { ...state.character.stateBudget } : null,
+  };
+  let msg = '';
+  let mood: 'good' | 'bad' | 'neutral' = 'neutral';
+
+  if (dec.kind === 'coalition_demand') {
+    if (optionId === 'grant_demand') {
+      if (char.activeCoalition) {
+        char.activeCoalition.satisfaction = clamp(char.activeCoalition.satisfaction + 18, 0, 100);
+        char.activeCoalition.broken = false;
+      }
+      if (char.stateBudget) char.stateBudget.auditRisk = clamp(char.stateBudget.auditRisk + 14, 0, 100);
+      char.heat = clamp(char.heat + 8, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 75) - 8, 0, 100);
+      msg = `Anda memenuhi tuntutan ${dec.partyName ?? 'partai koalisi'}. Koalisi kembali solid (+18), tapi risiko audit (+14%) & Heat (+8) meningkat.`;
+    } else if (optionId === 'compromise_demand') {
+      if (char.activeCoalition) {
+        char.activeCoalition.satisfaction = clamp(char.activeCoalition.satisfaction + 5, 0, 100);
+      }
+      if (char.stateBudget) char.stateBudget.auditRisk = clamp(char.stateBudget.auditRisk + 4, 0, 100);
+      char.stress = clamp(char.stress + 4, 0, 100);
+      msg = `Kompromi tender terbuka diterima ${dec.partyName ?? 'koalisi'} secara dingin. Koalisi +5, posisi hukum tetap terkendali.`;
+      mood = 'good';
+    } else {
+      if (char.activeCoalition) {
+        char.activeCoalition.satisfaction = clamp(char.activeCoalition.satisfaction - 20, 0, 100);
+        if (char.activeCoalition.satisfaction <= 22) char.activeCoalition.broken = true;
+      }
+      char.publicEthics = clamp((char.publicEthics ?? 75) + 8, 0, 100);
+      char.approvalRating = clamp((char.approvalRating ?? 55) + 5, 0, 100);
+      msg = `Anda menolak tegas tuntutan balas budi ${dec.partyName ?? 'koalisi'}. Publik memuji (Acceptance +5, Etika +8), tapi koalisi memanas (-20)!`;
+      mood = 'good';
+    }
+  } else if (dec.kind === 'duet_dilemma') {
+    if (optionId === 'defend_boss') {
+      if (char.politicalPartner) {
+        char.politicalPartner.harmony = clamp(char.politicalPartner.harmony + 14, 0, 100);
+        char.politicalPartner.loyalty = clamp(char.politicalPartner.loyalty + 10, 0, 100);
+      }
+      char.approvalRating = clamp((char.approvalRating ?? 55) - 3, 0, 100);
+      msg = `Anda pasang badan membela ${dec.partnerName ?? 'Kepala'}. Harmoni Duet menguat (+14), meski publik sedikit kecewa (-3 Acceptance).`;
+      mood = 'good';
+    } else if (optionId === 'diplomatic_neutral') {
+      if (char.politicalPartner) {
+        char.politicalPartner.harmony = clamp(char.politicalPartner.harmony + 4, 0, 100);
+      }
+      char.reputation = clamp(char.reputation + 3, 0, 100);
+      char.smarts = clamp(char.smarts + 1, 0, 100);
+      msg = `Jawaban diplomatis Anda dipuji pengamat sebagai sikap teknokratis yang matang (Harmoni +4, Rep +3).`;
+      mood = 'good';
+    } else {
+      if (char.politicalPartner) {
+        char.politicalPartner.harmony = clamp(char.politicalPartner.harmony - 18, 0, 100);
+      }
+      char.reputation = clamp(char.reputation + 8, 0, 100);
+      char.approvalRating = clamp((char.approvalRating ?? 55) + 6, 0, 100);
+      msg = `Komentar kritis Anda viral dan mendongkrak popularitas (Rep +8, Acceptance +6), namun hubungan dengan ${dec.partnerName ?? 'Kepala'} merenggang (-18 Harmoni)!`;
+    }
+  } else if (dec.kind === 'kpk_investigation') {
+    const isStage2 = char.kpkStage === 2;
+    if (optionId === 'cooperate_return') {
+      const fee = isStage2 ? 60000 : 18000;
+      char.money -= fee;
+      char.heat = clamp(char.heat - (isStage2 ? 16 : 12), 0, 100);
+      if (char.stateBudget) char.stateBudget.auditRisk = clamp(char.stateBudget.auditRisk - 22, 5, 100);
+      char.kpkStage = isStage2 ? 1 : 0;
+      char.approvalRating = clamp((char.approvalRating ?? 55) - (isStage2 ? 10 : 4), 0, 100);
+      msg = isStage2
+        ? `Anda kooperatif & mengembalikan kerugian negara (-$${fee.toLocaleString()}). Status turun ke Penyelidikan dan Anda lolos dari OTT!`
+        : `Klarifikasi & audit transparan selesai (-$${fee.toLocaleString()}). Penyelidikan KPK dihentikan!`;
+      mood = 'good';
+    } else if (optionId === 'legal_team') {
+      char.money -= 30000;
+      const won = Math.random() < 0.6;
+      if (won) {
+        char.kpkStage = 0;
+        char.heat = clamp(char.heat - 14, 0, 100);
+        msg = 'Tim pengacara elit memenangkan praperadilan! Status pemeriksaan KPK gugur (-$30K).';
+        mood = 'good';
+      } else if (isStage2) {
+        char.prisonYearsLeft = 4;
+        char.careerId = 'unemployed';
+        char.careerTier = 0;
+        char.isFallenElite = true;
+        char.politicalRightsRevoked = true;
+        char.kpkStage = 0;
+        char.stateBudget = null;
+        char.politicalPartner = null;
+        char.activeCoalition = null;
+        msg = 'OTT & VONIS PENJARA! Praperadilan ditolak—Anda langsung ditahan KPK (penjara 4 tahun, dicopot dari jabatan, hak politik dicabut)!';
+        mood = 'bad';
+      } else {
+        char.kpkStage = 2;
+        char.heat = clamp(char.heat + 10, 0, 100);
+        msg = 'Praperadilan kandas! Penyidik menaikkan status Anda menjadi TERSANGKA KPK (Tahap 2).';
+        mood = 'bad';
+      }
+    } else {
+      const powerScore = (char.partyInfluence ?? 20) + (char.activeCoalition?.satisfaction ?? 40) * 0.5;
+      const won = Math.random() * 100 < clamp(powerScore * 0.55, 20, 72);
+      if (won) {
+        char.kpkStage = 0;
+        char.heat = clamp(char.heat + 6, 0, 100);
+        char.publicEthics = clamp((char.publicEthics ?? 75) - 14, 0, 100);
+        msg = 'Lobi jaringan elit berhasil membekukan berkas perkara di belakang layar (Etika -14, Heat +6).';
+      } else {
+        char.prisonYearsLeft = isStage2 ? 5 : 3;
+        char.careerId = 'unemployed';
+        char.careerTier = 0;
+        char.isFallenElite = true;
+        char.politicalRightsRevoked = true;
+        char.kpkStage = 0;
+        char.stateBudget = null;
+        char.politicalPartner = null;
+        char.activeCoalition = null;
+        msg = `OPERASI TANGKAP TANGAN (OTT)! Upaya intervensi bocor ke KPK—Anda ditangkap dan divonis penjara ${char.prisonYearsLeft} tahun serta pencabutan hak politik!`;
+        mood = 'bad';
+      }
+    }
+  } else if (dec.kind === 'impeachment_motion') {
+    if (optionId === 'lobby_rescue') {
+      char.money -= 35000;
+      char.heat = clamp(char.heat + 12, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 75) - 10, 0, 100);
+      char.impeachmentRisk = 20;
+      if (char.activeCoalition) {
+        char.activeCoalition.satisfaction = clamp(char.activeCoalition.satisfaction + 20, 0, 100);
+        char.activeCoalition.broken = false;
+      }
+      msg = 'Lobi darurat & konsesi proyek (-$35K) berhasil menggagalkan mosi pemakzulan! Jabatan terselamatkan (Heat +12, Etika -10).';
+    } else if (optionId === 'fight_floor') {
+      const surviveOdds = clamp((char.reputation + (char.approvalRating ?? 40)) * 0.55, 25, 82);
+      if (Math.random() * 100 < surviveOdds) {
+        char.impeachmentRisk = 15;
+        char.reputation = clamp(char.reputation + 6, 0, 100);
+        char.approvalRating = clamp((char.approvalRating ?? 50) + 8, 0, 100);
+        msg = 'Pidato pembelaan Anda di sidang paripurna membalikkan opini! Mosi pemakzulan ditolak (Rep +6, Acceptance +8).';
+        mood = 'good';
+      } else {
+        char.careerId = 'unemployed';
+        char.careerTier = 0;
+        char.officeTermYearsLeft = undefined;
+        char.isFallenElite = true;
+        char.isPoliticalElder = true;
+        char.impeachmentRisk = 0;
+        char.stateBudget = null;
+        char.politicalPartner = null;
+        char.activeCoalition = null;
+        char.reputation = clamp(char.reputation - 18, 0, 100);
+        msg = 'DIMAKZULKAN! Parlemen mengesahkan mosi tidak percaya dan melengserkan Anda dari jabatan secara paksa (Rep -18).';
+        mood = 'bad';
+      }
+    } else {
+      char.careerId = 'unemployed';
+      char.careerTier = 0;
+      char.officeTermYearsLeft = undefined;
+      char.isPoliticalElder = true;
+      char.impeachmentRisk = 0;
+      char.stateBudget = null;
+      char.politicalPartner = null;
+      char.activeCoalition = null;
+      char.reputation = clamp(char.reputation - 4, 0, 100);
+      msg = 'Anda memilih mundur terhormat sebelum sidang pemakzulan diketok. Anda kini purna tugas sebagai Tokoh Politik.';
+    }
+  }
+
+  return {
+    ...state,
+    character: char,
+    pendingPoliticalDecision: null,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'politics',
+        title: dec.badge,
+        detail: msg,
+        mood,
+      },
+      ...state.timeline,
+    ],
+  };
+}
