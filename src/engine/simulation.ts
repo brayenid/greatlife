@@ -203,6 +203,19 @@ export function clamp(val: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, val));
 }
 
+function applyApprovalDelta(current: number, rawDelta: number, isMajorPolicy = false): number {
+  if (rawDelta <= 0) return clamp(Math.round(current + rawDelta), 0, 100);
+  let eff = rawDelta;
+  if (current >= 85) {
+    eff = isMajorPolicy ? 1 : 0;
+  } else if (current >= 70) {
+    eff = isMajorPolicy ? Math.max(1, Math.round(rawDelta * 0.45)) : Math.round(rawDelta * 0.3);
+  } else if (current >= 50) {
+    eff = Math.max(1, Math.round(rawDelta * 0.6));
+  }
+  return clamp(Math.round(current + eff), 0, 100);
+}
+
 export function randRange(min: number, max: number): number {
   return Math.round(min + Math.random() * (max - min));
 }
@@ -1046,19 +1059,20 @@ export function advanceTime(state: GameState): GameState {
           )
         : 50,
     approvalRating:
-      state.character.careerId === 'politician' && state.character.careerTier >= 2
-        ? clamp(
-            (state.character.approvalRating ?? 55) -
-              Math.round(
-                (4 +
-                  (country.economy.taxRate >= 0.3 ? 2 : 0) +
-                  (country.politics.stability <= 50 ? 2 : 0) +
-                  (state.character.heat >= 35 ? 3 : 0)) *
-                  fraction
-              ),
-            10,
-            100
-          )
+      state.character.careerId === 'politician' && state.character.careerTier >= 1
+        ? (() => {
+            const cur = state.character.approvalRating ?? 35;
+            const baseErosion = state.character.careerTier >= 4 ? 5 : state.character.careerTier >= 2 ? 4 : 3;
+            const fatigue = cur >= 80 ? 4 : cur >= 65 ? 2 : 0;
+            const macroPressure =
+              state.character.careerTier >= 4
+                ? (country.economy.taxRate >= 0.3 ? 2 : 0) +
+                  (country.politics.stability <= 55 ? 3 : 0) +
+                  (country.politics.corruption >= 65 ? 2 : 0)
+                : 0;
+            const heatPenalty = state.character.heat >= 35 ? 3 : 0;
+            return clamp(cur - Math.round((baseErosion + fatigue + macroPressure + heatPenalty) * fraction), 5, 100);
+          })()
         : state.character.approvalRating,
     money: Math.round(state.character.money + netSalary + yieldIncome + parentAllowance + hustleIncome - livingCost),
     health: clamp(
@@ -2068,7 +2082,10 @@ export function joinCareer(
   char.isPoliticalElder = false;
   char.ministerPortfolio = undefined;
   if (careerId === 'politician') {
-    char.approvalRating = clamp(Math.round(char.reputation * 0.8 + 15), 30, 80);
+    char.approvalRating =
+      targetTierNum <= 1
+        ? clamp(Math.round(char.reputation * 0.25 + 16), 22, 42)
+        : clamp(Math.round(char.reputation * 0.28 + 26), 34, 56);
   } else {
     char.approvalRating = undefined;
   }
@@ -2506,12 +2523,22 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
   if (ef.reputation) char.reputation = clamp(char.reputation + randRange(ef.reputation[0], ef.reputation[1]), 0, 100);
   if (ef.heat) char.heat = clamp(char.heat + randRange(ef.heat[0], ef.heat[1]), 0, 100);
   if (ef.addFlag) char.flags = Array.from(new Set([...char.flags, ef.addFlag]));
+  let polarNote = '';
   if (char.careerId === 'politician') {
-    const delta = action.isIllegal ? -randRange(6, 11) : randRange(3, 7);
-    char.approvalRating = clamp((char.approvalRating ?? 55) + delta, 0, 100);
+    const curApp = char.approvalRating ?? 35;
+    if (action.isIllegal) {
+      char.approvalRating = applyApprovalDelta(curApp, -randRange(7, 13), false);
+    } else if (!meta.isMajorIssue && Math.random() < 0.18) {
+      const dip = -randRange(1, 2);
+      char.approvalRating = applyApprovalDelta(curApp, dip, false);
+      polarNote = ' (Sebagian pengamat menilai langkah ini sekadar pencitraan, Acceptance sedikit terkoreksi)';
+    } else {
+      const rawGain = meta.difficulty === 'tinggi' ? randRange(4, 7) : meta.difficulty === 'menengah' ? randRange(2, 5) : randRange(1, 3);
+      char.approvalRating = applyApprovalDelta(curApp, rawGain, meta.isMajorIssue);
+    }
   }
 
-  let successMsg = `${action.successText}${meta.perfGain > 0 ? ` (Kinerja +${meta.perfGain})` : ''}`;
+  let successMsg = `${action.successText}${meta.perfGain > 0 ? ` (Kinerja +${meta.perfGain})` : ''}${polarNote}`;
   if (meta.isMajorIssue) {
     const headline = `${char.name} Jadi Sorotan Nasional Lewat "${action.label}"`;
     const newsArt: NewsArticle = {
@@ -6384,7 +6411,7 @@ export function lobbyForMinister(state: GameState): GameState {
       char.isPoliticalElder = false;
       char.officeTermYearsLeft = undefined;
       char.reputation = clamp(char.reputation + 8, 0, 100);
-      char.approvalRating = clamp(Math.round(char.reputation * 0.7 + 20), 40, 88);
+      char.approvalRating = clamp(Math.round(char.reputation * 0.25 + 32), 42, 58);
       populateOfficialContacts(char, 3);
       const msg = `BERHASIL! ${flavor.leaderTitle} ${pres.name} menunjuk Anda sebagai ${pTitle} setelah uji kelayakan Istana (kecocokan ${fit.score}%).`;
       return {
@@ -6466,7 +6493,7 @@ export function respondPoliticalOffer(state: GameState, choice: 'accept' | 'inde
     char.isPoliticalElder = false;
     char.officeTermYearsLeft = undefined;
     char.reputation = clamp(char.reputation + 8, 0, 100);
-    char.approvalRating = clamp(Math.round(char.reputation * 0.7 + 20), 40, 88);
+    char.approvalRating = clamp(Math.round(char.reputation * 0.25 + 32), 42, 58);
     populateOfficialContacts(char, 3);
     if (choice === 'independent') {
       char.publicEthics = clamp((char.publicEthics ?? 85) + 6, 0, 100);
