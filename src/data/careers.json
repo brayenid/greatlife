@@ -579,7 +579,7 @@
       {
         "fromCareer": "artist",
         "minFromTier": 2,
-        "targetTier": 2,
+        "targetTier": 3,
         "minReputation": 65,
         "label": "Pinangan Running Mate (Wakil Wali Kota)",
         "description": "Popularitas Anda sebagai figur publik membuat koalisi meminang Anda menjadi Wakil Kepala Daerah."
@@ -587,7 +587,7 @@
       {
         "fromCareer": "athlete",
         "minFromTier": 2,
-        "targetTier": 2,
+        "targetTier": 3,
         "minReputation": 60,
         "label": "Pinangan Running Mate (Wakil Wali Kota)",
         "description": "Status legenda olahraga membuat partai mengusung Anda sebagai pendamping kandidat."
@@ -595,7 +595,7 @@
       {
         "fromCareer": "entrepreneur",
         "minFromTier": 2,
-        "targetTier": 2,
+        "targetTier": 3,
         "minMoney": 80000,
         "label": "Jalur Modal Koalisi (Wakil Wali Kota)",
         "description": "Sebagai penyandang dana koalisi, Anda mengamankan kursi Wakil Kepala Daerah."
