@@ -3316,11 +3316,12 @@ export function executeCrisisAction(
         char.ministerPortfolio = undefined;
         char.reputation = clamp(char.reputation + 10, 0, 100);
         char.approvalRating = clamp(Math.max(char.approvalRating ?? 55, crisis.progress + 5), 40, 92);
-        char.officeTermYearsLeft = 5;
+        const winCountry = state.countries[char.countryId];
+        char.officeTermYearsLeft =
+          targetTier.tier >= 8 ? (winCountry.politics.presidentialTermYears ?? 5) : 5;
         char.officeTermsServed = crisis.isReelection ? (char.officeTermsServed ?? 1) + 1 : 1;
         char.kpkStage = 0;
         char.impeachmentRisk = 0;
-        const winCountry = state.countries[char.countryId];
         char.stateBudget = initStateBudgetForOffice(char, winCountry);
         char.politicalPartner = initPoliticalPartnerForOffice(
           char,
@@ -9011,7 +9012,10 @@ export function attemptConstitutionalAmendment(state: GameState, amendmentId: st
         country.politics.publicTrust = clamp(country.politics.publicTrust + 6, 0, 100);
         if (char.stateBudget) char.stateBudget = { ...char.stateBudget, annualRevenue: Math.round(char.stateBudget.annualRevenue * 1.15) };
       } else if (am.id === 'const_term_extension') {
-        char.officeTermYearsLeft = (char.officeTermYearsLeft ?? 4) + 4;
+        const nextTermLen = Math.min(13, (country.politics.presidentialTermYears ?? 5) + 4);
+        country.politics.presidentialTermYears = nextTermLen;
+        if (country.president) country.president.termLength = nextTermLen;
+        char.officeTermYearsLeft = (char.officeTermYearsLeft ?? 5) + 4;
         country.politics.ruleOfLaw = clamp(country.politics.ruleOfLaw - 12, 5, 100);
         char.heat = clamp(char.heat + 12, 0, 100);
       } else if (am.id === 'const_regime_shift') {

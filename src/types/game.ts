@@ -111,6 +111,7 @@ export interface Country {
     ruleOfLaw: number; // 0-100
     corruption: number; // 0-100
     factions: ParliamentFaction[];
+    presidentialTermYears?: number; // default 5, berubah permanen bila Amandemen Perpanjangan Masa Jabatan disahkan
   };
   president?: PresidentProfile;
 }
