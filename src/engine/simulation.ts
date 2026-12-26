@@ -124,6 +124,10 @@ import {
   startMegaproject,
   hostileTakeoverDynasty,
   tickEndgameEmpireYearly,
+  PPP_INFRA_CATALOG,
+  bailoutCountry,
+  investPPPInfrastructure,
+  lendToForeignCountry,
 } from '@/engine/endgameEmpire';
 export {
   MEGAPROJECT_CATALOG,
@@ -134,6 +138,10 @@ export {
   sponsorKingmakerCandidate,
   startMegaproject,
   hostileTakeoverDynasty,
+  PPP_INFRA_CATALOG,
+  bailoutCountry,
+  investPPPInfrastructure,
+  lendToForeignCountry,
 };
 import {
   ActiveCrisis,
@@ -3636,6 +3644,7 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
     nextState.character.endgameEmpire = {
       ...state.character.endgameEmpire,
       megaprojects: state.character.endgameEmpire.megaprojects.map((m) => ({ ...m })),
+      stateContracts: (state.character.endgameEmpire.stateContracts ?? []).map((c) => ({ ...c })),
     };
   }
   if ((state.character.hiredAdvisors ?? []).length > 0) {

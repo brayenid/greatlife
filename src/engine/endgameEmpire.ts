@@ -5,6 +5,7 @@ import {
   GameState,
   MegaprojectId,
   MegaprojectProgress,
+  StatePartnershipContract,
 } from '@/types/game';
 import { randomFullName } from '@/engine/names';
 
@@ -351,6 +352,31 @@ export function tickEndgameEmpireYearly(
     }
   }
 
+  // State Partnerships (Bailout coupons, PPP concessions & Foreign Sovereign Loans)
+  const nextContracts: StatePartnershipContract[] = [];
+  for (const c of getEmpire(char).stateContracts ?? []) {
+    const copy = { ...c };
+    netDelta += copy.annualReturn;
+    copy.yearsLeft -= 1;
+    if (copy.yearsLeft <= 0) {
+      if (copy.returnsPrincipal) {
+        const haircut = copy.kind === 'foreign_loan' && Math.random() < 0.12 ? 0.7 : 1;
+        const payout = Math.round(copy.principal * haircut);
+        netDelta += payout;
+        notes.push(
+          haircut < 1
+            ? `${copy.title} (${copy.countryName}) jatuh tempo dengan restrukturisasi utang: pokok kembali +$${payout.toLocaleString()}.`
+            : `${copy.title} (${copy.countryName}) jatuh tempo! Pokok +$${payout.toLocaleString()} kembali ke kas Anda.`
+        );
+      } else {
+        notes.push(`Masa konsesi ${copy.title} (${copy.countryName}) telah selesai.`);
+      }
+    } else {
+      nextContracts.push(copy);
+    }
+  }
+  emp.stateContracts = nextContracts;
+
   // Succession Drama (> $100M, age >= 58, >= 2 adult children)
   const adultKids = (char.children ?? []).filter((c) => c.age >= 18);
   if (approxNetWorth > 100000000 && char.age >= 58 && adultKids.length >= 2 && Math.random() < 0.18) {
@@ -361,3 +387,189 @@ export function tickEndgameEmpireYearly(
   char.endgameEmpire = emp;
   return { netDelta, notes };
 }
+
+// ===== 5. KEMITRAAN & BANTU NEGARA (BAILOUT, PPP, SOVEREIGN LENDING) =====
+
+export interface PPPInfraDef {
+  id: 'toll_road' | 'intl_port' | 'power_grid';
+  name: string;
+  cost: number;
+  annualReturn: number;
+  years: number;
+  perkSummary: string;
+}
+
+export const PPP_INFRA_CATALOG: PPPInfraDef[] = [
+  {
+    id: 'toll_road',
+    name: 'Jalan Tol Trans-Nasional',
+    cost: 80000000,
+    annualReturn: 11000000,
+    years: 12,
+    perkSummary: '+$11M/thn (12 thn) · Iklim Bisnis +6 & Stabilitas +4',
+  },
+  {
+    id: 'intl_port',
+    name: 'Pelabuhan & Bandara Internasional',
+    cost: 180000000,
+    annualReturn: 26000000,
+    years: 15,
+    perkSummary: '+$26M/thn (15 thn) · PDB +0.8% & Reputasi +8',
+  },
+  {
+    id: 'power_grid',
+    name: 'Jaringan Pembangkit Listrik Nasional',
+    cost: 350000000,
+    annualReturn: 52000000,
+    years: 20,
+    perkSummary: '+$52M/thn (20 thn) · Stabilitas +8 & tekan Inflasi',
+  },
+];
+
+export function bailoutCountry(state: GameState, amount: number): GameState {
+  const char = { ...state.character };
+  const country = state.countries[char.countryId];
+  if (!country) return state;
+  if (char.money < amount) {
+    return { ...state, lastActionFeedback: `Kas tidak cukup (butuh $${amount.toLocaleString()}).` };
+  }
+  const emp = { ...getEmpire(char), stateContracts: [...(getEmpire(char).stateContracts ?? [])] };
+  if (emp.stateContracts.length >= 6) {
+    return { ...state, lastActionFeedback: 'Maksimal 6 kontrak kemitraan negara aktif bersamaan.' };
+  }
+
+  char.money -= amount;
+  const annualCoupon = Math.round(amount * 0.09);
+  const nextCountry: Country = {
+    ...country,
+    politics: { ...country.politics, stability: clamp(country.politics.stability + (amount >= 100000000 ? 10 : 5), 0, 100) },
+    economy: {
+      ...country.economy,
+      gdpGrowth: Number((country.economy.gdpGrowth + (amount >= 100000000 ? 0.9 : 0.4)).toFixed(2)),
+      inflation: Math.max(0.5, Number((country.economy.inflation - 0.5).toFixed(2))),
+    },
+  };
+
+  char.reputation = clamp(char.reputation + 10, 0, 100);
+  char.heat = clamp(char.heat - 18, 0, 100);
+  emp.antitrustScrutiny = clamp(emp.antitrustScrutiny - 22, 0, 100);
+  emp.stateContracts.unshift({
+    id: `bail_${uid()}`,
+    kind: 'bailout',
+    title: 'Obligasi Talangan Negara (9%/thn)',
+    countryId: country.id,
+    countryName: country.name,
+    principal: amount,
+    annualReturn: annualCoupon,
+    returnsPrincipal: true,
+    yearsLeft: 5,
+    totalYears: 5,
+  });
+  char.endgameEmpire = emp;
+
+  const msg = `Dana Talangan $${amount.toLocaleString()} untuk ${country.name} berhasil! Kupon +$${annualCoupon.toLocaleString()}/thn (5 thn) + pokok kembali, Stabilitas & PDB naik, Heat & Antimonopoli turun!`;
+  return {
+    ...state,
+    character: char,
+    countries: { ...state.countries, [country.id]: nextCountry },
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: `Penyelamat Ekonomi: ${country.name}`, detail: msg, mood: 'good' },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function investPPPInfrastructure(state: GameState, pppId: PPPInfraDef['id']): GameState {
+  const char = { ...state.character };
+  const country = state.countries[char.countryId];
+  const def = PPP_INFRA_CATALOG.find((p) => p.id === pppId);
+  if (!country || !def) return state;
+  if (char.money < def.cost) {
+    return { ...state, lastActionFeedback: `Kas tidak cukup untuk ${def.name} (butuh $${def.cost.toLocaleString()}).` };
+  }
+  const emp = { ...getEmpire(char), stateContracts: [...(getEmpire(char).stateContracts ?? [])] };
+  if (emp.stateContracts.length >= 6) {
+    return { ...state, lastActionFeedback: 'Maksimal 6 kontrak kemitraan negara aktif bersamaan.' };
+  }
+
+  char.money -= def.cost;
+  const nextCountry: Country = {
+    ...country,
+    politics: { ...country.politics, stability: clamp(country.politics.stability + (pppId === 'power_grid' ? 8 : 4), 0, 100) },
+    economy: {
+      ...country.economy,
+      businessClimate: clamp(country.economy.businessClimate + 6, 0, 100),
+      gdpGrowth: Number((country.economy.gdpGrowth + (pppId === 'intl_port' ? 0.8 : 0.4)).toFixed(2)),
+    },
+  };
+  char.reputation = clamp(char.reputation + 8, 0, 100);
+  emp.antitrustScrutiny = clamp(emp.antitrustScrutiny - 12, 0, 100);
+  emp.stateContracts.unshift({
+    id: `ppp_${uid()}`,
+    kind: 'ppp',
+    title: `Konsesi ${def.name}`,
+    countryId: country.id,
+    countryName: country.name,
+    principal: def.cost,
+    annualReturn: def.annualReturn,
+    returnsPrincipal: false,
+    yearsLeft: def.years,
+    totalYears: def.years,
+  });
+  char.endgameEmpire = emp;
+
+  const msg = `Kontrak KPBU ${def.name} diteken (-$${def.cost.toLocaleString()})! Anda menerima hak konsesi +$${def.annualReturn.toLocaleString()}/thn selama ${def.years} tahun.`;
+  return {
+    ...state,
+    character: char,
+    countries: { ...state.countries, [country.id]: nextCountry },
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: `Proyek KPBU: ${def.name}`, detail: msg, mood: 'good' },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function lendToForeignCountry(state: GameState, targetCountryId: string, amount: number): GameState {
+  const char = { ...state.character };
+  const target = state.countries[targetCountryId];
+  if (!target || target.id === char.countryId) return state;
+  if (char.money < amount) {
+    return { ...state, lastActionFeedback: `Kas tidak cukup (butuh $${amount.toLocaleString()}).` };
+  }
+  const emp = { ...getEmpire(char), stateContracts: [...(getEmpire(char).stateContracts ?? [])] };
+  if (emp.stateContracts.length >= 6) {
+    return { ...state, lastActionFeedback: 'Maksimal 6 kontrak kemitraan negara aktif bersamaan.' };
+  }
+
+  char.money -= amount;
+  const annualInterest = Math.round(amount * 0.12);
+  emp.stateContracts.unshift({
+    id: `loan_${uid()}`,
+    kind: 'foreign_loan',
+    title: 'Pinjaman Antarnegara (12%/thn)',
+    countryId: target.id,
+    countryName: target.name,
+    principal: amount,
+    annualReturn: annualInterest,
+    returnsPrincipal: true,
+    yearsLeft: 5,
+    totalYears: 5,
+  });
+  char.reputation = clamp(char.reputation + 4, 0, 100);
+  char.endgameEmpire = emp;
+
+  const msg = `Pinjaman negara $${amount.toLocaleString()} ke ${target.name} disetujui! Bunga +$${annualInterest.toLocaleString()}/thn selama 5 tahun + pokok kembali.`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: `Kredit Negara: ${target.name}`, detail: msg, mood: 'good' },
+      ...state.timeline,
+    ],
+  };
+}
+

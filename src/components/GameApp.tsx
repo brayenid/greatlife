@@ -199,6 +199,10 @@ import {
   sponsorKingmakerCandidate,
   startMegaproject,
   hostileTakeoverDynasty,
+  PPP_INFRA_CATALOG,
+  bailoutCountry,
+  investPPPInfrastructure,
+  lendToForeignCountry,
   networkVipColleague,
   initiateSecretAffair,
   secretAffairAction,
@@ -4777,6 +4781,94 @@ export function GameApp() {
                               </div>
                             );
                           })}
+                        </div>
+                      </div>
+
+                      {/* 3. Kemitraan & Bantu Negara (Spend Money Produktif -> Tetap Jadi Uang) */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                            Kemitraan &amp; Bantu Negara ({(emp.stateContracts ?? []).length}/6)
+                          </span>
+                          <span className="text-[10px] text-emerald-700 font-semibold">Bantu Negara · Tetap Cuan</span>
+                        </div>
+
+                        {(emp.stateContracts ?? []).length > 0 && (
+                          <div className="space-y-1">
+                            {(emp.stateContracts ?? []).map((ct) => (
+                              <div key={ct.id} className="rounded-lg bg-emerald-50/60 border border-emerald-200 px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-stone-900 truncate">{ct.title}</div>
+                                  <div className="text-stone-500 truncate">{ct.countryName} · sisa {ct.yearsLeft} thn</div>
+                                </div>
+                                <span className="font-semibold text-emerald-800 shrink-0 tabular-nums">
+                                  +{formatMoney(ct.annualReturn)}/thn
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Dana Talangan / Obligasi Negara */}
+                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-stone-900">Dana Talangan {country.name}</span>
+                            <span className="text-[10px] text-stone-500">9%/thn · 5 thn · Pokok kembali</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-1">
+                            {[25000000, 100000000, 300000000].map((amt) => (
+                              <button
+                                key={amt}
+                                disabled={character.money < amt}
+                                onClick={() => setGame((g) => (g ? bailoutCountry(g, amt) : g))}
+                                className="py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 tabular-nums"
+                              >
+                                {formatMoney(amt)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Proyek Infrastruktur KPBU (PPP) */}
+                        <div className="space-y-1">
+                          {PPP_INFRA_CATALOG.map((ppp) => (
+                            <div key={ppp.id} className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2 py-1.5 flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-stone-900 truncate">{ppp.name}</div>
+                                <div className="text-[10px] text-stone-500 truncate">{ppp.perkSummary}</div>
+                              </div>
+                              <button
+                                disabled={character.money < ppp.cost}
+                                onClick={() => setGame((g) => (g ? investPPPInfrastructure(g, ppp.id) : g))}
+                                className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                              >
+                                {formatMoney(ppp.cost)}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        {/* Pinjaman Antarnegara */}
+                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-stone-900">Pinjaman Antarnegara ($100M)</span>
+                            <span className="text-[10px] text-stone-500">12%/thn · 5 thn</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {Object.values(countries)
+                              .filter((c) => c.id !== country.id)
+                              .slice(0, 4)
+                              .map((tc) => (
+                                <button
+                                  key={tc.id}
+                                  disabled={character.money < 100000000}
+                                  onClick={() => setGame((g) => (g ? lendToForeignCountry(g, tc.id, 100000000) : g))}
+                                  className="px-2 py-1 rounded-lg bg-white border border-stone-300 hover:border-stone-800 text-stone-800 text-[10px] font-semibold disabled:opacity-40"
+                                >
+                                  {tc.flag} {tc.name}
+                                </button>
+                              ))}
+                          </div>
                         </div>
                       </div>
                     </div>

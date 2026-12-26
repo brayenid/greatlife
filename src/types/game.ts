@@ -1146,12 +1146,26 @@ export interface MegaprojectProgress {
   completedYear?: number;
 }
 
+export interface StatePartnershipContract {
+  id: string;
+  kind: 'bailout' | 'ppp' | 'foreign_loan';
+  title: string;
+  countryId: string;
+  countryName: string;
+  principal: number;
+  annualReturn: number;
+  returnsPrincipal: boolean;
+  yearsLeft: number;
+  totalYears: number;
+}
+
 export interface EndgameEmpireState {
   ownsMediaEmpire: boolean;
   mediaSuppressCooldownYear?: number;
   kingmakerYearsLeft: number; // 0 if inactive; >0 gives tax & audit shield
   kingmakerAllyName?: string;
   megaprojects: MegaprojectProgress[];
+  stateContracts?: StatePartnershipContract[];
   takeoversCompleted: number;
   antitrustScrutiny: number; // 0-100
   wealthTaxPaidLastYear?: number;
