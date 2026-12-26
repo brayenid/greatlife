@@ -5,6 +5,7 @@ import eventsRaw from '@/data/events.json';
 import { applyHealthTick, ensureHealthDefaults, lifestyleScore } from '@/engine/health';
 import { getCountryFlavor, getPoliticalTierTitle } from '@/engine/countryFlavor';
 import { getCampaignLogisticsCost, getPartiesForCountry, getPartyById, getPresidentPartyId } from '@/engine/parties';
+import { randomFullName, randomEthnicKey, randomChildFirstName } from './names';
 import {
   EducationActionId,
   EducatorActionId,
@@ -228,8 +229,9 @@ export function getNetWorth(state: GameState): number {
 }
 
 function generateParents(socialClass: SocialClass): ParentsState {
-  const fatherNames = ['Budi Santoso', 'Hendra Wijaya', 'Darmawan Kusuma', 'Rudi Hartono', 'Arief Rahman'];
-  const motherNames = ['Siti Aminah', 'Ratna Sari', 'Dewi Lestari', 'Maya Putri', 'Indah Permata'];
+  const eth = randomEthnicKey();
+  const fatherNames = [randomFullName('male', 'nusantara', eth)];
+  const motherNames = [randomFullName('female', 'nusantara', Math.random() < 0.8 ? eth : undefined)];
   const fatherJobsByClass: Record<SocialClass, string[]> = {
     lower: ['Buruh Pabrik', 'Sopir Angkutan', 'Tukang Bangunan', 'Pedagang Kaki Lima', 'Petani'],
     middle: ['Pegawai Negeri', 'Teknisi Senior', 'Akuntan Swasta', 'Guru Sekolah', 'Manajer Toko'],
@@ -986,14 +988,14 @@ export function advanceTime(state: GameState): GameState {
     if (isSchoolMilestone) {
       const count = nextAge === 6 ? 2 : 1;
       for (let i = 0; i < count; i++) {
-        const newF = generateFriendForAge(nextAge, 'school');
+        const newF = generateFriendForAge(nextAge, 'school', undefined, state.character.countryId);
         newF.lastInteractedYear = nextYear;
         nextFriends.push(newF);
         partnerNote += ` Berkenalan dengan teman sekelas baru: ${newF.name}.`;
       }
     } else if (nextAge >= 18 && nextFriends.length < 4 && Math.random() < 0.22) {
       const origin = nextEdu === 'university' ? 'university' : state.character.careerId !== 'unemployed' ? 'work' : 'neighborhood';
-      const newF = generateFriendForAge(nextAge, origin);
+      const newF = generateFriendForAge(nextAge, origin, undefined, state.character.countryId);
       newF.lastInteractedYear = nextYear;
       nextFriends.push(newF);
       partnerNote += ` Kamu berteman dengan ${newF.name} (${newF.jobTitle}).`;
@@ -2892,14 +2894,12 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
     }
     const kidCount = chosenChild.childrenCount ?? 0;
     if (kidCount > 0) {
-      const maleNames = ['Arka', 'Bima', 'Naufal', 'Damar', 'Kian'];
-      const femaleNames = ['Alya', 'Kirana', 'Zahra', 'Laras', 'Naya'];
       nc.children = Array.from({ length: kidCount }, (_, i) => {
         const g: 'male' | 'female' = Math.random() < 0.5 ? 'male' : 'female';
         const cAge = Math.max(0, Math.min(heirAge - 21, randRange(1, Math.max(2, heirAge - 22)) - i * 2));
         return {
           id: uid(),
-          name: (g === 'male' ? maleNames : femaleNames)[i % 5],
+          name: `${randomChildFirstName(g)} ${(nc.name.split(' ').slice(-1)[0] || '').trim()}`.trim(),
           gender: g,
           age: Math.max(0, cAge),
           smarts: randRange(45, 80),
@@ -3276,9 +3276,7 @@ export function findPartner(state: GameState): GameState {
   }
 
   const pGender = char.gender === 'male' ? 'female' : 'male';
-  const fNames = ['Nadia', 'Alya', 'Citra', 'Rani', 'Salsa', 'Tania', 'Freja', 'Chloe', 'Elena'];
-  const mNames = ['Raka', 'Dimas', 'Fajar', 'Bima', 'Bagas', 'Erik', 'Liam', 'Viktor'];
-  const pName = pGender === 'female' ? fNames[Math.floor(Math.random() * fNames.length)] : mNames[Math.floor(Math.random() * mNames.length)];
+  const pName = randomFullName(pGender, state.character.countryId);
   const pJobs = char.age < 18 ? ['Pelajar SMA'] : char.age < 22 ? ['Mahasiswa', 'Barista', 'Freelancer'] : ['Desainer', 'Dokter Muda', 'Akuntan', 'Guru', 'Manajer Pemasaran', 'Pengusaha Kafe'];
 
   const partner: PartnerState = {
@@ -3330,8 +3328,6 @@ export function generateDatingCandidates(
   const lo = Math.max(18, Math.min(85, minAge ?? Math.max(18, char.age - 3)));
   const hi = Math.max(lo, Math.min(90, maxAge ?? Math.max(lo + 2, char.age + 4)));
   const pGender = char.gender === 'male' ? 'female' : 'male';
-  const fNames = ['Nadia', 'Alya', 'Citra', 'Rani', 'Salsa', 'Tania', 'Freja', 'Chloe', 'Elena', 'Dinda', 'Klara'];
-  const mNames = ['Raka', 'Dimas', 'Fajar', 'Bima', 'Bagas', 'Erik', 'Liam', 'Viktor', 'Naufal', 'Satria'];
   const jobs: { label: string; careerId: CareerId; bio: string }[] = [
     { label: 'Dokter Muda', careerId: 'doctor', bio: 'Sibuk jaga klinik, cari pasangan yang dewasa dan suportif.' },
     { label: 'Jurnalis Media', careerId: 'journalist', bio: 'Suka kopi, diskusi politik, dan jalan-jalan akhir pekan.' },
@@ -3341,10 +3337,9 @@ export function generateDatingCandidates(
     { label: 'Perwira Polisi', careerId: 'police', bio: 'Disiplin dan tegas, mencari pasangan yang setia.' },
   ];
 
-  const pool = pGender === 'female' ? fNames : mNames;
   return [0, 1, 2].map((idx) => {
     const pickJob = jobs[Math.floor(Math.random() * jobs.length)];
-    const name = pool[Math.floor(Math.random() * pool.length)];
+    const name = randomFullName(pGender, char.countryId);
     return {
       id: `${uid()}_${idx}`,
       name,
@@ -3887,12 +3882,11 @@ function partnerActionRaw(
 function generateFriendForAge(
   age: number,
   origin: 'school' | 'university' | 'work' | 'neighborhood',
-  ctx?: { careerId: CareerId; careerTier: number }
+  ctx?: { careerId: CareerId; careerTier: number },
+  countryId?: string
 ): FriendState {
   const gender = Math.random() < 0.5 ? 'male' : 'female';
-  const mNames = ['Teuku Fajar', 'Togar Siregar', 'Asep Sunandar', 'Budi Santoso', 'I Made Bagus', 'Andi Pratama', 'Frits Mandagi', 'Yohanis Kogoya', 'Oktovianus Wenda', 'Lukas Tabuni', 'Rizky Lubis'];
-  const fNames = ['Cut Nadia', 'Siti Rahma', 'Putri Nasution', 'Alya Lestari', 'Ni Luh Sari', 'Andi Tenri', 'Martha Pattiwael', 'Yakoba Wanimbo', 'Maria Rumkorem', 'Dewi Kirana', 'Intan Latuconsina'];
-  const name = gender === 'male' ? mNames[Math.floor(Math.random() * mNames.length)] : fNames[Math.floor(Math.random() * fNames.length)];
+  const name = randomFullName(gender, countryId ?? 'nusantara');
 
   let careerId: CareerId = 'unemployed';
   let jobTitle = age < 12 ? 'Pelajar SD' : age < 15 ? 'Pelajar SMP' : age < 18 ? 'Pelajar SMA' : 'Mahasiswa';
@@ -3991,7 +3985,7 @@ function populateOfficialContacts(char: GameState['character'], count = 3): void
     const f = generateFriendForAge(Math.max(26, char.age), 'work', {
       careerId: 'politician',
       careerTier: char.careerTier,
-    });
+    }, char.countryId);
     if (usedTitles.has(f.jobTitle)) continue;
     usedTitles.add(f.jobTitle);
     f.isOfficialContact = true;
@@ -4014,7 +4008,7 @@ export function makeNewFriend(state: GameState): GameState {
   }
   const origin =
     char.age < 18 ? 'school' : char.educationStage === 'university' ? 'university' : char.careerId !== 'unemployed' ? 'work' : 'neighborhood';
-  const f = generateFriendForAge(char.age, origin, { careerId: char.careerId, careerTier: char.careerTier });
+  const f = generateFriendForAge(char.age, origin, { careerId: char.careerId, careerTier: char.careerTier }, char.countryId);
   char.friends.push(f);
   char.happiness = clamp(char.happiness + 4, 0, 100);
   const msg = `Kamu berkenalan dan berteman dengan ${f.name} (${f.jobTitle})!`;
@@ -6528,7 +6522,7 @@ export function performEducationAction(state: GameState, actionId: EducationActi
         return { ...state, lastActionFeedback: 'Daftar pertemanan Anda sudah penuh (maks 10 teman).' };
       }
       const origin = stage === 'university' ? 'university' : 'school';
-      const nf = generateFriendForAge(char.age, origin);
+      const nf = generateFriendForAge(char.age, origin, undefined, char.countryId);
       nf.lastInteractedYear = state.currentYear;
       char.friends.push(nf);
       char.happiness = clamp(char.happiness + 4, 0, 100);

@@ -5,8 +5,9 @@ const rr = (a: number, b: number) => Math.floor(Math.random() * (b - a + 1)) + a
 const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
 const rid = () => Math.random().toString(36).slice(2, 10);
 
-const CHILD_MALE_NAMES = ['Raka', 'Arka', 'Bima', 'Naufal', 'Bagas', 'Reno', 'Damar', 'Kian', 'Galang', 'Fajar'];
-const CHILD_FEMALE_NAMES = ['Nadia', 'Alya', 'Kirana', 'Zahra', 'Tara', 'Laras', 'Salsa', 'Mila', 'Naya', 'Rani'];
+import { MODERN_CHILD_NAMES } from './names';
+const CHILD_MALE_NAMES = MODERN_CHILD_NAMES.male;
+const CHILD_FEMALE_NAMES = MODERN_CHILD_NAMES.female;
 
 const OLD_AGE_CAUSES = [
   'usia lanjut dan gagal organ alami',

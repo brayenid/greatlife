@@ -1,5 +1,6 @@
 'use client';
 
+import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
 import { ActionIllustration, inferSceneFromText } from '@/components/ActionIllustration';
 import { SocialAvatar } from '@/components/SocialAvatar';
@@ -275,9 +276,7 @@ function formatMoney(amount: number): string {
 }
 
 function pickRandomName(gender: 'male' | 'female', countryId: string): string {
-  const byCountry = NAMES_BY_COUNTRY[countryId] ?? NAMES_BY_COUNTRY.nusantara;
-  const pool = byCountry[gender];
-  return pool[Math.floor(Math.random() * pool.length)];
+  return randomFullName(gender, countryId);
 }
 
 export function GameApp() {
