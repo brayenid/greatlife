@@ -10800,6 +10800,26 @@ export function secretAffairAction(
       : clamp((effFert / 100) * 0.045, 0.01, 0.05);
     const gotPregnant = Math.random() < pregChance;
 
+    const safeNarratives = [
+      `Kalian menyelinap lewat lift VIP ke suite lantai atas, menyesap anggur sambil memandang lampu kota, lalu larut dalam obrolan mesra dan pelukan hangat hingga dini hari.`,
+      `Di villa tepi tebing yang sepi, ${af.name} mematikan semua ponsel. Kalian makan malam diterangi lilin, berdansa pelan di balkon, lalu menghabiskan malam penuh bisikan mesra.`,
+      `Pertemuan dimulai sebagai "rapat tertutup" di lounge hotel bintang lima, sebelum pintu kamar terkunci dan suasana berubah menjadi malam intim yang penuh tawa dan kehangatan.`,
+      `Kalian kabur ke resor pegunungan berkabut dengan nama samaran—berendam air hangat berdua, saling curhat soal tekanan hidup, dan menikmati malam yang terasa lepas dari dunia.`,
+      `Di ruang privat restoran mewah lalu lanjut ke apartemen rahasia, ${af.name} menggenggam tanganmu erat; kalian menghabiskan malam yang tenang, romantis, dan penuh gairah terkendali.`,
+      `${af.isVip ? 'Dengan pengawalan minim di penthouse eksklusif, ' : 'Di kamar hotel butik pinggir kota, '}kalian menikmati makan malam privat dan momen intim yang membuat penat berbulan-bulan menguap seketika.`,
+    ];
+    const wildNarratives = [
+      `Begitu pintu penthouse tertutup, ${af.name} langsung menarikmu dalam ciuman panjang tanpa menunggu makan malam—kalian larut dalam malam liar penuh gairah tanpa pengaman hingga matahari nyaris terbit.`,
+      `Di yacht pribadi di tengah laut lepas, adrenalin dan desir ombak membuat kalian lupa batas; malam itu berubah menjadi pelarian paling panas dan nekat sepanjang hubungan kalian.`,
+      `Suasana di balik pintu suite kepresidenan memanas cepat—musik pelan, sampanye, dan sentuhan penuh keberanian membuat kalian tenggelam dalam malam liar yang mengabaikan segala risiko.`,
+      `Di kabin kaca tersembunyi di tengah hutan, hujan deras di luar justru membakar suasana di dalam; kalian melewati malam tanpa batas dengan gairah yang meledak-ledak.`,
+      `Usai acara gala malam, kalian menyelinap ke kamar lantai 40 dengan jantung berdegup kencang; ketegangan takut ketahuan malah memicu malam panas yang benar-benar liar dan tak terlupakan.`,
+      `${af.name} menyewa seluruh lantai atas vila pribadi—tanpa sekat, tanpa pengaman, kalian menghabiskan malam penuh adrenalin dan kemesraan intens yang meninggalkan jejak sulit dilupakan.`,
+    ];
+    const pickedScene = isWild
+      ? wildNarratives[Math.floor(Math.random() * wildNarratives.length)]
+      : safeNarratives[Math.floor(Math.random() * safeNarratives.length)];
+
     if (gotPregnant) {
       af.heatRisk = clamp(af.heatRisk + 20, 0, 100);
       pendingScandal = {
@@ -10808,7 +10828,7 @@ export function secretAffairAction(
         year: state.currentYear,
         badge: 'Kehamilan Hubungan Gelap!',
         title: `Gawat! Hubungan Panas dengan ${af.name} Berujung Kehamilan!`,
-        description: `Beberapa pekan setelah malam ${isWild ? 'liar tanpa pengaman' : 'panas'} di penthouse bersama ${af.name} (${af.roleLabel}), hasil tes menunjukkan positif hamil! ${char.partner ? `Jika ${char.partner.name} atau media mengetahui ini, rumah tangga dan reputasi Anda bisa hancur seketika.` : 'Kabar ini bisa meledak jadi skandal besar jika tidak segera diputuskan.'}`,
+        description: `${pickedScene} Beberapa pekan kemudian, hasil tes menunjukkan positif hamil! ${char.partner ? `Jika ${char.partner.name} atau media mengetahui ini, rumah tangga dan reputasi Anda bisa hancur seketika.` : 'Kabar ini bisa meledak jadi skandal besar jika tidak segera diputuskan.'}`,
         npcId: af.npcId,
         npcName: af.name,
         npcRole: af.roleLabel,
@@ -10835,11 +10855,11 @@ export function secretAffairAction(
           },
         ],
       };
-      msg = `Malam ${isWild ? 'liar' : 'panas'} bersama ${af.name} berujung KABAR KEHAMILAN! Segera ambil keputusan.`;
+      msg = `${pickedScene} — KABAR KEHAMILAN! Segera ambil keputusan.`;
     } else {
       msg = isWild
-        ? `Malam liar tanpa pengaman di penthouse bersama ${af.name} (-$${cost.toLocaleString()})! Bahagia +22, Gairah ${af.passion}%, Risiko Skandal melonjak ke ${af.heatRisk}%!`
-        : `Malam panas di suite pribadi bersama ${af.name} (-$${cost.toLocaleString()}). Bahagia +14, Gairah ${af.passion}%, Risiko Skandal ${af.heatRisk}%.`;
+        ? `${pickedScene} (-$${cost.toLocaleString()} · Bahagia +22 · Gairah 🔥${af.passion}% · Risiko Skandal ${af.heatRisk}%)`
+        : `${pickedScene} (-$${cost.toLocaleString()} · Bahagia +14 · Gairah 🔥${af.passion}% · Risiko Skandal ${af.heatRisk}%)`;
     }
   } else if (action === 'hush_money') {
     const cost = af.isVip ? 18000 : 8000;
@@ -10860,6 +10880,21 @@ export function secretAffairAction(
     character: char,
     pendingScandalEvent: pendingScandal,
     lastActionFeedback: msg,
+    timeline:
+      action === 'rendezvous' || action === 'rendezvous_wild'
+        ? [
+            {
+              id: uid(),
+              year: state.currentYear,
+              age: char.age,
+              type: 'decision',
+              title: action === 'rendezvous_wild' ? `🔥 Malam Liar Bersama ${af.name}` : `Malam Panas Bersama ${af.name}`,
+              detail: msg,
+              mood: 'neutral',
+            },
+            ...state.timeline,
+          ]
+        : state.timeline,
   };
 }
 
