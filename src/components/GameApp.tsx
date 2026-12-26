@@ -4265,10 +4265,10 @@ export function GameApp() {
                       badge: 'Riwayat',
                       accent: 'bg-amber-50 text-amber-800 border-amber-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="2" y="5" width="20" height="14" rx="2.5" />
-                          <circle cx="12" cy="12" r="3" />
-                          <path d="M6 12h.01M18 12h.01" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <rect x="2.5" y="5.5" width="19" height="13" rx="2.5" fill="#FDE68A" stroke="currentColor" strokeWidth="1.9" />
+                          <circle cx="12" cy="12" r="3" fill="#FEF3C7" stroke="currentColor" strokeWidth="1.8" />
+                          <path d="M6 12h.01M18 12h.01" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
                         </svg>
                       ),
                     },
@@ -4279,9 +4279,10 @@ export function GameApp() {
                       badge: 'Warisan',
                       accent: 'bg-emerald-50 text-emerald-800 border-emerald-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
-                          <path d="M9 9v.01M9 12v.01M9 15v.01" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <path d="M5 20.5V7l8-3.5v17H5Z" fill="#A7F3D0" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                          <path d="M13 20.5V10.5l6-2.5v12.5h-6Z" fill="#D1FAE5" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                          <path d="M3 20.5h18M8.5 9.5h.01M8.5 13h.01M8.5 16.5h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                         </svg>
                       ),
                     },
@@ -4292,9 +4293,9 @@ export function GameApp() {
                       badge: `${totalPL >= 0 ? '+' : ''}${totalPLPct.toFixed(0)}%`,
                       accent: 'bg-teal-50 text-teal-800 border-teal-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21 12A9 9 0 1 1 12 3v9z" />
-                          <path d="M21 12a9 9 0 0 0-9-9v9h9z" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <path d="M20.5 12A8.5 8.5 0 1 1 12 3.5V12h8.5Z" fill="#99F6E4" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                          <path d="M20.5 12A8.5 8.5 0 0 0 12 3.5V12h8.5Z" fill="#FDE68A" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
                         </svg>
                       ),
                     },
@@ -4305,9 +4306,10 @@ export function GameApp() {
                       badge: (character.hiredAdvisors ?? []).includes('market_strategist') ? 'Sinyal' : undefined,
                       accent: 'bg-sky-50 text-sky-800 border-sky-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M3 17l6-6 4 4 8-8" />
-                          <path d="M17 7h4v4" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <rect x="3" y="4" width="18" height="16" rx="2.5" fill="#BAE6FD" stroke="currentColor" strokeWidth="1.9" />
+                          <path d="M6.5 15.5l3.8-4 2.7 2.5 4.5-5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M14.5 9h3v3" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       ),
                     },
@@ -4318,9 +4320,9 @@ export function GameApp() {
                       badge: 'Prestise',
                       accent: 'bg-rose-50 text-rose-800 border-rose-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M6 3h12l4 6-10 12L2 9z" />
-                          <path d="M2 9h20M12 21L8 9l4-6 4 6-4 12z" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <path d="M6.5 4h11L21 9.5 12 20 3 9.5 6.5 4Z" fill="#FECDD3" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                          <path d="M3 9.5h18M12 20L8.5 9.5 12 4l3.5 5.5L12 20Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
                         </svg>
                       ),
                     },
@@ -4331,8 +4333,8 @@ export function GameApp() {
                       badge: 'Dinasti',
                       accent: 'bg-amber-50 text-amber-900 border-amber-300',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M2 18h20L19 7l-4 5-3-7-3 7-4-5z" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <path d="M3 18h18l-2-10-4.5 4.5L12 6l-2.5 6.5L5 8l-2 10Z" fill="#FDE68A" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
                         </svg>
                       ),
                     },
@@ -4343,9 +4345,10 @@ export function GameApp() {
                       badge: ap.enabled ? 'Aktif' : 'Off',
                       accent: 'bg-stone-100 text-stone-800 border-stone-300',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <circle cx="12" cy="12" r="3" />
-                          <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <circle cx="12" cy="12" r="7.5" fill="#E7E5E4" stroke="currentColor" strokeWidth="1.9" />
+                          <circle cx="12" cy="12" r="2.8" fill="#FDE68A" stroke="currentColor" strokeWidth="1.8" />
+                          <path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" />
                         </svg>
                       ),
                     },
@@ -4356,8 +4359,9 @@ export function GameApp() {
                       badge: 'Miliarder',
                       accent: 'bg-amber-50 text-amber-900 border-amber-200',
                       svg: (
-                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                        <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" aria-hidden="true">
+                          <path d="M12 3L3 7.5 12 12l9-4.5L12 3Z" fill="#FDE68A" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" />
+                          <path d="M3 12l9 4.5 9-4.5M3 16.5L12 21l9-4.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       ),
                     },
@@ -4370,8 +4374,9 @@ export function GameApp() {
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
                             <span className="w-9 h-9 rounded-xl bg-[#FAF7F0] border border-stone-200 text-emerald-800 flex items-center justify-center shrink-0">
-                              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M3 10h18M5 6l7-3 7 3M4 10v8M9 10v8M15 10v8M20 10v8M2 18h20" />
+                              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" aria-hidden="true">
+                                <path d="M4 9.5L12 4l8 5.5H4Z" fill="#A7F3D0" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+                                <path d="M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8M3 18.5h18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                               </svg>
                             </span>
                             <div>
