@@ -4501,33 +4501,33 @@ export function GameApp() {
                       </div>
 
                       {/* 2. Penasehat Pribadi */}
-                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-stone-800">
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
                           Penasehat Pribadi ({hired.length}/3)
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                           {ADVISOR_CATALOG.map((adv) => {
                             const active = hired.includes(adv.id);
                             return (
                               <div
                                 key={adv.id}
-                                className={`rounded-xl border p-2 flex items-center justify-between gap-2 ${
+                                className={`rounded-xl border px-2 py-1.5 flex items-center justify-between gap-2 ${
                                   active ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FAF7F0] border-stone-200'
                                 }`}
                               >
                                 <div className="min-w-0">
                                   <div className="text-xs font-semibold text-stone-900 truncate">{adv.title}</div>
-                                  <div className="text-[10px] text-stone-600 leading-snug">{adv.perkShort}</div>
+                                  <div className="text-[10px] text-stone-600 truncate">{adv.perkShort}</div>
                                 </div>
                                 <button
                                   onClick={() => setGame((g) => (g ? togglePersonalAdvisor(g, adv.id) : g))}
-                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 tabular-nums ${
+                                  className={`px-2 py-1 rounded-lg text-[10px] font-semibold shrink-0 tabular-nums ${
                                     active
                                       ? 'bg-rose-50 border border-rose-200 text-rose-800'
                                       : 'bg-stone-900 text-white hover:bg-stone-800'
                                   }`}
                                 >
-                                  {active ? 'Berhentikan' : `Sewa (${formatMoney(adv.annualFee)}/thn)`}
+                                  {active ? 'Lepas' : `${formatMoney(adv.annualFee)}/thn`}
                                 </button>
                               </div>
                             );
@@ -4537,15 +4537,15 @@ export function GameApp() {
                           <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 border border-amber-200 px-2.5 py-1.5">
                             <span className="text-[10px] text-amber-950 font-medium">
                               {character.hasPrenup
-                                ? '✓ Perjanjian Pra-Nikah (Prenup) aktif — aset bebas gono-gini'
-                                : 'Susun Perjanjian Pra-Nikah (Prenup) untuk lindungi aset dari gono-gini'}
+                                ? '✓ Prenup aktif — aset bebas gono-gini'
+                                : 'Sahkan Prenup untuk lindungi aset dari gono-gini'}
                             </span>
                             {!character.hasPrenup && (
                               <button
                                 onClick={() => setGame((g) => (g ? signPrenupAgreement(g) : g))}
                                 className="px-2 py-0.5 rounded-lg bg-stone-900 text-white text-[10px] font-semibold shrink-0"
                               >
-                                Sahkan Prenup
+                                Sahkan
                               </button>
                             )}
                           </div>
@@ -4554,17 +4554,17 @@ export function GameApp() {
 
                       {/* 3. Angel Investing (Startup) & Kredit Bank */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
                               Angel Investing ({(character.angelInvestments ?? []).length}/3)
                             </span>
-                            <span className="text-[10px] text-stone-500">IPO 3.5–7.5× / Gagal</span>
+                            <span className="text-[10px] text-stone-500">IPO 3.5–7.5×</span>
                           </div>
                           {(character.angelInvestments ?? []).map((inv) => (
                             <div key={inv.id} className="text-[10px] bg-[#FAF7F0] border border-stone-200 rounded-lg px-2 py-1 flex justify-between">
-                              <span className="font-medium text-stone-800">{inv.startupName} ({inv.sector})</span>
-                              <span className="text-stone-600 tabular-nums">{formatMoney(inv.invested)} · {inv.yearsLeft} thn</span>
+                              <span className="font-medium text-stone-800 truncate">{inv.startupName} ({inv.sector})</span>
+                              <span className="text-stone-600 tabular-nums shrink-0">{formatMoney(inv.invested)} · {inv.yearsLeft}th</span>
                             </div>
                           ))}
                           <div className="grid grid-cols-3 gap-1">
@@ -4581,7 +4581,7 @@ export function GameApp() {
                           </div>
                         </div>
 
-                        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
                           <div className="flex items-center justify-between">
                             <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
                               Kredit Bank (8%/thn)
@@ -4609,7 +4609,7 @@ export function GameApp() {
                                 }
                                 className="w-full py-1 px-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-[10px] font-semibold tabular-nums"
                               >
-                                Lunasi Semua ({formatMoney(character.bankLoan?.principal ?? 0)})
+                                Lunasi ({formatMoney(character.bankLoan?.principal ?? 0)})
                               </button>
                             )}
                           </div>
@@ -4625,9 +4625,9 @@ export function GameApp() {
                   const allDynasties = game.forbesDynasties ?? [];
                   const selectedDyn = selectedTycoonId ? allDynasties.find((d) => d.id === selectedTycoonId) ?? null : null;
                   return (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {/* Kartu Net Worth & Peringkat Anda (Light Editorial Theme) */}
-                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                             Apex / Forbes Wealth Index
@@ -4636,16 +4636,16 @@ export function GameApp() {
                             #{rankData.playerRank} {forbesScope === 'national' ? 'Nasional' : 'Global'} · #{globalData.playerRank} Dunia
                           </span>
                         </div>
-                        <div className="flex items-baseline justify-between gap-2 bg-[#FAF7F0] border border-stone-200 rounded-xl px-3 py-2">
+                        <div className="flex items-baseline justify-between gap-2 bg-[#FAF7F0] border border-stone-200 rounded-xl px-2.5 py-1.5">
                           <div>
                             <div className="text-[10px] text-stone-500">Total Net Worth Anda</div>
-                            <div className="text-lg font-semibold text-stone-900 tabular-nums">
+                            <div className="text-base font-semibold text-stone-900 tabular-nums">
                               {formatMoney(rankData.playerNetWorth)}
                             </div>
                           </div>
                           {rankData.gapToNext !== null ? (
                             <div className="text-right text-[10px] text-stone-500 tabular-nums">
-                              <div>Ke Peringkat #{rankData.playerRank - 1}</div>
+                              <div>Ke #{rankData.playerRank - 1}</div>
                               <div className="font-semibold text-emerald-800">+{formatMoney(rankData.gapToNext)}</div>
                             </div>
                           ) : (
@@ -4656,27 +4656,27 @@ export function GameApp() {
                         <div className="grid grid-cols-3 gap-1.5">
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'global_forum') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-[#FAF7F0] border border-stone-200 hover:border-stone-500 text-stone-800 text-[10px] font-semibold text-center transition"
+                            className="px-1.5 py-1 rounded-lg bg-[#FAF7F0] border border-stone-200 hover:border-stone-500 text-stone-800 text-[10px] font-semibold text-center transition"
                           >
-                            Forum Global ($15K)
+                            Forum ($15K)
                           </button>
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'philanthropy') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-500 text-emerald-900 text-[10px] font-semibold text-center transition"
+                            className="px-1.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-500 text-emerald-900 text-[10px] font-semibold text-center transition"
                           >
                             Filantropi (-Heat)
                           </button>
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'political_patron') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:border-amber-500 text-amber-950 text-[10px] font-semibold text-center transition"
+                            className="px-1.5 py-1 rounded-lg bg-amber-50 border border-amber-200 hover:border-amber-500 text-amber-950 text-[10px] font-semibold text-center transition"
                           >
-                            Patron Politik ($40K)
+                            Patron ($40K)
                           </button>
                         </div>
                       </div>
 
                       {/* Leaderboard Dinasti Orang Terkaya */}
-                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
                             Daftar Dinasti Terkaya
@@ -4703,9 +4703,9 @@ export function GameApp() {
                               key={entry.id}
                               disabled={entry.isPlayer}
                               onClick={() => entry.dynasty && setSelectedTycoonId(entry.dynasty.id)}
-                              className={`w-full text-left py-2 flex items-center justify-between gap-2 transition ${
+                              className={`w-full text-left py-1.5 flex items-center justify-between gap-2 transition ${
                                 entry.isPlayer
-                                  ? 'bg-amber-50/70 -mx-2 px-2 rounded-lg'
+                                  ? 'bg-amber-50/70 -mx-1.5 px-1.5 rounded-lg'
                                   : 'hover:bg-stone-50'
                               }`}
                             >
@@ -4961,20 +4961,20 @@ export function GameApp() {
                 })()}
 
                 {subPage === 'cashflow' && (
-                  <div className="space-y-2.5">
-                <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">Gaya Hidup</h2>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-2">
+                <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">Gaya Hidup</h2>
+                  <div className="grid grid-cols-3 gap-1.5">
                     {(['frugal', 'balanced', 'luxury'] as const).map((lvl) => (
                       <button
                         key={lvl}
                         onClick={() =>
                           setGame((g) => (g ? { ...g, character: { ...g.character, lifestyle: lvl } } : g))
                         }
-                        className={`py-2 rounded-xl border-2 text-xs font-semibold transition ${
+                        className={`py-1.5 rounded-xl border text-xs font-semibold transition ${
                           character.lifestyle === lvl
                             ? 'bg-stone-900 text-amber-100 border-stone-900'
-                            : 'bg-[#FAF7F0] text-stone-700 border-stone-300'
+                            : 'bg-[#FAF7F0] text-stone-700 border-stone-200'
                         }`}
                       >
                         {lvl === 'frugal' ? 'Hemat' : lvl === 'balanced' ? 'Seimbang' : 'Mewah'}
@@ -4985,23 +4985,23 @@ export function GameApp() {
 
                 {/* COMPLETE CASH FLOW BREAKDOWN + MULTI-YEAR HISTORY */}
                 {game.lastCashFlow && (
-                  <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                        Arus Kas Siklus Terakhir {game.lastCashFlow.year ? `(${game.lastCashFlow.year})` : ''}
+                  <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
+                        Arus Kas {game.lastCashFlow.year ? `(${game.lastCashFlow.year})` : 'Terakhir'}
                       </h2>
                       <span
-                        className={`text-xs font-semibold tabular-nums ${
+                        className={`text-xs font-semibold tabular-nums shrink-0 ${
                           game.lastCashFlow.netCashFlow >= 0 ? 'text-emerald-700' : 'text-rose-700'
                         }`}
                       >
-                        Bersih: {game.lastCashFlow.netCashFlow >= 0 ? '+' : '-'}$
-                        {Math.abs(game.lastCashFlow.netCashFlow).toLocaleString()}
+                        Bersih: {game.lastCashFlow.netCashFlow >= 0 ? '+' : '-'}
+                        {formatMoney(Math.abs(game.lastCashFlow.netCashFlow))}
                       </span>
                     </div>
                     {game.lastCashFlow.openingBalance !== undefined && game.lastCashFlow.closingBalance !== undefined && (
                       <div className="flex items-center justify-between text-[11px] bg-[#FAF7F0] border border-stone-200 rounded-lg px-2.5 py-1 text-stone-600 tabular-nums">
-                        <span>Saldo Awal: {formatMoney(game.lastCashFlow.openingBalance)}</span>
+                        <span>Awal: {formatMoney(game.lastCashFlow.openingBalance)}</span>
                         <span>→</span>
                         <span className="font-semibold text-stone-900">Akhir: {formatMoney(game.lastCashFlow.closingBalance)}</span>
                       </div>
@@ -5011,7 +5011,7 @@ export function GameApp() {
                         <div className="flex justify-between">
                           <span className="text-stone-500">Gaji Kotor</span>
                           <span className="font-medium text-emerald-700 tabular-nums">
-                            +${game.lastCashFlow.grossSalary.toLocaleString()}
+                            +{formatMoney(game.lastCashFlow.grossSalary)}
                           </span>
                         </div>
                       )}
@@ -5019,7 +5019,7 @@ export function GameApp() {
                         <div className="flex justify-between">
                           <span className="text-stone-500">Pajak Penghasilan</span>
                           <span className="font-medium text-rose-700 tabular-nums">
-                            -${game.lastCashFlow.taxPaid.toLocaleString()}
+                            -{formatMoney(game.lastCashFlow.taxPaid)}
                           </span>
                         </div>
                       )}
@@ -5031,8 +5031,8 @@ export function GameApp() {
                               (game.lastCashFlow.businessNet ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'
                             }`}
                           >
-                            {(game.lastCashFlow.businessNet ?? 0) >= 0 ? '+' : '-'}$
-                            {Math.abs(game.lastCashFlow.businessNet ?? 0).toLocaleString()}
+                            {(game.lastCashFlow.businessNet ?? 0) >= 0 ? '+' : '-'}
+                            {formatMoney(Math.abs(game.lastCashFlow.businessNet ?? 0))}
                           </span>
                         </div>
                       )}
@@ -5040,7 +5040,7 @@ export function GameApp() {
                         <div className="flex justify-between">
                           <span className="text-stone-500">Side Hustle</span>
                           <span className="font-medium text-emerald-700 tabular-nums">
-                            +${game.lastCashFlow.sideHustleIncome.toLocaleString()}
+                            +{formatMoney(game.lastCashFlow.sideHustleIncome)}
                           </span>
                         </div>
                       )}
@@ -5048,7 +5048,7 @@ export function GameApp() {
                         <div className="flex justify-between">
                           <span className="text-stone-500">Dividen / Sewa Aset</span>
                           <span className="font-medium text-emerald-700 tabular-nums">
-                            +${game.lastCashFlow.investmentYield.toLocaleString()}
+                            +{formatMoney(game.lastCashFlow.investmentYield)}
                           </span>
                         </div>
                       )}
@@ -5056,34 +5056,34 @@ export function GameApp() {
                         <div className="flex justify-between">
                           <span className="text-stone-500">Uang Jajan Orang Tua</span>
                           <span className="font-medium text-emerald-700 tabular-nums">
-                            +${game.lastCashFlow.parentAllowance.toLocaleString()}
+                            +{formatMoney(game.lastCashFlow.parentAllowance)}
                           </span>
                         </div>
                       )}
                       <div className="flex justify-between">
                         <span className="text-stone-500">Biaya Hidup ({character.lifestyle})</span>
                         <span className="font-medium text-rose-700 tabular-nums">
-                          -${game.lastCashFlow.livingCost.toLocaleString()}
+                          -{formatMoney(game.lastCashFlow.livingCost)}
                         </span>
                       </div>
                       {(game.lastCashFlow.assetMaintenance ?? 0) < 0 && (
                         <div className="flex justify-between">
                           <span className="text-stone-500">Perawatan Aset &amp; Keamanan</span>
                           <span className="font-medium text-rose-700 tabular-nums">
-                            -${Math.abs(game.lastCashFlow.assetMaintenance ?? 0).toLocaleString()}
+                            -{formatMoney(Math.abs(game.lastCashFlow.assetMaintenance ?? 0))}
                           </span>
                         </div>
                       )}
                       {(game.lastCashFlow.otherNetDelta ?? 0) !== 0 && (
                         <div className="flex justify-between">
-                          <span className="text-stone-500">Aksi / Belanja / Event Sepanjang Tahun</span>
+                          <span className="text-stone-500">Aksi / Belanja / Event</span>
                           <span
                             className={`font-medium tabular-nums ${
                               (game.lastCashFlow.otherNetDelta ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'
                             }`}
                           >
-                            {(game.lastCashFlow.otherNetDelta ?? 0) >= 0 ? '+' : '-'}$
-                            {Math.abs(game.lastCashFlow.otherNetDelta ?? 0).toLocaleString()}
+                            {(game.lastCashFlow.otherNetDelta ?? 0) >= 0 ? '+' : '-'}
+                            {formatMoney(Math.abs(game.lastCashFlow.otherNetDelta ?? 0))}
                           </span>
                         </div>
                       )}
@@ -5091,15 +5091,15 @@ export function GameApp() {
 
                     {/* RIWAYAT ARUS KAS MULTI-TAHUN */}
                     {(game.cashFlowHistory ?? []).length > 1 && (
-                      <details className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5">
+                      <details className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2">
                         <summary className="text-[11px] font-semibold text-stone-700 cursor-pointer select-none">
-                          Riwayat Arus Kas ({(game.cashFlowHistory ?? []).length} Tahun Terakhir)
+                          Riwayat Arus Kas ({(game.cashFlowHistory ?? []).length} Tahun)
                         </summary>
-                        <div className="mt-2 space-y-1.5">
+                        <div className="mt-1.5 space-y-1">
                           {(game.cashFlowHistory ?? []).map((cf, i) => (
                             <details
                               key={`${cf.year ?? i}_${i}`}
-                              className="rounded-lg bg-white border border-stone-200 px-2.5 py-1.5"
+                              className="rounded-lg bg-white border border-stone-200 px-2 py-1"
                             >
                               <summary className="flex items-center justify-between text-[11px] cursor-pointer select-none tabular-nums">
                                 <span className="font-medium text-stone-800">
@@ -5110,10 +5110,10 @@ export function GameApp() {
                                     cf.netCashFlow >= 0 ? 'text-emerald-700' : 'text-rose-700'
                                   }`}
                                 >
-                                  {cf.netCashFlow >= 0 ? '+' : '-'}${Math.abs(cf.netCashFlow).toLocaleString()}
+                                  {cf.netCashFlow >= 0 ? '+' : '-'}{formatMoney(Math.abs(cf.netCashFlow))}
                                 </span>
                               </summary>
-                              <div className="mt-1.5 pt-1.5 border-t border-stone-100 space-y-0.5 text-[10px] text-stone-600 tabular-nums">
+                              <div className="mt-1 pt-1 border-t border-stone-100 space-y-0.5 text-[10px] text-stone-600 tabular-nums">
                                 {cf.openingBalance !== undefined && cf.closingBalance !== undefined && (
                                   <div className="flex justify-between text-stone-500">
                                     <span>Saldo</span>
@@ -5125,44 +5125,44 @@ export function GameApp() {
                                 {cf.netSalary > 0 && (
                                   <div className="flex justify-between">
                                     <span>Gaji Bersih</span>
-                                    <span className="text-emerald-700">+${cf.netSalary.toLocaleString()}</span>
+                                    <span className="text-emerald-700">+{formatMoney(cf.netSalary)}</span>
                                   </div>
                                 )}
                                 {(cf.businessNet ?? 0) !== 0 && (
                                   <div className="flex justify-between">
                                     <span>Bisnis Pribadi</span>
                                     <span className={(cf.businessNet ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                                      {(cf.businessNet ?? 0) >= 0 ? '+' : '-'}${Math.abs(cf.businessNet ?? 0).toLocaleString()}
+                                      {(cf.businessNet ?? 0) >= 0 ? '+' : '-'}{formatMoney(Math.abs(cf.businessNet ?? 0))}
                                     </span>
                                   </div>
                                 )}
                                 {cf.sideHustleIncome > 0 && (
                                   <div className="flex justify-between">
                                     <span>Side Hustle</span>
-                                    <span className="text-emerald-700">+${cf.sideHustleIncome.toLocaleString()}</span>
+                                    <span className="text-emerald-700">+{formatMoney(cf.sideHustleIncome)}</span>
                                   </div>
                                 )}
                                 {cf.investmentYield > 0 && (
                                   <div className="flex justify-between">
                                     <span>Dividen/Investasi</span>
-                                    <span className="text-emerald-700">+${cf.investmentYield.toLocaleString()}</span>
+                                    <span className="text-emerald-700">+{formatMoney(cf.investmentYield)}</span>
                                   </div>
                                 )}
                                 <div className="flex justify-between">
                                   <span>Biaya Hidup</span>
-                                  <span className="text-rose-700">-${cf.livingCost.toLocaleString()}</span>
+                                  <span className="text-rose-700">-{formatMoney(cf.livingCost)}</span>
                                 </div>
                                 {(cf.assetMaintenance ?? 0) < 0 && (
                                   <div className="flex justify-between">
                                     <span>Perawatan Aset</span>
-                                    <span className="text-rose-700">-${Math.abs(cf.assetMaintenance ?? 0).toLocaleString()}</span>
+                                    <span className="text-rose-700">-{formatMoney(Math.abs(cf.assetMaintenance ?? 0))}</span>
                                   </div>
                                 )}
                                 {(cf.otherNetDelta ?? 0) !== 0 && (
                                   <div className="flex justify-between">
                                     <span>Aksi / Event / Belanja</span>
                                     <span className={(cf.otherNetDelta ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
-                                      {(cf.otherNetDelta ?? 0) >= 0 ? '+' : '-'}${Math.abs(cf.otherNetDelta ?? 0).toLocaleString()}
+                                      {(cf.otherNetDelta ?? 0) >= 0 ? '+' : '-'}{formatMoney(Math.abs(cf.otherNetDelta ?? 0))}
                                     </span>
                                   </div>
                                 )}
@@ -5175,7 +5175,7 @@ export function GameApp() {
 
                     {game.lastCashFlow.netCashFlow < 0 && (
                       <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 font-medium">
-                        Arus kas negatif! Cek rincian pos di atas, ubah gaya hidup ke <strong>Hemat</strong>, atau bangun <strong>Bisnis Pribadi</strong> / pekerjaan utama.
+                        Arus kas negatif! Cek rincian pos di atas, ubah gaya hidup ke <strong>Hemat</strong>, atau bangun <strong>Bisnis Pribadi</strong>.
                       </p>
                     )}
                   </div>
@@ -5186,25 +5186,25 @@ export function GameApp() {
                 {/* BISNIS PRIBADI DI LUAR PEKERJAAN UTAMA (SUB-HALAMAN SENDIRI) */}
                 {subPage === 'businesses' && (
                   character.age < 18 ? (
-                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-xs text-stone-700">
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center text-xs text-stone-700">
                       Fitur <strong>Bisnis Pribadi</strong> terbuka mulai usia <strong>18 tahun</strong>.
                     </div>
                   ) : (
-                  <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
+                  <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                      <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                      <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
                         Bisnis Pribadi ({(character.personalBusinesses ?? []).length}/3)
                       </h2>
-                      <span className="text-[11px] text-stone-500">Di luar pekerjaan utama</span>
+                      <span className="text-[10px] text-stone-500">Di luar pekerjaan utama</span>
                     </div>
 
                     {(character.personalBusinesses ?? []).length > 0 && (
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         {(character.personalBusinesses ?? []).map((biz) => {
                           const expandCost = Math.round(biz.investedCapital * 0.75);
                           const isOfficial = character.careerId === 'politician' && character.careerTier >= 2;
                           return (
-                            <div key={biz.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1.5">
+                            <div key={biz.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2 space-y-1.5">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
                                   <div className="text-xs font-semibold text-stone-900 truncate">
@@ -5214,17 +5214,17 @@ export function GameApp() {
                                     </span>
                                   </div>
                                   <div className="text-[10px] text-stone-500 tabular-nums">
-                                    Valuasi {formatMoney(biz.valuation)} · Laba Terakhir:{' '}
+                                    Valuasi {formatMoney(biz.valuation)} · Laba:{' '}
                                     <strong className={biz.lastNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
                                       {biz.lastNetProfit >= 0 ? '+' : '-'}{formatMoney(Math.abs(biz.lastNetProfit))}
                                     </strong>
                                   </div>
                                 </div>
                                 <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-stone-200 text-stone-600 shrink-0">
-                                  {biz.managedByPro ? 'Manajer' : 'Kelola Sendiri'}
+                                  {biz.managedByPro ? 'Manajer' : 'Mandiri'}
                                 </span>
                               </div>
-                              <div className="flex flex-wrap gap-1.5">
+                              <div className="flex flex-wrap gap-1">
                                 {biz.level < 3 && (
                                   <button
                                     onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'expand') : g))}
@@ -5237,7 +5237,7 @@ export function GameApp() {
                                   onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'toggle_manager') : g))}
                                   className="px-2 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[10px] font-medium hover:border-stone-700"
                                 >
-                                  {biz.managedByPro ? 'Kelola Sendiri' : 'Sewa Manajer (-25%)'}
+                                  {biz.managedByPro ? 'Kelola Sendiri' : 'Manajer (-25%)'}
                                 </button>
                                 {isOfficial && (
                                   <button
@@ -5248,7 +5248,7 @@ export function GameApp() {
                                         : 'bg-amber-50 border-amber-300 text-amber-900'
                                     }`}
                                   >
-                                    {biz.blindTrust ? '✓ Blind Trust' : 'Set Blind Trust'}
+                                    {biz.blindTrust ? '✓ Blind Trust' : 'Blind Trust'}
                                   </button>
                                 )}
                                 <button
@@ -5265,24 +5265,24 @@ export function GameApp() {
                     )}
 
                     {(character.personalBusinesses ?? []).length < 3 && (
-                      <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 space-y-1.5">
+                      <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-2 space-y-1">
                         <div className="text-[11px] font-semibold text-stone-800">
-                          Dirikan Bisnis Pribadi Baru
+                          Dirikan Bisnis Baru
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                           {PERSONAL_BUSINESS_CATALOG.map((def) => (
                             <div
                               key={def.typeId}
-                              className="flex items-center justify-between gap-2 rounded-lg bg-white border border-stone-200 p-2"
+                              className="flex items-center justify-between gap-2 rounded-lg bg-white border border-stone-200 px-2 py-1.5"
                             >
                               <div className="min-w-0">
-                                <div className="text-xs font-medium text-stone-900">{def.name}</div>
-                                <div className="text-[10px] text-stone-500">{def.description}</div>
+                                <div className="text-xs font-medium text-stone-900 truncate">{def.name}</div>
+                                <div className="text-[10px] text-stone-500 truncate">{def.description}</div>
                               </div>
                               <button
                                 disabled={character.money < def.startupCost}
                                 onClick={() => setGame((g) => (g ? startPersonalBusiness(g, def.typeId) : g))}
-                                className="px-2.5 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold hover:bg-[#991B1B] disabled:opacity-40 shrink-0 tabular-nums"
+                                className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold hover:bg-[#991B1B] disabled:opacity-40 shrink-0 tabular-nums"
                               >
                                 {formatMoney(def.startupCost)}
                               </button>
@@ -5297,42 +5297,44 @@ export function GameApp() {
 
                 {/* PORTFOLIO SUMMARY & GAME-STYLE ALLOCATION CHART */}
                 {subPage === 'portfolio' && (
-                <div className="bg-white border border-stone-300 rounded-2xl p-3.5 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
                       Ringkasan Portofolio
                     </h2>
-                    <span className="text-xs font-semibold text-emerald-700">
-                      Pasif: +${Math.round(estAnnualYield).toLocaleString()}/thn
+                    <span className="text-[11px] font-semibold text-emerald-700 tabular-nums shrink-0">
+                      Pasif: +{formatMoney(Math.round(estAnnualYield))}/thn
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-xs">
-                    <div className="p-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200">
-                      <span className="text-[11px] text-stone-500 block">Nilai Aset</span>
-                      <strong className="text-stone-900 tabular-nums">
+                  <div className="grid grid-cols-3 gap-1.5 text-xs">
+                    <div className="p-2 rounded-xl bg-[#FAF7F0] border border-stone-200 min-w-0">
+                      <span className="text-[10px] text-stone-500 block">Nilai Aset</span>
+                      <strong className="text-stone-900 tabular-nums text-xs block truncate">
                         {formatMoney(Math.round(totalPortfolioValue))}
                       </strong>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200">
-                      <span className="text-[11px] text-stone-500 block">Modal Beli</span>
-                      <strong className="text-stone-900 tabular-nums">
-                        ${Math.round(totalCostBasis).toLocaleString()}
+                    <div className="p-2 rounded-xl bg-[#FAF7F0] border border-stone-200 min-w-0">
+                      <span className="text-[10px] text-stone-500 block">Modal Beli</span>
+                      <strong className="text-stone-900 tabular-nums text-xs block truncate">
+                        {formatMoney(Math.round(totalCostBasis))}
                       </strong>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200">
-                      <span className="text-[11px] text-stone-500 block">Untung / Rugi</span>
-                      <strong className={`tabular-nums ${totalPL >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                        {totalPL >= 0 ? '+' : ''}${Math.round(totalPL).toLocaleString()} ({totalPLPct >= 0 ? '+' : ''}
-                        {totalPLPct.toFixed(1)}%)
+                    <div className="p-2 rounded-xl bg-[#FAF7F0] border border-stone-200 min-w-0">
+                      <span className="text-[10px] text-stone-500 block">Untung / Rugi</span>
+                      <strong className={`tabular-nums text-xs block truncate ${totalPL >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        {totalPL >= 0 ? '+' : '-'}{formatMoney(Math.abs(Math.round(totalPL)))}
                       </strong>
+                      <span className={`text-[10px] font-semibold tabular-nums ${totalPL >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                        ({totalPLPct >= 0 ? '+' : ''}{totalPLPct.toFixed(1)}%)
+                      </span>
                     </div>
                   </div>
 
                   {game.portfolio.length > 0 ? (
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       {/* Stacked Allocation Bar */}
-                      <div className="h-3.5 w-full rounded-full overflow-hidden flex border border-stone-300 bg-stone-100">
+                      <div className="h-2.5 w-full rounded-full overflow-hidden flex border border-stone-200 bg-stone-100">
                         {game.portfolio.map((h, idx) => {
                           const p = game.marketPrices[h.assetId] ?? h.avgBuyPrice;
                           const pct = totalPortfolioValue > 0 ? ((h.units * p) / totalPortfolioValue) * 100 : 0;
@@ -5348,7 +5350,7 @@ export function GameApp() {
                       </div>
 
                       {/* Detailed Holdings List */}
-                      <div className="space-y-1.5">
+                      <div className="space-y-1">
                         {game.portfolio.map((h, idx) => {
                           const asset = MARKETS_DATA.find((a) => a.id === h.assetId);
                           const price = game.marketPrices[h.assetId] ?? h.avgBuyPrice;
@@ -5358,22 +5360,28 @@ export function GameApp() {
                           return (
                             <div
                               key={h.assetId}
-                              className="flex items-center justify-between text-xs py-1.5 px-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200"
+                              className="flex items-center justify-between gap-2 text-xs py-1.5 px-2.5 rounded-xl bg-[#FAF7F0] border border-stone-200"
                             >
                               <div className="flex items-center gap-2 min-w-0">
-                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${barColors[idx % barColors.length]}`} />
-                                <div className="truncate">
-                                  <span className="font-semibold text-stone-900">{asset?.symbol ?? h.assetId}</span>
-                                  <span className="text-stone-500 ml-1.5">
-                                    {Number(h.units.toFixed(2))} unit · Avg ${h.avgBuyPrice.toLocaleString()}
-                                  </span>
+                                <span className={`w-2 h-2 rounded-full shrink-0 ${barColors[idx % barColors.length]}`} />
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-stone-900 truncate">
+                                    {asset?.symbol ?? h.assetId}{' '}
+                                    <span className="font-normal text-[11px] text-stone-500">
+                                      · {Number(h.units.toFixed(2))} unit
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-stone-500 truncate tabular-nums">
+                                    Avg {formatMoney(Math.round(h.avgBuyPrice))}
+                                  </div>
                                 </div>
                               </div>
                               <div className="text-right shrink-0">
-                                <div className="font-semibold text-stone-900 tabular-nums">${val.toLocaleString()}</div>
-                                <div className={`text-[11px] font-semibold tabular-nums ${pl >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                  {pl >= 0 ? '+' : ''}${pl.toLocaleString()} ({plPct >= 0 ? '+' : ''}
-                                  {plPct.toFixed(1)}%)
+                                <div className="font-semibold text-stone-900 tabular-nums">
+                                  {formatMoney(Math.round(val))}
+                                </div>
+                                <div className={`text-[10px] font-semibold tabular-nums ${pl >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                  {pl >= 0 ? '+' : '-'}{formatMoney(Math.abs(Math.round(pl)))} ({plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%)
                                 </div>
                               </div>
                             </div>
@@ -5383,7 +5391,7 @@ export function GameApp() {
                     </div>
                   ) : (
                     <p className="text-xs text-stone-500 text-center py-1">
-                      Belum ada aset dimiliki. Mulai beli instrumen di bawah saat usia 17+.
+                      Belum ada aset dimiliki. Mulai beli instrumen di Bursa saat usia 17+.
                     </p>
                   )}
                 </div>
