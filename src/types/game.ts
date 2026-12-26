@@ -138,6 +138,9 @@ export interface CareerAction {
   minTier?: number;
   cost?: number;
   isIllegal?: boolean;
+  difficulty?: 'rutin' | 'menengah' | 'tinggi';
+  statCheck?: 'smarts' | 'health' | 'reputation' | 'fitness';
+  isMajorIssue?: boolean;
   riskHint: string;
   effects: {
     money?: [number, number];
@@ -748,6 +751,7 @@ export interface NewsArticle {
   authoredByPlayer?: boolean;
   responded?: boolean;
   respondedSummary?: string;
+  sharedToSocial?: boolean;
 }
 
 export interface GenerationHistoryEntry {

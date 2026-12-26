@@ -91,10 +91,12 @@ import {
   friendAction,
   generateDatingCandidates,
   getAvailableTransitions,
+  getCareerActionMeta,
   getCareerDef,
   getCurrentTier,
   getEffectiveFertility,
   getNetWorth,
+  shareNewsToSocial,
   getPartnerStatusHint,
   givePartnerGift,
   joinCareer,
@@ -2668,31 +2670,46 @@ export function GameApp() {
                     )}
                   </div>
 
-                  {/* Full-width Promotion Checklist */}
+                  {/* Compact Collapsible Promotion Checklist (Default Closed) */}
                   {currentCareerDef.id !== 'politician' && (() => {
                     const pc = getPromotionChecklist(game);
                     if (!pc) return null;
+                    const metCount = pc.items.filter((i) => i.met).length;
+                    const missing = pc.items.find((i) => !i.met);
                     return (
-                      <div className="p-2 rounded-lg bg-[#FAF7F0] border border-stone-200 space-y-1">
-                        <div className="text-[11px] font-medium uppercase tracking-wider text-stone-600">
-                          Syarat ke {pc.nextTierTitle}
+                      <details className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-2 group">
+                        <summary className="list-none cursor-pointer select-none flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-medium text-stone-800 truncate">
+                            Syarat Promosi: <strong className={pc.allMet ? 'text-emerald-700' : 'text-stone-900'}>{metCount}/{pc.items.length}</strong>
+                            {missing ? (
+                              <span className="text-rose-700 font-normal"> · Kurang: {missing.label}</span>
+                            ) : (
+                              <span className="text-emerald-700 font-normal"> · Siap naik ke {pc.nextTierTitle}</span>
+                            )}
+                          </span>
+                          <span className="text-[10px] font-semibold text-stone-500 whitespace-nowrap shrink-0">Detail ▾</span>
+                        </summary>
+                        <div className="pt-2 mt-2 border-t border-stone-200/80 space-y-1.5">
+                          <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                            Target: {pc.nextTierTitle}
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {pc.items.map((it, i) => (
+                              <span
+                                key={i}
+                                className={`text-[11px] font-medium px-1.5 py-0.5 rounded border whitespace-nowrap ${
+                                  it.met
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-rose-50 text-rose-800 border-rose-200'
+                                }`}
+                              >
+                                {it.met ? '✓ ' : '✗ '}
+                                {it.label}
+                              </span>
+                            ))}
+                          </div>
                         </div>
-                        <div className="flex flex-wrap gap-1">
-                          {pc.items.map((it, i) => (
-                            <span
-                              key={i}
-                              className={`text-[11px] font-medium px-1.5 py-0.5 rounded border ${
-                                it.met
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : 'bg-rose-50 text-rose-800 border-rose-200'
-                              }`}
-                            >
-                              {it.met ? '✓ ' : '✗ '}
-                              {it.label}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
+                      </details>
                     );
                   })()}
                   {/* CAREER ACTION SUB-TABS (COMPACT MOBILE UX) */}
@@ -2729,118 +2746,114 @@ export function GameApp() {
                     );
                   })()}
 
-                  {/* TRIGGER-BASED ROUTINE INSPECTION & ACTIVE CASE */}
+                  {/* TRIGGER-BASED ROUTINE INSPECTION (FLAT CARD) & ACTIVE CASE */}
                   {(careerSubTab === 'tasks' || (currentCareerDef.id !== 'politician' && careerSubTab === 'policy')) && isCaseCareer(currentCareerDef.id) && (() => {
                     const labels = CASE_LABELS[currentCareerDef.id];
                     const ac = game.activeCase;
                     const routineSt = getActionStatus(game, `routine:${currentCareerDef.id}`, 2);
-                    return (
-                      <div className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3 space-y-2.5">
-                        {!ac ? (
-                          <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
-                                Pemeriksaan & Audit Rutin
-                              </span>
-                              <span className="text-[11px] font-semibold text-stone-500">Belum ada kasus aktif</span>
-                            </div>
-                            <button
-                              disabled={routineSt.blocked}
-                              onClick={() => setGame((g) => (g ? performRoutineInspection(g) : g))}
-                              className="w-full p-2.5 rounded-xl bg-white border-2 border-stone-900 hover:bg-amber-50 text-left disabled:opacity-45 disabled:cursor-not-allowed transition"
-                            >
-                              <div className="text-xs font-medium text-stone-900">{labels.routineLabel}</div>
-                              <div className="text-[11px] text-stone-600 mt-0.5">{labels.routineHint}</div>
-                              {routineSt.blocked && (
-                                <div className="text-[11px] font-semibold text-stone-500 mt-1">
-                                  Jeda · tersedia {routineSt.availableLabel}
-                                </div>
-                              )}
-                            </button>
+                    if (!ac) {
+                      return (
+                        <button
+                          disabled={routineSt.blocked}
+                          onClick={() => setGame((g) => (g ? performRoutineInspection(g) : g))}
+                          className="w-full p-3 rounded-xl bg-amber-50/70 border border-amber-300 hover:border-stone-900 text-left disabled:opacity-45 disabled:cursor-not-allowed transition space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-stone-900">{labels.routineLabel}</span>
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-950 whitespace-nowrap shrink-0">
+                              Investigasi · Menengah
+                            </span>
                           </div>
-                        ) : (
-                          <div className="space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-950">
-                                Misi Aktif · Sisa {Math.max(0, ac.stepsLeft)} Langkah
-                              </span>
-                              <span className="text-xs font-semibold text-stone-900">Progres {ac.progress}%</span>
+                          <div className="text-[11px] text-stone-600 leading-snug">{labels.routineHint}</div>
+                          {routineSt.blocked && (
+                            <div className="text-[10px] font-semibold text-stone-500">
+                              Jeda · tersedia {routineSt.availableLabel}
                             </div>
-                            {character.stress >= 90 && (
-                              <div className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
-                                Peringatan Burnout (Stres {character.stress}%): efektivitas investigasi & peluang sukses turun!
-                              </div>
-                            )}
-                            <div className="space-y-2">
-                              <div className="w-full h-24 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden">
-                                <ActionIllustration
-                                  scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id, 'career')}
-                                  className="h-22 w-auto"
-                                />
-                              </div>
-                              <div>
-                                <div className="text-xs font-medium text-stone-900">{ac.title}</div>
-                                <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
-                                <div className="text-[11px] text-stone-500 mt-0.5">Pemicu: {ac.sourceLabel}</div>
-                              </div>
-                            </div>
-                            <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
-                              <div
-                                className={`h-full transition-all ${ac.progress >= 70 ? 'bg-emerald-600' : 'bg-amber-600'}`}
-                                style={{ width: `${ac.progress}%` }}
-                              />
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                              <button
-                                disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
-                                onClick={() => setGame((g) => (g ? executeCaseAction(g, 'gather') : g))}
-                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
-                              >
-                                <div className="text-[11px] font-medium text-stone-900">{labels.gatherLabel}</div>
-                                <div className="text-[11px] text-stone-500">Progres naik besar · Stres +6, Health -2</div>
-                              </button>
-                              <button
-                                disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
-                                onClick={() => setGame((g) => (g ? executeCaseAction(g, 'witness') : g))}
-                                className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
-                              >
-                                <div className="text-[11px] font-medium text-stone-900">{labels.witnessLabel}</div>
-                                <div className="text-[11px] text-stone-500">Progres naik sedang · Stres +4, Heat +2</div>
-                              </button>
-                              <button
-                                onClick={() => setGame((g) => (g ? executeCaseAction(g, 'execute') : g))}
-                                className={`p-2 rounded-xl border text-left ${
-                                  ac.progress >= 70
-                                    ? 'bg-emerald-700 border-emerald-900 text-white'
-                                    : 'bg-amber-50 border-amber-600 text-stone-900'
-                                }`}
-                              >
-                                <div className="text-xs font-medium">{labels.executeLabel}</div>
-                                <div className={`text-[10px] mt-0.5 ${ac.progress >= 70 ? 'text-emerald-100' : 'text-stone-600'}`}>
-                                  {ac.progress >= 70 ? 'Tegas · Kinerja +12, Rep tinggi' : 'Bukti < 70% · Berisiko gagal'}
-                                </div>
-                              </button>
-                              <button
-                                onClick={() => setGame((g) => (g ? executeCaseAction(g, 'compromise') : g))}
-                                className="p-2 rounded-xl bg-stone-50 border border-stone-300 hover:bg-stone-100 text-left"
-                              >
-                                <div className="text-xs font-medium text-stone-900">Pendekatan Terukur</div>
-                                <div className="text-[10px] text-stone-600 mt-0.5">Lebih aman · Kinerja +6, Stres +2</div>
-                              </button>
-                              {ac.bribeOffered && (
-                                <button
-                                  onClick={() => setGame((g) => (g ? executeCaseAction(g, 'bribe') : g))}
-                                  className="p-2 rounded-xl bg-rose-50 border border-rose-400 text-left sm:col-span-2"
-                                >
-                                  <div className="text-[11px] font-medium text-rose-900">
-                                    Terima Suap & Tutup Kasus (+${(ac.bribeAmount ?? 6000).toLocaleString()})
-                                  </div>
-                                  <div className="text-[11px] text-rose-700">Etika -22 (rawan PTDH/demosi), Heat +16, Korupsi negara naik</div>
-                                </button>
-                              )}
-                            </div>
+                          )}
+                        </button>
+                      );
+                    }
+                    return (
+                      <div className="rounded-xl border border-amber-300 bg-[#FAF7F0] p-3 space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-200 text-amber-950 whitespace-nowrap">
+                            Misi Aktif · Sisa {Math.max(0, ac.stepsLeft)} Langkah
+                          </span>
+                          <span className="text-xs font-semibold text-stone-900 whitespace-nowrap">Progres {ac.progress}%</span>
+                        </div>
+                        {character.stress >= 90 && (
+                          <div className="text-[11px] font-medium px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                            Peringatan Burnout (Stres {character.stress}%): efektivitas investigasi & peluang sukses turun!
                           </div>
                         )}
+                        <div className="space-y-2">
+                          <div className="w-full h-24 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden">
+                            <ActionIllustration
+                              scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id, 'career')}
+                              className="h-22 w-auto"
+                            />
+                          </div>
+                          <div>
+                            <div className="text-xs font-semibold text-stone-900">{ac.title}</div>
+                            <div className="text-[11px] text-stone-600 mt-0.5">{ac.description}</div>
+                            <div className="text-[11px] text-stone-500 mt-0.5">Pemicu: {ac.sourceLabel}</div>
+                          </div>
+                        </div>
+                        <div className="h-2 rounded-full bg-stone-200 overflow-hidden">
+                          <div
+                            className={`h-full transition-all ${ac.progress >= 70 ? 'bg-emerald-600' : 'bg-amber-600'}`}
+                            style={{ width: `${ac.progress}%` }}
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          <button
+                            disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
+                            onClick={() => setGame((g) => (g ? executeCaseAction(g, 'gather') : g))}
+                            className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <div className="text-[11px] font-medium text-stone-900">{labels.gatherLabel}</div>
+                            <div className="text-[11px] text-stone-500">Progres naik besar · Stres +6, Health -2</div>
+                          </button>
+                          <button
+                            disabled={ac.stepsLeft <= 0 || ac.progress >= 100}
+                            onClick={() => setGame((g) => (g ? executeCaseAction(g, 'witness') : g))}
+                            className="p-2 rounded-xl bg-white border border-stone-800 hover:bg-stone-100 text-left disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <div className="text-[11px] font-medium text-stone-900">{labels.witnessLabel}</div>
+                            <div className="text-[11px] text-stone-500">Progres naik sedang · Stres +4, Heat +2</div>
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? executeCaseAction(g, 'execute') : g))}
+                            className={`p-2 rounded-xl border text-left ${
+                              ac.progress >= 70
+                                ? 'bg-emerald-700 border-emerald-900 text-white'
+                                : 'bg-amber-50 border-amber-600 text-stone-900'
+                            }`}
+                          >
+                            <div className="text-xs font-medium">{labels.executeLabel}</div>
+                            <div className={`text-[10px] mt-0.5 ${ac.progress >= 70 ? 'text-emerald-100' : 'text-stone-600'}`}>
+                              {ac.progress >= 70 ? 'Tegas · Kinerja +12, Masuk Berita' : 'Bukti < 70% · Berisiko gagal'}
+                            </div>
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? executeCaseAction(g, 'compromise') : g))}
+                            className="p-2 rounded-xl bg-stone-50 border border-stone-300 hover:bg-stone-100 text-left"
+                          >
+                            <div className="text-xs font-medium text-stone-900">Pendekatan Terukur</div>
+                            <div className="text-[10px] text-stone-600 mt-0.5">Lebih aman · Kinerja +6, Stres +2</div>
+                          </button>
+                          {ac.bribeOffered && (
+                            <button
+                              onClick={() => setGame((g) => (g ? executeCaseAction(g, 'bribe') : g))}
+                              className="p-2 rounded-xl bg-rose-50 border border-rose-400 text-left sm:col-span-2"
+                            >
+                              <div className="text-[11px] font-medium text-rose-900">
+                                Terima Suap & Tutup Kasus (+${(ac.bribeAmount ?? 6000).toLocaleString()})
+                              </div>
+                              <div className="text-[11px] text-rose-700">Etika -22 (rawan PTDH/demosi), Heat +16, Korupsi negara naik</div>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     );
                   })()}
@@ -2859,25 +2872,44 @@ export function GameApp() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                           {unlockedActs.map((act) => {
                             const st = getCareerActionStatus(game, act.id);
+                            const meta = getCareerActionMeta(game, act);
+                            const diffBadge = act.isIllegal
+                              ? { label: 'Ilegal', cls: 'bg-rose-200 text-rose-900' }
+                              : meta.difficulty === 'tinggi'
+                                ? { label: 'Tinggi', cls: 'bg-rose-100 text-rose-800' }
+                                : meta.difficulty === 'menengah'
+                                  ? { label: 'Menengah', cls: 'bg-amber-100 text-amber-800' }
+                                  : { label: 'Rutin', cls: 'bg-emerald-100 text-emerald-800' };
                             return (
                               <button
                                 key={act.id}
                                 disabled={st.blocked}
                                 onClick={() => setGame((g) => (g ? performCareerAction(g, act.id) : g))}
-                                className={`p-3 rounded-xl border text-left transition disabled:opacity-50 disabled:cursor-not-allowed ${
+                                className={`p-2.5 rounded-xl border text-left transition disabled:opacity-50 disabled:cursor-not-allowed space-y-1 ${
                                   act.isIllegal
-                                    ? 'bg-rose-50 border-rose-200 hover:border-rose-500'
-                                    : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-900'
+                                    ? 'bg-rose-50/80 border-rose-200 hover:border-rose-500'
+                                    : 'bg-white border-stone-200 hover:border-stone-900'
                                 }`}
                               >
-                                <div className="font-medium text-xs text-stone-900">
-                                  {act.label} {act.cost ? `(${formatMoney(act.cost)})` : ''}
+                                <div className="flex items-start justify-between gap-2">
+                                  <span className="font-medium text-xs text-stone-900 leading-snug">
+                                    {act.label} {act.cost ? `(${formatMoney(act.cost)})` : ''}
+                                  </span>
+                                  <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-md whitespace-nowrap shrink-0 ${diffBadge.cls}`}>
+                                    {diffBadge.label}
+                                  </span>
                                 </div>
-                                <div className="text-[11px] text-stone-600 mt-0.5">{act.riskHint}</div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-stone-500">
+                                  <span className="font-semibold text-stone-700">~{Math.round(meta.successOdds * 100)}% sukses</span>
+                                  <span>· Uji {meta.statLabel}</span>
+                                  {meta.perfGain > 0 && <span className="text-emerald-700 font-medium">· Kinerja +{meta.perfGain}</span>}
+                                  {meta.isMajorIssue && <span className="text-amber-800 font-medium">· Masuk Berita</span>}
+                                </div>
+                                <div className="text-[11px] text-stone-600 leading-snug">{act.riskHint}</div>
                                 {st.blocked ? (
-                                  <div className="text-[11px] font-semibold text-stone-500 mt-1">Jeda · tersedia {st.availableLabel}</div>
+                                  <div className="text-[10px] font-semibold text-stone-500">Jeda · tersedia {st.availableLabel}</div>
                                 ) : st.factor < 1 ? (
-                                  <div className="text-[11px] font-semibold text-amber-700 mt-1">Efek menurun ({Math.round(st.factor * 100)}%)</div>
+                                  <div className="text-[10px] font-semibold text-amber-700">Efek menurun ({Math.round(st.factor * 100)}%)</div>
                                 ) : null}
                               </button>
                             );
@@ -4470,6 +4502,54 @@ export function GameApp() {
                       </button>
                     ))}
                   </div>
+                  {character.socialMedia?.isActive && !((character.prisonYearsLeft ?? 0) > 0 && !character.prisonVipCell) && (
+                    <div className="pt-2.5 border-t border-stone-200 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
+                          Bagikan & Respon ke Sosmed
+                        </span>
+                        {art.sharedToSocial && (
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                            Sudah Dibagikan
+                          </span>
+                        )}
+                      </div>
+                      {!art.sharedToSocial && (
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            onClick={() => {
+                              setActiveNewsId(null);
+                              setGame((g) => (g ? shareNewsToSocial(g, art.id, 'analytical') : g));
+                            }}
+                            className="p-2 rounded-xl bg-white border border-stone-300 hover:border-stone-900 text-left transition"
+                          >
+                            <div className="text-[11px] font-semibold text-stone-900">Analisis</div>
+                            <div className="text-[10px] text-stone-500 leading-tight mt-0.5">Uji Smarts, stabil</div>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setActiveNewsId(null);
+                              setGame((g) => (g ? shareNewsToSocial(g, art.id, 'bold') : g));
+                            }}
+                            className="p-2 rounded-xl bg-rose-50 border border-rose-300 hover:border-rose-700 text-left transition"
+                          >
+                            <div className="text-[11px] font-semibold text-rose-900">Opini Tajam</div>
+                            <div className="text-[10px] text-rose-700 leading-tight mt-0.5">Potensi viral / backlash</div>
+                          </button>
+                          <button
+                            onClick={() => {
+                              setActiveNewsId(null);
+                              setGame((g) => (g ? shareNewsToSocial(g, art.id, 'empathetic') : g));
+                            }}
+                            className="p-2 rounded-xl bg-emerald-50 border border-emerald-300 hover:border-emerald-700 text-left transition"
+                          >
+                            <div className="text-[11px] font-semibold text-emerald-900">Empati</div>
+                            <div className="text-[10px] text-emerald-700 leading-tight mt-0.5">Sentimen positif</div>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>

@@ -80,6 +80,7 @@ import {
 } from '@/engine/entertainment';
 import {
   ActiveCrisis,
+  CareerAction,
   CareerDefinition,
   CareerId,
   CareerTransitionRule,
@@ -96,6 +97,7 @@ import {
   MediaShowInvite,
   MediaShowKind,
   MilestoneInfo,
+  NewsArticle,
   LawKey,
   MarketAsset,
   ObituarySummary,
@@ -2294,6 +2296,124 @@ function attemptPromotionRaw(state: GameState): GameState {
   };
 }
 
+export interface CareerActionMeta {
+  difficulty: 'rutin' | 'menengah' | 'tinggi';
+  statLabel: string;
+  successOdds: number;
+  perfGain: number;
+  isMajorIssue: boolean;
+}
+
+export function getCareerActionMeta(state: GameState, action: CareerAction): CareerActionMeta {
+  const char = state.character;
+  const country = state.countries[char.countryId];
+  const difficulty: 'rutin' | 'menengah' | 'tinggi' =
+    action.difficulty ??
+    (action.isIllegal || (action.failChanceBase ?? 0) >= 0.24 || (action.minTier ?? 0) >= 7
+      ? 'tinggi'
+      : (action.failChanceBase ?? 0) >= 0.14 || (action.minTier ?? 0) >= 2
+        ? 'menengah'
+        : 'rutin');
+
+  const statKey = action.statCheck ?? (['police', 'military', 'athlete'].includes(char.careerId) ? 'fitness' : ['politician', 'artist'].includes(char.careerId) ? 'reputation' : 'smarts');
+  const statVal =
+    statKey === 'fitness'
+      ? (char.fitness ?? char.health)
+      : statKey === 'health'
+        ? char.health
+        : statKey === 'reputation'
+          ? char.reputation
+          : char.smarts;
+  const statLabel =
+    statKey === 'fitness' ? 'Kebugaran' : statKey === 'health' ? 'Kesehatan' : statKey === 'reputation' ? 'Reputasi' : 'Smarts';
+
+  const baseFail =
+    action.failChanceBase ?? (difficulty === 'tinggi' ? 0.28 : difficulty === 'menengah' ? 0.14 : 0.05);
+  let failChance = baseFail - (statVal - 55) * 0.004 + (char.stress >= 85 ? 0.12 : char.stress >= 70 ? 0.05 : 0);
+  if (action.isIllegal) {
+    failChance += (country.politics.ruleOfLaw - country.politics.corruption) * 0.004;
+  }
+  const successOdds = clamp(1 - clamp(failChance, 0.04, 0.8), 0.2, 0.96);
+  const perfGain = action.isIllegal ? 0 : difficulty === 'tinggi' ? 14 : difficulty === 'menengah' ? 8 : 4;
+  const isMajorIssue = action.isMajorIssue ?? (difficulty === 'tinggi' && !action.isIllegal);
+
+  return { difficulty, statLabel, successOdds, perfGain, isMajorIssue };
+}
+
+function applyNewsToSocialSpillover(
+  char: GameState['character'],
+  year: number,
+  headline: string,
+  isPositive: boolean
+): { note: string; followerDelta: number } {
+  const sm = char.socialMedia;
+  if (!sm || !sm.isActive) return { note: '', followerDelta: 0 };
+  if ((char.prisonYearsLeft ?? 0) > 0 && !char.prisonVipCell) return { note: '', followerDelta: 0 };
+
+  const appeal = clamp(
+    Math.round(
+      35 +
+        char.reputation * 0.35 +
+        char.smarts * 0.15 +
+        (char.looks ?? 55) * 0.1 +
+        sm.engagement * 0.25 +
+        randRange(-10, 12)
+    ),
+    15,
+    98
+  );
+  const baseScale = Math.max(40, Math.round(sm.followers * 0.055));
+  const rawDelta = Math.round(baseScale * (0.45 + appeal / 90));
+  const followerDelta = isPositive ? Math.max(25, rawDelta) : -Math.max(15, Math.round(rawDelta * 0.45));
+  const likes = Math.max(18, Math.round((sm.followers * 0.04 + 65) * (appeal / 60)));
+  const comments = Math.max(5, Math.round(likes * (isPositive ? 0.12 : 0.28)));
+  const reposts = Math.max(3, Math.round(likes * 0.09));
+
+  const nextSm = {
+    ...sm,
+    followers: Math.max(0, sm.followers + followerDelta),
+    engagement: clamp(sm.engagement + (appeal >= 70 ? 8 : 4), 0, 100),
+    sentiment: clamp(sm.sentiment + (isPositive ? 6 : -10), 0, 100),
+    postsCount: (sm.postsCount ?? 0) + 1,
+    recentPosts: [
+      {
+        id: `post_${uid()}`,
+        year,
+        style: (isPositive ? 'educational' : 'pr_clarify') as 'educational' | 'pr_clarify',
+        caption: isPositive
+          ? `[Sorotan Berita] ${headline} — terima kasih atas dukungan publik!`
+          : `[Sorotan Berita] Ramai dibahas media soal "${headline}". Publik menuntut penjelasan.`,
+        likes,
+        comments,
+        reposts,
+        topCommentHandle: isPositive ? '@warga_nusantara' : '@pengamat_kritis',
+        topCommentText: isPositive
+          ? 'Keren banget kiprahnya sampai masuk berita nasional! Salut 🔥'
+          : 'Wah rame banget di berita hari ini, coba kasih klarifikasi yang jelas dong.',
+        mood: (isPositive ? (appeal >= 72 ? 'viral' : 'good') : 'backlash') as 'viral' | 'good' | 'backlash',
+      },
+      ...(sm.recentPosts ?? []),
+    ].slice(0, 15),
+    interactions: [
+      {
+        id: `int_${uid()}`,
+        createdYear: year,
+        kind: (isPositive ? 'praise' : 'criticism') as 'praise' | 'criticism',
+        fromHandle: isPositive ? '@forum_publik_id' : '@kritik_tajam',
+        message: isPositive
+          ? `Berita tentang "${headline}" sedang trending di lini masa! Banyak pengikut ingin mendengar cerita di baliknya.`
+          : `Isu "${headline}" jadi bahan perdebatan panas di komentar Anda. Netizen menunggu respon Anda.`,
+      },
+      ...(sm.interactions ?? []),
+    ].slice(0, 8),
+  };
+  char.socialMedia = nextSm;
+
+  const sign = followerDelta >= 0 ? '+' : '';
+  const note = ` 📱 Imbas ke Sosmed: berita ini ${appeal >= 72 ? 'viral di lini masa' : 'ramai dibahas'} (${sign}${followerDelta.toLocaleString()} follower, ${likes.toLocaleString()} suka).`;
+  return { note, followerDelta };
+}
+
 function performCareerActionRaw(state: GameState, actionId: string): GameState {
   const def = getCareerDef(state.character.careerId);
   const action = def?.actions.find((a) => a.id === actionId);
@@ -2302,39 +2422,58 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
     return { ...state, lastActionFeedback: `Aksi ini terbuka di jenjang ${action.minTier} ke atas.` };
   }
 
-  const char = { ...state.character };
+  const char = {
+    ...state.character,
+    socialMedia: state.character.socialMedia ? { ...state.character.socialMedia } : undefined,
+  };
   const country = state.countries[char.countryId];
   const cost = action.cost ?? 0;
   if (char.money < cost) {
     return { ...state, lastActionFeedback: `Dana tidak cukup ($${cost.toLocaleString()}).` };
   }
   char.money -= cost;
-  if (!action.isIllegal) {
-    char.careerPerformance = clamp((char.careerPerformance ?? 50) + 5, 0, 100);
-  }
 
-  // Dynamic fail chance based on ruleOfLaw/corruption for illegal actions
-  let failChance = action.failChanceBase ?? 0;
-  if (action.isIllegal) {
-    failChance = clamp(failChance + (country.politics.ruleOfLaw - country.politics.corruption) * 0.004, 0.05, 0.85);
-  }
+  const meta = getCareerActionMeta(state, action);
+  const failed = Math.random() > meta.successOdds;
+  let nextNews = state.news ?? [];
 
-  const failed = failChance > 0 && Math.random() < failChance;
   if (failed) {
     if (char.careerId === 'politician') {
-      char.approvalRating = clamp((char.approvalRating ?? 55) - randRange(7, 13), 0, 100);
+      char.approvalRating = clamp((char.approvalRating ?? 55) - randRange(5, 11), 0, 100);
     }
-    char.heat = clamp(char.heat + randRange(12, 22), 0, 100);
-    char.reputation = clamp(char.reputation - randRange(6, 14), 0, 100);
-    char.stress = clamp(char.stress + randRange(8, 14), 0, 100);
-    if (action.id === 'pol_raid' || action.id === 'crim_heist') {
-      char.health = clamp(char.health - randRange(5, 12), 0, 100);
-      char.hasScar = true;
+    const perfPenalty = meta.difficulty === 'tinggi' ? 6 : meta.difficulty === 'menengah' ? 4 : 2;
+    char.careerPerformance = clamp((char.careerPerformance ?? 50) - perfPenalty, 0, 100);
+    char.heat = clamp(char.heat + (action.isIllegal ? randRange(12, 20) : meta.difficulty === 'tinggi' ? randRange(4, 9) : randRange(0, 3)), 0, 100);
+    char.reputation = clamp(char.reputation - (meta.difficulty === 'tinggi' ? randRange(5, 10) : randRange(2, 5)), 0, 100);
+    char.stress = clamp(char.stress + (meta.difficulty === 'tinggi' ? randRange(6, 10) : randRange(3, 6)), 0, 100);
+    if (action.id === 'pol_raid' || action.id === 'pol_anti_cartel' || action.id === 'crim_heist' || action.id === 'mil_special_ops') {
+      char.health = clamp(char.health - randRange(4, 10), 0, 100);
+      if (Math.random() < 0.35) char.hasScar = true;
     }
-    const text = action.failText ?? 'Aksi gagal dan menimbulkan konsekuensi!';
+
+    let text = action.failText ?? 'Aksi gagal dan menimbulkan konsekuensi!';
+    if (meta.isMajorIssue || action.isIllegal) {
+      const headline = action.isIllegal
+        ? `Skandal! Dugaan Pelanggaran ${char.name} Terbongkar ke Publik`
+        : `Sorotan Media: ${action.label} oleh ${char.name} Tuai Evaluasi`;
+      const failArt: NewsArticle = {
+        id: `news_${uid()}`,
+        year: state.currentYear,
+        kind: 'current',
+        category: char.careerId === 'politician' || action.isIllegal ? 'politics' : 'public',
+        headline,
+        summary: text,
+        source: getCountryFlavor(country.id).newspaperTitle,
+      };
+      nextNews = [failArt, ...nextNews].slice(0, 16);
+      const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, false);
+      text += spill.note;
+    }
+
     return {
       ...state,
       character: char,
+      news: nextNews,
       currentMood: 'danger',
       lastActionFeedback: text,
       timeline: [
@@ -2352,12 +2491,18 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
     };
   }
 
+  if (!action.isIllegal) {
+    char.careerPerformance = clamp((char.careerPerformance ?? 50) + meta.perfGain, 0, 100);
+  }
   const ef = action.effects;
   if (ef.money) char.money += randRange(ef.money[0], ef.money[1]);
   if (ef.health) char.health = clamp(char.health + randRange(ef.health[0], ef.health[1]), 0, 100);
   if (ef.happiness) char.happiness = clamp(char.happiness + randRange(ef.happiness[0], ef.happiness[1]), 0, 100);
   if (ef.smarts) char.smarts = clamp(char.smarts + randRange(ef.smarts[0], ef.smarts[1]), 0, 100);
-  if (ef.stress) char.stress = clamp(char.stress + randRange(ef.stress[0], ef.stress[1]), 0, 100);
+  if (ef.stress) {
+    const ds = randRange(ef.stress[0], ef.stress[1]);
+    char.stress = clamp(char.stress + (ds > 0 ? Math.max(1, Math.round(ds * 0.75)) : ds), 0, 100);
+  }
   if (ef.reputation) char.reputation = clamp(char.reputation + randRange(ef.reputation[0], ef.reputation[1]), 0, 100);
   if (ef.heat) char.heat = clamp(char.heat + randRange(ef.heat[0], ef.heat[1]), 0, 100);
   if (ef.addFlag) char.flags = Array.from(new Set([...char.flags, ef.addFlag]));
@@ -2366,11 +2511,36 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
     char.approvalRating = clamp((char.approvalRating ?? 55) + delta, 0, 100);
   }
 
+  let successMsg = `${action.successText}${meta.perfGain > 0 ? ` (Kinerja +${meta.perfGain})` : ''}`;
+  if (meta.isMajorIssue) {
+    const headline = `${char.name} Jadi Sorotan Nasional Lewat "${action.label}"`;
+    const newsArt: NewsArticle = {
+      id: `news_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category:
+        char.careerId === 'politician'
+          ? 'politics'
+          : char.careerId === 'entrepreneur'
+            ? 'economy'
+            : char.careerId === 'doctor'
+              ? 'health'
+              : 'public',
+      headline,
+      summary: action.successText,
+      source: getCountryFlavor(country.id).newspaperTitle,
+    };
+    nextNews = [newsArt, ...nextNews].slice(0, 16);
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, true);
+    successMsg += ` 📰 Masuk Berita Nasional!${spill.note}`;
+  }
+
   return {
     ...state,
     character: char,
+    news: nextNews,
     currentMood: 'happy',
-    lastActionFeedback: action.successText,
+    lastActionFeedback: successMsg,
     timeline: [
       {
         id: uid(),
@@ -2378,7 +2548,7 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
         age: char.age,
         type: 'career',
         title: action.label,
-        detail: action.successText,
+        detail: successMsg,
         mood: 'good',
       },
       ...state.timeline,
@@ -5274,6 +5444,211 @@ export function respondSocialInteraction(
 // ===== Aksi Berita & Ruang Redaksi =====
 export { NEWS_CATEGORY_LABELS, NEWSROOM_TOPICS, getNewsDecisionOptions, canSeeNewsAccuracy };
 
+export function shareNewsToSocial(
+  state: GameState,
+  articleId: string,
+  stance: 'analytical' | 'bold' | 'empathetic'
+): GameState {
+  const sm = state.character.socialMedia;
+  if (!sm?.isActive) {
+    return { ...state, lastActionFeedback: 'Aktifkan akun Sosial Media terlebih dahulu untuk membagikan berita.' };
+  }
+  if ((state.character.prisonYearsLeft ?? 0) > 0 && !state.character.prisonVipCell) {
+    return { ...state, lastActionFeedback: 'Akses Sosial Media diblokir selama di penjara.' };
+  }
+  const articles = [...(state.news ?? [])];
+  const idx = articles.findIndex((a) => a.id === articleId);
+  if (idx === -1) return state;
+  const article = { ...articles[idx] };
+  if (article.sharedToSocial) {
+    return { ...state, lastActionFeedback: 'Berita ini sudah pernah Anda bagikan ke Sosial Media.' };
+  }
+
+  const char = {
+    ...state.character,
+    socialMedia: { ...sm },
+  };
+
+  // Hitung kesesuaian isu berita dengan niche sosmed & profesi karakter
+  let relevanceBonus = 0;
+  if (
+    (article.category === 'politics' && (sm.niche === 'politics_public' || char.careerId === 'politician' || char.careerId === 'journalist')) ||
+    (article.category === 'health' && (sm.niche === 'career_edu' || char.careerId === 'doctor')) ||
+    ((article.category === 'economy' || article.category === 'market') && (sm.niche === 'entertainment' || char.careerId === 'entrepreneur')) ||
+    (article.category === 'public' && (sm.niche === 'career_edu' || sm.niche === 'politics_public' || char.careerId === 'artist'))
+  ) {
+    relevanceBonus = 16;
+  } else if (sm.niche === 'underground' && stance === 'bold') {
+    relevanceBonus = 12;
+  }
+
+  // Hitung Daya Tarik (Appeal 0-100) berdasarkan gaya respon & stat karakter
+  const statScore =
+    stance === 'analytical'
+      ? char.smarts * 0.45 + char.reputation * 0.25
+      : stance === 'bold'
+        ? char.reputation * 0.35 + (char.looks ?? 55) * 0.2 + sm.engagement * 0.2
+        : char.happiness * 0.25 + (char.publicEthics ?? 80) * 0.25 + (char.looks ?? 55) * 0.2;
+
+  const appeal = clamp(
+    Math.round(statScore + relevanceBonus + sm.engagement * 0.15 + randRange(-16, 18)),
+    10,
+    99
+  );
+
+  const isViral = appeal >= 74;
+  const isActive = appeal >= 48 && appeal < 74;
+  const isBacklash = stance === 'bold' && appeal < 44;
+
+  const baseScale = Math.max(35, Math.round(sm.followers * 0.05));
+  let followerDelta = 0;
+  let likes = 0;
+  let comments = 0;
+  let reposts = 0;
+  let engDelta = 0;
+  let sentDelta = 0;
+  let postMood: 'viral' | 'good' | 'neutral' | 'backlash' = 'neutral';
+  let topCommentHandle = '@warga_net';
+  let topCommentText = '';
+  let vibeLabel = '';
+
+  if (isViral) {
+    followerDelta = Math.max(45, Math.round(baseScale * (1.2 + (appeal - 70) / 35)));
+    likes = Math.max(120, Math.round((sm.followers * 0.08 + 140) * (appeal / 55)));
+    comments = Math.max(25, Math.round(likes * 0.16));
+    reposts = Math.max(15, Math.round(likes * 0.14));
+    engDelta = randRange(7, 13);
+    sentDelta = stance === 'bold' ? randRange(-2, 8) : randRange(5, 10);
+    postMood = 'viral';
+    vibeLabel = 'RAMAI & VIRAL';
+    topCommentHandle = stance === 'analytical' ? '@analis_muda' : stance === 'bold' ? '@debat_publik' : '@komunitas_peduli';
+    topCommentText =
+      stance === 'analytical'
+        ? 'Akhirnya ada yang bahas isu ini pakai data dan akal sehat! Langsung repost 🙌'
+        : stance === 'bold'
+          ? 'Pernyataan paling berani hari ini! Lini masa langsung pecah pro-kontra 🔥'
+          : 'Terima kasih sudah bersuara untuk publik, sangat menyentuh & relevan!';
+  } else if (isActive) {
+    followerDelta = Math.max(12, Math.round(baseScale * 0.45));
+    likes = Math.max(28, Math.round((sm.followers * 0.035 + 45) * (appeal / 60)));
+    comments = Math.max(6, Math.round(likes * 0.12));
+    reposts = Math.max(3, Math.round(likes * 0.07));
+    engDelta = randRange(2, 6);
+    sentDelta = randRange(2, 5);
+    postMood = 'good';
+    vibeLabel = 'CUKUP RAMAI';
+    topCommentHandle = '@pengikut_setia';
+    topCommentText = 'Setuju banget sama poinnya, semoga isu ini segera ada tindak lanjut.';
+  } else if (isBacklash) {
+    followerDelta = -Math.max(10, Math.round(baseScale * 0.35));
+    likes = Math.max(10, Math.round(sm.followers * 0.015 + 18));
+    comments = Math.max(14, Math.round(likes * 0.9));
+    reposts = Math.max(4, Math.round(likes * 0.2));
+    engDelta = randRange(1, 4);
+    sentDelta = -randRange(8, 14);
+    postMood = 'backlash';
+    vibeLabel = 'MENUAI KECAMAN';
+    topCommentHandle = '@netizen_julid';
+    topCommentText = 'Pernyataan kurang empati & terkesan cari panggung di tengah isu sensitif.';
+  } else {
+    followerDelta = randRange(0, Math.max(5, Math.round(baseScale * 0.1)));
+    likes = Math.max(3, Math.round(sm.followers * 0.008 + randRange(2, 12)));
+    comments = randRange(0, 3);
+    reposts = randRange(0, 1);
+    engDelta = -randRange(1, 3);
+    sentDelta = 0;
+    postMood = 'neutral';
+    vibeLabel = 'SEPI PEMINAT';
+    topCommentHandle = '@akun_lewat';
+    topCommentText = 'Sepi banget lini masanya... mungkin topiknya kurang cocok sama audiens sini.';
+  }
+
+  const stanceLabel =
+    stance === 'analytical' ? 'Analisis' : stance === 'bold' ? 'Opini Tajam' : 'Empati Publik';
+  const postStyle: 'educational' | 'hot_take' | 'lifestyle' =
+    stance === 'analytical' ? 'educational' : stance === 'bold' ? 'hot_take' : 'lifestyle';
+
+  char.socialMedia.followers = Math.max(0, char.socialMedia.followers + followerDelta);
+  char.socialMedia.engagement = clamp(char.socialMedia.engagement + engDelta, 0, 100);
+  char.socialMedia.sentiment = clamp(char.socialMedia.sentiment + sentDelta, 0, 100);
+  char.socialMedia.postsCount = (char.socialMedia.postsCount ?? 0) + 1;
+  char.socialMedia.recentPosts = [
+    {
+      id: `post_${uid()}`,
+      year: state.currentYear,
+      style: postStyle,
+      caption: `[Respon Isu · ${stanceLabel}] "${article.headline}" — ${
+        stance === 'analytical'
+          ? 'Melihat duduk perkaranya secara objektif agar publik tak terseret rumor.'
+          : stance === 'bold'
+            ? 'Sudah saatnya kita bicara blak-blakan tanpa basa-basi soal masalah ini!'
+            : 'Semoga semua pihak terdampak diberi kekuatan dan solusi nyata segera hadir.'
+      }`,
+      likes,
+      comments,
+      reposts,
+      topCommentHandle,
+      topCommentText,
+      mood: postMood,
+    },
+    ...(char.socialMedia.recentPosts ?? []),
+  ].slice(0, 15);
+
+  if (isViral || isBacklash) {
+    char.socialMedia.interactions = [
+      {
+        id: `int_${uid()}`,
+        createdYear: state.currentYear,
+        kind: (isBacklash ? 'criticism' : 'praise') as 'criticism' | 'praise',
+        fromHandle: topCommentHandle,
+        message: isBacklash
+          ? `Respon tajam Anda soal "${article.headline}" memicu gelombang kritik di kolom komentar.`
+          : `Utas Anda soal "${article.headline}" ramai dibagikan ulang! Pengikut ingin diskusi lanjutan.`,
+      },
+      ...(char.socialMedia.interactions ?? []),
+    ].slice(0, 8);
+  }
+
+  if (stance === 'bold') {
+    char.heat = clamp(char.heat + (isBacklash ? 6 : 3), 0, 100);
+  }
+  if (isViral) {
+    char.reputation = clamp(char.reputation + 2, 0, 100);
+  }
+  char.stress = clamp(char.stress + (isBacklash ? 5 : 2), 0, 100);
+
+  article.sharedToSocial = true;
+  articles[idx] = article;
+
+  const sign = followerDelta >= 0 ? '+' : '';
+  const msg = `Respon "${stanceLabel}" dibagikan ke Sosmed — ${vibeLabel} (Daya Tarik ${appeal}/100): ${sign}${followerDelta.toLocaleString()} follower, ${likes.toLocaleString()} suka, ${comments.toLocaleString()} komentar.`;
+  const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [
+    { label: `Follower ${sign}${followerDelta.toLocaleString()}`, tone: followerDelta > 0 ? 'pos' : followerDelta < 0 ? 'neg' : 'neutral' },
+    { label: `Daya Tarik ${appeal}`, tone: isViral ? 'pos' : isActive ? 'neutral' : 'neg' },
+  ];
+  if (stance === 'bold') statChanges.push({ label: `Heat +${isBacklash ? 6 : 3}`, tone: 'neg' });
+
+  return {
+    ...state,
+    character: char,
+    news: articles,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'decision',
+        title: `Sosmed (${vibeLabel}): ${article.headline.slice(0, 42)}`,
+        detail: msg,
+        mood: isViral || isActive ? 'good' : isBacklash ? 'bad' : 'neutral',
+        statChanges,
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
 export function resolveNewsDecision(state: GameState, articleId: string, optionId: string): GameState {
   if (state.character.age < 12) {
     return { ...state, lastActionFeedback: 'Anda masih terlalu kecil untuk menanggapi berita (terbuka mulai usia 12 tahun).' };
@@ -6364,15 +6739,16 @@ export function executeCaseAction(
       statChanges.push({ label: 'Heat +6', tone: 'neg' }, { label: 'Stres +6', tone: 'neg' });
       backfireNote = ' Namun jaringan pihak yang terseret melancarkan serangan balik di media (Heat +6, Stres +6)!';
     }
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, newsArticle.headline, true);
     return {
       ...state,
       character: char,
       countries: { ...state.countries, [country.id]: country },
       news: [newsArticle, ...(state.news ?? [])].slice(0, 16),
       activeCase: null,
-      lastActionFeedback: `${msg}${backfireNote}`,
+      lastActionFeedback: `${msg}${backfireNote}${spill.note}`,
       timeline: [
-        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Kasus Tuntas: ${ac.title}`, detail: `${msg}${backfireNote}`, mood: 'good', statChanges },
+        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Kasus Tuntas: ${ac.title}`, detail: `${msg}${backfireNote}${spill.note}`, mood: 'good', statChanges },
         ...state.timeline,
       ],
     };
