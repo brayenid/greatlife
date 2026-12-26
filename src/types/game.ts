@@ -78,7 +78,7 @@ export interface ActiveCase {
 
 export interface PendingPoliticalOffer {
   id: string;
-  kind: 'minister' | 'vp_running_mate';
+  kind: 'minister' | 'vp_running_mate' | 'mayor_running_mate';
   presidentName: string;
   portfolio?: MinisterPortfolio;
   portfolioTitle?: string;

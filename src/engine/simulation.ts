@@ -7023,15 +7023,24 @@ export function respondPoliticalOffer(state: GameState, choice: 'accept' | 'inde
     };
   }
 
-  const crisis = makeElectionCrisis(char, 8, 'Pemilu: Calon Wakil Presiden', false);
+  const isMayorMate = offer.kind === 'mayor_running_mate';
+  const targetTierNum = isMayorMate ? 3 : 8;
+  const roleLabel = isMayorMate ? 'Wakil Wali Kota' : 'Calon Wakil Presiden';
+  const crisis = makeElectionCrisis(char, targetTierNum, `Pemilu: ${roleLabel} (Pendamping ${offer.presidentName})`, false);
   crisis.progress = clamp(crisis.progress + (offer.coalitionBonus ?? 12), 25, 72);
+  crisis.isDeputyRole = true;
+  crisis.partnerName = offer.presidentName;
+  crisis.partnerPartyName = 'Koalisi Pengusung';
+  crisis.ticketSolidarity = 78;
+  crisis.coalitionSeatsPct = isMayorMate ? 24 : 28;
   let extra = '';
   if (choice === 'independent') {
-    char.money += 15000;
+    const fund = isMayorMate ? 8000 : 15000;
+    char.money += fund;
     char.publicEthics = clamp((char.publicEthics ?? 85) - 6, 0, 100);
-    extra = ' Anda juga mendapat dukungan dana kampanye +$15.000 (Etika -6).';
+    extra = ` Anda juga mendapat dukungan dana kampanye +$${fund.toLocaleString()} (Etika -6).`;
   }
-  const msg = `Anda menerima pinangan maju sebagai Calon Wakil Presiden! Kontestasi Pemilu dimulai.${extra}`;
+  const msg = `Anda menerima pinangan ${offer.presidentName} maju sebagai ${roleLabel}! Kontestasi Pemilu dimulai.${extra}`;
   return {
     ...state,
     character: char,

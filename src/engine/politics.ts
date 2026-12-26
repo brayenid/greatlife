@@ -361,13 +361,38 @@ export function rollOrganicPoliticalOffer(
   char: CharacterState,
   country: Country
 ): PendingPoliticalOffer | null {
-  if (char.age < 35 || char.criminalRecord || char.heat > 20) return null;
+  if (char.age < 25 || char.criminalRecord || char.heat > 25) return null;
   if (char.careerId === 'politician' && char.careerTier >= 7) return null;
   if ((char.peakPoliticalTier ?? 0) >= 8) return null; // Mantan Wapres/Presiden tidak lagi ditawari posisi lebih rendah
 
   const pres = ensureCountryPresident(country);
   const flavor = getCountryFlavor(country.id);
   const termLen = pres.termLength ?? flavor.termLength;
+
+  // 0. Pinangan Wakil Wali Kota (khusus momentum Pemilu untuk Pengusaha/Artis/Atlet populer)
+  const isMayorMateEligible =
+    pres.termYear >= termLen - 1 &&
+    char.careerId !== 'politician' &&
+    char.careerTier >= 2 &&
+    ((char.careerId === 'entrepreneur' && char.money >= 80000) ||
+      (char.careerId === 'artist' && char.reputation >= 65) ||
+      (char.careerId === 'athlete' && char.reputation >= 60));
+
+  if (isMayorMateEligible && Math.random() < 0.28) {
+    const fName = flavor.leaderFirstNames[Math.floor(Math.random() * flavor.leaderFirstNames.length)];
+    const lName = flavor.leaderLastNames[Math.floor(Math.random() * flavor.leaderLastNames.length)];
+    const headName = `${fName} ${lName}`;
+    return {
+      id: `offer_${pid()}`,
+      kind: 'mayor_running_mate',
+      presidentName: headName,
+      title: 'Pinangan Koalisi: Calon Wakil Wali Kota!',
+      description: `Menjelang ${flavor.contestLabel} tahun ini, calon Wali Kota ${headName} dan koalisi partai meminang Anda sebagai pasangan Calon Wakil Wali Kota. Tawaran ini hanya berlaku selama masa Pemilu tahun ini!`,
+      coalitionBonus: 10,
+    };
+  }
+
+  if (char.age < 35 || char.heat > 20) return null;
 
   const isNationalFigure =
     (char.careerId === 'politician' && char.careerTier >= 5) ||
