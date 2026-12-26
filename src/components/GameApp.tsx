@@ -63,6 +63,11 @@ import {
   NEWSROOM_TOPICS,
   publishBook,
   publishJournalistArticle,
+  respondExpertInvite,
+  proposeResearchGrant,
+  completeResearchGrant,
+  guideDoctoralStudent,
+  issueAcademicManifesto,
   resolveNewsDecision,
   childStageLabel,
   createSocialAccount,
@@ -964,7 +969,7 @@ export function GameApp() {
                       },
                       {
                         id: 'careers',
-                        title: '12 Jalur Profesi',
+                        title: '13 Jalur Profesi',
                         sub: currentTier ? currentTier.title : 'Belum punya pekerjaan utama',
                         icon: CareerIcon,
                         color: 'bg-stone-100 text-stone-800',
@@ -1635,7 +1640,7 @@ export function GameApp() {
                         Gelar Akademik Anda
                       </div>
                       <div className="text-xs font-medium text-emerald-950">
-                        {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor)}
+                        {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor, character.professorStatus)}
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {(character.degrees && character.degrees.length > 0
@@ -3415,10 +3420,140 @@ export function GameApp() {
                 );
               })()}
 
-              {/* 12 MAIN CAREERS */}
+              {/* PANEL GURU BESAR / PROFESOR */}
+              {(character.professorStatus === 'functional' || character.professorStatus === 'honorary') && (() => {
+                const isFunc = character.professorStatus === 'functional';
+                const grantPropSt = getActionStatus(game, 'prof:propose_grant', 2);
+                const grantDoneSt = getActionStatus(game, 'prof:complete_grant', 1);
+                const promoS3St = getActionStatus(game, 'prof:promotor_s3', 2);
+                const manifSt = getActionStatus(game, 'prof:manifesto', 2);
+                const invite = character.pendingExpertInvite;
+                const activeGrant = character.activeResearchGrant;
+                return (
+                  <div className="p-3.5 rounded-2xl bg-white border border-stone-200 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div>
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                          Panel Guru Besar & Otoritas Akademik
+                        </div>
+                        <div className="text-xs font-medium text-stone-900">
+                          {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor, character.professorStatus)}
+                        </div>
+                      </div>
+                      <span
+                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border tabular-nums ${
+                          isFunc
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }`}
+                      >
+                        {isFunc ? 'Prof. Dr. Fungsional · +$12K/thn' : 'Prof. (H.C.) Kehormatan'}
+                      </span>
+                    </div>
+
+                    {/* Undangan Saksi Ahli (Demand-based) */}
+                    {invite ? (
+                      <div className="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-amber-950">
+                            Undangan Saksi Ahli · {invite.requester}
+                          </span>
+                          <span className="text-[10px] font-medium text-amber-800 tabular-nums">
+                            Honor ${invite.fee.toLocaleString()}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-amber-900/90 leading-snug">{invite.topic}</p>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          <button
+                            onClick={() => setGame((g) => (g ? respondExpertInvite(g, 'independent') : g))}
+                            className="py-1.5 px-2 rounded-lg bg-[#B91C1C] text-white text-[11px] font-medium hover:bg-[#991B1B]"
+                          >
+                            Independen
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? respondExpertInvite(g, 'biased') : g))}
+                            className="py-1.5 px-2 rounded-lg bg-stone-900 text-white text-[11px] font-medium hover:bg-stone-800 tabular-nums"
+                          >
+                            Titipan (+${Math.round(invite.bribeBonus / 1000)}K)
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? respondExpertInvite(g, 'decline') : g))}
+                            className="py-1.5 px-2 rounded-lg bg-white border border-stone-300 text-stone-700 text-[11px] font-medium hover:bg-stone-50"
+                          >
+                            Tolak
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-[11px] text-stone-500 px-2.5 py-1.5 rounded-lg bg-stone-50 border border-stone-200/80">
+                        Belum ada undangan Saksi Ahli negara tahun ini. Permintaan muncul otomatis saat ada isu legislasi/hukum.
+                      </div>
+                    )}
+
+                    {/* Riset Strategis Nasional (2-Tahap) */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {activeGrant ? (
+                        <button
+                          disabled={grantDoneSt.blocked}
+                          onClick={() => setGame((g) => (g ? completeResearchGrant(g) : g))}
+                          className="p-2.5 rounded-xl bg-[#B91C1C] text-white text-left disabled:opacity-45 sm:col-span-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium">Selesaikan & Publikasikan Riset Nasional</span>
+                            <span className="text-[10px] font-semibold tabular-nums">+${activeGrant.grantAmount.toLocaleString()}</span>
+                          </div>
+                          <div className="text-[11px] text-red-100 mt-0.5 truncate">{activeGrant.title}</div>
+                        </button>
+                      ) : (
+                        <button
+                          disabled={grantPropSt.blocked}
+                          onClick={() => setGame((g) => (g ? proposeResearchGrant(g) : g))}
+                          className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 hover:border-stone-300 text-left disabled:opacity-45"
+                        >
+                          <div className="text-xs font-medium text-stone-900">Ajukan Proposal Hibah Dikti</div>
+                          <div className="text-[11px] text-stone-600">
+                            {grantPropSt.blocked ? `Tersedia ${grantPropSt.availableLabel ?? 'nanti'}` : 'Seleksi panel (Smarts & Paper) · Hibah $16K–$36K'}
+                          </div>
+                        </button>
+                      )}
+
+                      <button
+                        disabled={manifSt.blocked}
+                        onClick={() => setGame((g) => (g ? issueAcademicManifesto(g) : g))}
+                        className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 hover:border-stone-300 text-left disabled:opacity-45"
+                      >
+                        <div className="text-xs font-medium text-stone-900">Maklumat Akademik Nasional</div>
+                        <div className="text-[11px] text-stone-600">
+                          {manifSt.blocked ? `Tersedia ${manifSt.availableLabel ?? 'nanti'}` : 'Soroti kebijakan/korupsi negara · Masuk Koran & Sosmed'}
+                        </div>
+                      </button>
+
+                      {isFunc && (
+                        <button
+                          disabled={promoS3St.blocked}
+                          onClick={() => setGame((g) => (g ? guideDoctoralStudent(g) : g))}
+                          className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 hover:border-stone-300 text-left disabled:opacity-45 sm:col-span-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-medium text-stone-900">Promotor Disertasi S3</span>
+                            <span className="text-[10px] text-stone-500 tabular-nums">
+                              Lulusan: {character.doctoralStudentsGuided ?? 0} Dr.
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-stone-600">
+                            {promoS3St.blocked ? `Tersedia ${promoS3St.availableLabel ?? 'nanti'}` : 'Bimbing kandidat doktor · Kinerja +8, Rep +3, peluang jejaring elit'}
+                          </div>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* 13 MAIN CAREERS */}
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold uppercase tracking-widest text-stone-500">
-                  12 Jalur Profesi Utama & Alih Profesi
+                  13 Jalur Profesi Utama & Alih Profesi
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {CAREERS_DATA.map((c) => {
@@ -5206,7 +5341,7 @@ export function GameApp() {
                     </span>
                   </div>
                   <div className="text-sm font-medium text-stone-900">
-                    {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor)}
+                    {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor, character.professorStatus)}
                   </div>
                   <div className="text-[11px] text-stone-600">
                     {character.age} thn · {currentTier ? currentTier.title : character.peakCareerTitle} · {country.name}
@@ -5364,7 +5499,7 @@ export function GameApp() {
                   />
                   <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-medium text-stone-900 truncate">
-                      {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor)}
+                      {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor, character.professorStatus)}
                     </h2>
                     <p className="text-[11px] text-stone-600 truncate">
                       {character.gender === 'male' ? 'Laki-laki' : 'Perempuan'} · {character.age} thn ({character.birthYear}) · {country.flag} {country.name}

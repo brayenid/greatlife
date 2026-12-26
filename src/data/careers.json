@@ -1707,6 +1707,133 @@
     "transitions": []
   },
   {
+    "id": "lecturer",
+    "name": "Dosen & Peneliti (Dikti)",
+    "description": "Jalur jabatan fungsional akademik perguruan tinggi dari Asisten Ahli hingga pengukuhan Guru Besar (Prof. Dr.). Wajib lulusan S2.",
+    "entryCost": 300,
+    "minAge": 22,
+    "tiers": [
+      {
+        "tier": 1,
+        "title": "Asisten Ahli (Dikti)",
+        "salary": 18000,
+        "minSmarts": 65,
+        "stressPerYear": 6,
+        "reputationPerYear": 2
+      },
+      {
+        "tier": 2,
+        "title": "Lektor (Dikti)",
+        "salary": 30000,
+        "minSmarts": 72,
+        "minReputation": 45,
+        "stressPerYear": 8,
+        "reputationPerYear": 4
+      },
+      {
+        "tier": 3,
+        "title": "Lektor Kepala (Dikti)",
+        "salary": 48000,
+        "minSmarts": 80,
+        "minReputation": 62,
+        "stressPerYear": 10,
+        "reputationPerYear": 5
+      },
+      {
+        "tier": 4,
+        "title": "Guru Besar / Profesor (Prof. Dr.)",
+        "salary": 78000,
+        "minSmarts": 86,
+        "minReputation": 75,
+        "stressPerYear": 11,
+        "reputationPerYear": 8
+      }
+    ],
+    "actions": [
+      {
+        "id": "lec_teach_class",
+        "label": "Mengajar Kuliah & Bimbingan Skripsi",
+        "description": "Melaksanakan tugas Tri Dharma pengajaran dan membimbing mahasiswa tingkat akhir.",
+        "difficulty": "rutin",
+        "statCheck": "smarts",
+        "riskHint": "Rutin · Kinerja +4, Smarts +1–2, Stres ringan",
+        "effects": {
+          "smarts": [
+            1,
+            2
+          ],
+          "reputation": [
+            1,
+            2
+          ],
+          "stress": [
+            2,
+            4
+          ]
+        },
+        "failChanceBase": 0.06,
+        "failText": "Jadwal kuliah bentrok dan mahasiswa mengeluhkan materi yang terlalu padat.",
+        "successText": "Perkuliahan berjalan lancar dan mendapat evaluasi tinggi dari mahasiswa."
+      },
+      {
+        "id": "lec_publish_journal",
+        "label": "Publikasi Jurnal Terakreditasi",
+        "description": "Menulis dan mengirimkan artikel ilmiah ke jurnal nasional/internasional bereputasi.",
+        "difficulty": "menengah",
+        "statCheck": "smarts",
+        "riskHint": "Menengah · Paper +1 (syarat naik JFA), Smarts +2–3, Rep +3–5",
+        "effects": {
+          "smarts": [
+            2,
+            3
+          ],
+          "reputation": [
+            3,
+            5
+          ],
+          "stress": [
+            4,
+            7
+          ]
+        },
+        "failChanceBase": 0.22,
+        "failText": "Artikel dikembalikan oleh reviewer jurnal karena metodologi perlu revisi besar.",
+        "successText": "Artikel ilmiah Anda resmi terbit di jurnal terakreditasi! Angka kredit Dikti bertambah."
+      },
+      {
+        "id": "lec_conference",
+        "label": "Pembicara Konferensi Ilmiah Internasional",
+        "description": "Memaparkan temuan riset di hadapan pakar dan akademisi lintas negara.",
+        "minTier": 2,
+        "difficulty": "tinggi",
+        "statCheck": "smarts",
+        "isMajorIssue": true,
+        "riskHint": "Tinggi · Masuk Berita, Rep +6–11, Prestise naik, honorarium pakar",
+        "effects": {
+          "reputation": [
+            6,
+            11
+          ],
+          "smarts": [
+            2,
+            4
+          ],
+          "money": [
+            2500,
+            6000
+          ],
+          "stress": [
+            5,
+            8
+          ]
+        },
+        "failChanceBase": 0.26,
+        "failText": "Presentasi Anda mendapat sanggahan keras dari panelis senior.",
+        "successText": "Paparan ilmiah Anda mendapat tepuk tangan panjang dan dikutip media nasional!"
+      }
+    ]
+  },
+  {
     "id": "athlete",
     "name": "Olahragawan Profesional",
     "cluster": "public_media",

@@ -81,6 +81,7 @@ import {
 } from '@/engine/entertainment';
 import {
   ActiveCrisis,
+  ActiveResearchGrant,
   BookGenre,
   BookPublisher,
   CareerAction,
@@ -93,6 +94,7 @@ import {
   EducationStage,
   EventChoice,
   EventOutcome,
+  ExpertInvite,
   FriendState,
   GameEvent,
   GameState,
@@ -1186,7 +1188,7 @@ export function advanceTime(state: GameState): GameState {
         title: `Pintu ${fl.contestLabel} Resmi Dibuka!`,
         description: `${country.name} memasuki Tahun ${ewNow.termYear}/${ewNow.termLength}. Ini momen Anda untuk mencalonkan diri atau melakukan comeback politik.`,
         nextSteps: [
-          'Buka menu Hidup → 12 Jalur Profesi lalu pilih target jabatan Anda.',
+          'Buka menu Hidup → 13 Jalur Profesi lalu pilih target jabatan Anda.',
           'Pastikan Reputasi, Acceptance Rate, dan dana kampanye siap sebelum bertarung.',
         ],
         ctaLabel: 'Buka Karier',
@@ -1212,6 +1214,107 @@ export function advanceTime(state: GameState): GameState {
       const elder = getElderStatus(nextChar.reputation);
       nextChar.money += elder.annualHonorarium;
       newsNotes += ` Honorarium ${elder.title}: +$${elder.annualHonorarium.toLocaleString()}.`;
+    }
+
+    // ── Guru Besar / Profesor: Tunjangan, Pencabutan Senat, Demand Saksi Ahli & Prof. (H.C.) ──
+    const profStatus = nextChar.professorStatus ?? 'none';
+    if (profStatus !== 'none' && (nextChar.prisonYearsLeft ?? 0) > 0) {
+      nextChar.professorStatus = 'none';
+      nextChar.pendingExpertInvite = null;
+      nextChar.activeResearchGrant = null;
+      nextChar.prestige = clamp((nextChar.prestige ?? 0) - 12, 0, 100);
+      const revTitle = `Senat Akademik Cabut Gelar Profesor ${nextChar.name}`;
+      nextNews = [
+        {
+          id: `news_prof_rev_${uid()}`,
+          year: nextYear,
+          kind: 'current',
+          category: 'public',
+          headline: revTitle,
+          summary: `Dewan Guru Besar secara resmi mencabut status Profesor milik ${nextChar.name} akibat vonis hukum penjara.`,
+          source: 'Warta Dikti & Senat',
+        },
+        ...nextNews,
+      ];
+      newsNotes += ` SKANDAL AKADEMIK: Senat resmi mencabut gelar Profesor Anda karena vonis penjara (Prestise -12).`;
+    } else if (profStatus !== 'none') {
+      if (profStatus === 'functional') {
+        nextChar.money += 12000;
+        newsNotes += ` Tunjangan Kehormatan Guru Besar: +$12,000.`;
+      }
+      // Demand-based Expert Witness / Policy Consultant Invite
+      if (!nextChar.pendingExpertInvite && Math.random() < (country.politics.corruption >= 55 || country.politics.stability <= 55 ? 0.42 : 0.28)) {
+        const invitePool: Array<{ requester: string; topic: string; fee: number; bribeBonus: number }> = [
+          {
+            requester: 'Mahkamah Konstitusi & Peradilan Tinggi',
+            topic: 'Saksi Ahli Uji Materi Undang-Undang & Sengketa Hukum Strategis',
+            fee: randRange(4500, 8500),
+            bribeBonus: randRange(12000, 24000),
+          },
+          {
+            requester: 'Komisi Parlemen Nasional',
+            topic: 'Kajian Akademik RUU Reformasi Fiskal & Tata Kelola Negara',
+            fee: randRange(4000, 7500),
+            bribeBonus: randRange(10000, 22000),
+          },
+          {
+            requester: 'Kementerian & Dewan Ekonomi Nasional',
+            topic: 'Konsultan Ahli Mitigasi Krisis & Strategi Pembangunan Jangka Panjang',
+            fee: randRange(5000, 9500),
+            bribeBonus: randRange(14000, 28000),
+          },
+        ];
+        const picked = invitePool[Math.floor(Math.random() * invitePool.length)];
+        const invite: ExpertInvite = {
+          id: `exp_inv_${uid()}`,
+          year: nextYear,
+          requester: picked.requester,
+          topic: picked.topic,
+          fee: picked.fee,
+          bribeBonus: picked.bribeBonus,
+        };
+        nextChar.pendingExpertInvite = invite;
+        newsNotes += ` UNDANGAN AHLI: ${picked.requester} mengundang Anda sebagai Saksi Ahli/Konsultan (cek Panel Profesor di Karier).`;
+      }
+    } else if (
+      nextChar.age >= 50 &&
+      nextChar.reputation >= 92 &&
+      nextChar.smarts >= 85 &&
+      ((nextChar.publishedBooks?.length ?? 0) >= 1 || (nextChar.peakPoliticalTier ?? 0) >= 7) &&
+      !nextChar.criminalRecord &&
+      (nextChar.prisonYearsLeft ?? 0) === 0 &&
+      Math.random() < 0.12
+    ) {
+      nextChar.professorStatus = 'honorary';
+      nextChar.prestige = clamp((nextChar.prestige ?? 0) + 8, 0, 100);
+      const hcHeadline = `Universitas Terkemuka Anugerahkan Gelar Prof. (H.C.) kepada ${nextChar.name}`;
+      nextNews = [
+        {
+          id: `news_prof_hc_${uid()}`,
+          year: nextYear,
+          kind: 'current',
+          category: 'public',
+          headline: hcHeadline,
+          summary: `Atas kontribusi luar biasa di kancah nasional dan karya pemikiran strategisnya, ${nextChar.name} dikukuhkan sebagai Profesor Kehormatan (Honoris Causa).`,
+          source: 'Warta Dikti & Nasional',
+        },
+        ...nextNews,
+      ];
+      newsNotes += ` PENGHARGAAN TERTINGGI: Anda dianugerahi gelar Profesor Kehormatan Prof. (H.C.) (Prestise +8)!`;
+      if (!milestoneInfo) {
+        milestoneInfo = {
+          badge: 'Profesor Kehormatan',
+          title: 'Pengukuhan Prof. (H.C.)!',
+          description: `Senat universitas terkemuka di ${country.name} menganugerahkan gelar Profesor Kehormatan (Honoris Causa) atas dedikasi dan pengaruh nasional Anda.`,
+          nextSteps: [
+            'Gelar Prof. (H.C.) kini tersemat di nama Anda dan membuka akses Panel Profesor.',
+            'Anda berpeluang diundang sebagai Saksi Ahli negara, memimpin Riset Nasional, dan menerbitkan buku Internasional.',
+          ],
+          ctaLabel: 'Buka Panel Profesor',
+          ctaTab: 'career',
+          ctaSubPage: 'careers',
+        };
+      }
     }
     if (nextAge >= 12) {
       if (resolved.breakingArticles.length > 0) {
@@ -2222,6 +2325,26 @@ export function getPromotionChecklist(state: GameState): PromotionChecklist | nu
     });
   }
 
+  if (def.id === 'lecturer') {
+    const papers = char.papersPublished ?? 0;
+    const hasS3 = (char.degrees ?? []).some((d) => d.level === 'S3');
+    const academicBooks = (char.publishedBooks ?? []).filter((b) => b.genre === 'academic' || b.genre === 'critique').length;
+    if (nextTier.tier === 2) {
+      items.push({ label: `Masa dinas Asisten Ahli: ${yearsInTier}/2 thn`, met: yearsInTier >= 2 });
+      items.push({ label: `Publikasi Paper/Jurnal: ${papers}/2`, met: papers >= 2 });
+    } else if (nextTier.tier === 3) {
+      items.push({ label: `Wajib lulus S3 (Dr.)`, met: hasS3 });
+      items.push({ label: `Publikasi Paper/Jurnal: ${papers}/5`, met: papers >= 5 });
+      items.push({ label: `Buku Ilmiah/Kajian terbit: ${academicBooks}/1`, met: academicBooks >= 1 });
+    } else if (nextTier.tier === 4) {
+      items.push({ label: `Masa dinas Lektor Kepala: ${yearsInTier}/2 thn`, met: yearsInTier >= 2 });
+      items.push({ label: `Wajib lulus S3 (Dr.)`, met: hasS3 });
+      items.push({ label: `Publikasi Paper/Jurnal: ${papers}/8`, met: papers >= 8 });
+      items.push({ label: `Buku Ilmiah/Kajian terbit: ${academicBooks}/1`, met: academicBooks >= 1 });
+      items.push({ label: `Etika Publik ≥ 75 & bersih kriminal`, met: (char.publicEthics ?? 85) >= 75 && !char.criminalRecord });
+    }
+  }
+
   if (def.id === 'athlete') {
     items.push({ label: `Kesehatan: ${char.health}/70`, met: char.health >= 70 });
     items.push({ label: `Kebugaran: ${char.fitness ?? 55}/65`, met: (char.fitness ?? 55) >= 65 });
@@ -2323,18 +2446,47 @@ function attemptPromotionRaw(state: GameState): GameState {
   char.peakCareerTitle = nextTier.title;
   char.happiness = clamp(char.happiness + 8, 0, 100);
 
+  let nextNews = state.news ?? [];
+  let promoMsg = `Selamat! Anda dipromosikan menjadi ${nextTier.title}.`;
+  let promoTitle = `Promosi: ${nextTier.title}`;
+
+  if (def.id === 'lecturer' && nextTier.tier === 4) {
+    char.professorStatus = 'functional'; // Otomatis upgrade dari honorary jika ada (anti-clash!)
+    char.prestige = clamp((char.prestige ?? 10) + 10, 0, 100);
+    char.reputation = clamp(char.reputation + 8, 0, 100);
+    const country = state.countries[char.countryId];
+    const profName = formatNameWithDegrees(char.name, char.degrees, char.hasDegree, char.universityMajor, 'functional');
+    const headline = `PENGUKUHAN GURU BESAR: ${profName} Resmi Menyandang Jabatan Profesor Dikti!`;
+    nextNews = [
+      {
+        id: `news_${uid()}`,
+        year: state.currentYear,
+        kind: 'current' as const,
+        category: 'public' as const,
+        headline,
+        summary: `Sidang Senat Akademik resmi mengukuhkan ${profName} sebagai Guru Besar berkat rekam jejak riset, jurnal, dan kontribusi keilmuan nasional.`,
+        source: getCountryFlavor(country.id).newspaperTitle,
+      },
+      ...nextNews,
+    ].slice(0, 16);
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, true);
+    promoTitle = `Pengukuhan Guru Besar: ${profName}`;
+    promoMsg = `ORASI ILMIAH & PENGUKUHAN! Anda resmi menyandang jabatan fungsional Profesor (${profName}) — Tunjangan Guru Besar +$12K/thn, Prestise +10, & aksi khusus Profesor kini terbuka!${spill.note}`;
+  }
+
   return {
     ...state,
     character: char,
-    lastActionFeedback: `Selamat! Anda dipromosikan menjadi ${nextTier.title}.`,
+    news: nextNews,
+    lastActionFeedback: promoMsg,
     timeline: [
       {
         id: uid(),
         year: state.currentYear,
         age: char.age,
         type: 'career',
-        title: `Promosi: ${nextTier.title}`,
-        detail: `Gaji tahunan naik menjadi $${nextTier.salary.toLocaleString()}.`,
+        title: promoTitle,
+        detail: `${promoMsg} Gaji tahunan: $${nextTier.salary.toLocaleString()}.`,
         mood: 'good',
       },
       ...state.timeline,
@@ -2552,6 +2704,9 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
   if (ef.reputation) char.reputation = clamp(char.reputation + randRange(ef.reputation[0], ef.reputation[1]), 0, 100);
   if (ef.heat) char.heat = clamp(char.heat + randRange(ef.heat[0], ef.heat[1]), 0, 100);
   if (ef.addFlag) char.flags = Array.from(new Set([...char.flags, ef.addFlag]));
+  if (action.id === 'lec_publish_journal') {
+    char.papersPublished = (char.papersPublished ?? 0) + 1;
+  }
   let polarNote = '';
   if (char.careerId === 'politician') {
     const curApp = char.approvalRating ?? 35;
@@ -7144,6 +7299,18 @@ export function performEducationAction(state: GameState, actionId: EducationActi
       }
       msg = `Aktif di ${def.label}: Reputasi +${repGain}, Smarts +${smGain} (Stres naik, Health -2).${extra}`;
       statChanges.unshift({ label: `Rep +${repGain}`, tone: 'pos' }, { label: `Smarts +${smGain}`, tone: 'pos' });
+    } else if (actionId === 'teen_intern' || actionId === 'uni_intern') {
+      const pay = actionId === 'uni_intern' ? randRange(700, 1100) : randRange(260, 440);
+      const smGain = actionId === 'uni_intern' ? randRange(2, 3) : 1;
+      char.money += pay;
+      char.smarts = clamp(char.smarts + smGain, 0, 100);
+      char.reputation = clamp(char.reputation + 2, 0, 100);
+      char.stress = clamp(char.stress + 4, 0, 100);
+      msg =
+        actionId === 'uni_intern'
+          ? `Magang & Asisten Dosen selesai: +$${pay.toLocaleString()}, Smarts +${smGain}, Rep +2 (modal pengalaman kerja).`
+          : `Magang Paruh Waktu SMA selesai: tabungan +$${pay.toLocaleString()}, Smarts +${smGain}, Rep +2.`;
+      statChanges.push({ label: `+$${pay.toLocaleString()}`, tone: 'pos' }, { label: `Smarts +${smGain}`, tone: 'pos' });
     } else if (actionId === 'find_classmate') {
       if (char.friends.length >= 10) {
         return { ...state, lastActionFeedback: 'Daftar pertemanan Anda sudah penuh (maks 10 teman).' };
@@ -7425,7 +7592,7 @@ export const BOOK_PUBLISHERS: BookPublisherMeta[] = [
 
 export function getAvailableBookGenres(char: GameState['character']): BookGenreOption[] {
   const name = char.name;
-  const titled = formatNameWithDegrees(char.name, char.degrees);
+  const titled = formatNameWithDegrees(char.name, char.degrees, undefined, undefined, char.professorStatus);
   const hasDegree = (char.degrees ?? []).length > 0;
   const isFormerInmate = char.criminalRecord || (char.prisonYearsLeft ?? 0) > 0;
   const cid = char.careerId;
@@ -7491,22 +7658,30 @@ export function getAvailableBookGenres(char: GameState['character']): BookGenreO
     return opts;
   }
 
-  if (cid === 'doctor' || cid === 'teacher') {
+  if (cid === 'doctor' || cid === 'teacher' || cid === 'lecturer') {
     opts.push(
       {
         id: 'academic',
-        label: cid === 'doctor' ? 'Buku Ilmiah & Riset Klinis' : 'Buku Ilmiah & Pendidikan',
+        label: cid === 'doctor' ? 'Buku Ilmiah & Riset Klinis' : cid === 'lecturer' ? 'Monograf Ilmiah & Kajian Dikti' : 'Buku Ilmiah & Pendidikan',
         desc: 'Karya ilmiah rujukan akademisi dan praktisi.',
         suggestedTitle:
-          cid === 'doctor' ? `Pendekatan Klinis & Kesehatan Masyarakat` : `Transformasi Pendidikan & Kurikulum Modern`,
+          cid === 'doctor'
+            ? `Pendekatan Klinis & Kesehatan Masyarakat`
+            : cid === 'lecturer'
+              ? `Epistemologi & Inovasi Riset Nasional: ${titled}`
+              : `Transformasi Pendidikan & Kurikulum Modern`,
         riskTag: 'Naikkan Smarts & Prestise',
       },
       {
         id: 'guide',
-        label: cid === 'doctor' ? 'Panduan Kesehatan Populer' : 'Panduan Belajar & Karier',
-        desc: 'Buku praktis yang mudah diakses masyarakat luas.',
+        label: cid === 'doctor' ? 'Panduan Kesehatan Populer' : cid === 'lecturer' ? 'Buku Ajar & Metodologi Riset' : 'Panduan Belajar & Karier',
+        desc: 'Buku praktis yang mudah diakses masyarakat luas dan mahasiswa.',
         suggestedTitle:
-          cid === 'doctor' ? `Hidup Sehat & Pencegahan Dini untuk Keluarga` : `Peta Jalan Meraih Prestasi Akademik`,
+          cid === 'doctor'
+            ? `Hidup Sehat & Pencegahan Dini untuk Keluarga`
+            : cid === 'lecturer'
+              ? `Metodologi Riset & Penulisan Jurnal Ilmiah`
+              : `Peta Jalan Meraih Prestasi Akademik`,
         riskTag: 'Royalti pasif stabil',
       }
     );
@@ -7626,7 +7801,7 @@ export function publishBook(
   options?: { genre: BookGenre; publisher: BookPublisher; customTitle?: string }
 ): GameState {
   const char = state.character;
-  const eligibleCareers: CareerId[] = ['teacher', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur', 'police', 'military', 'prosecutor', 'athlete'];
+  const eligibleCareers: CareerId[] = ['teacher', 'lecturer', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur', 'police', 'military', 'prosecutor', 'athlete'];
   if (char.age < 18) {
     return { ...state, lastActionFeedback: 'Publikasi buku baru tersedia mulai usia 18 tahun.' };
   }
@@ -7643,10 +7818,11 @@ export function publishBook(
 
   const pubMeta = BOOK_PUBLISHERS.find((p) => p.id === (options?.publisher ?? 'indie')) ?? BOOK_PUBLISHERS[0];
   const hasPostgrad = (char.degrees ?? []).some((d) => d.level === 'S2' || d.level === 'S3');
-  if (pubMeta.minRep && char.reputation < pubMeta.minRep && !(pubMeta.allowPostgradBypass && hasPostgrad)) {
+  const isProfessor = char.professorStatus === 'functional' || char.professorStatus === 'honorary';
+  if (pubMeta.minRep && char.reputation < pubMeta.minRep && !(pubMeta.allowPostgradBypass && (hasPostgrad || isProfessor))) {
     return {
       ...state,
-      lastActionFeedback: `${pubMeta.label} membutuhkan Reputasi minimal ${pubMeta.minRep}% atau gelar S2/S3.`,
+      lastActionFeedback: `${pubMeta.label} membutuhkan Reputasi minimal ${pubMeta.minRep}% atau gelar S2/S3/Profesor.`,
     };
   }
   if (char.money < pubMeta.cost) {
@@ -7666,7 +7842,7 @@ export function publishBook(
 
     // Seleksi naskah untuk Penerbit Mayor (bisa ditolak jika Smarts & Rep rendah)
     if (pubMeta.id === 'major') {
-      const acceptOdds = clamp(0.42 + (ch.smarts - 50) * 0.008 + (ch.reputation - 40) * 0.006, 0.25, 0.94);
+      const acceptOdds = clamp(0.42 + (ch.smarts - 50) * 0.008 + (ch.reputation - 40) * 0.006 + (isProfessor ? 0.12 : 0), 0.25, 0.96);
       if (Math.random() > acceptOdds) {
         const refund = Math.round(pubMeta.cost * 0.7);
         ch.money += refund;
@@ -7698,8 +7874,9 @@ export function publishBook(
     const socialBoost = Math.min(18, Math.round(Math.log10(Math.max(10, smFollowers)) * 3.2));
     const pubBonus = pubMeta.id === 'international' ? 18 : pubMeta.id === 'major' ? 10 : 0;
     const dramaBonus = chosenGenreOpt.id === 'memoir' && (ch.criminalRecord || ch.isPoliticalElder || ch.careerTier >= 4) ? 12 : 0;
+    const profBonus = isProfessor ? 8 : 0;
     const score = clamp(
-      Math.round(ch.smarts * 0.35 + ch.reputation * 0.3 + socialBoost + pubBonus + dramaBonus + randRange(-14, 16)),
+      Math.round(ch.smarts * 0.35 + ch.reputation * 0.3 + socialBoost + pubBonus + dramaBonus + profBonus + randRange(-14, 16)),
       15,
       99
     );
@@ -8883,6 +9060,425 @@ export function performPostPrisonArc(
     };
   });
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// GURU BESAR / PROFESOR: AKSI AKTIF & BERBASIS DEMAND NEGARA
+// ═══════════════════════════════════════════════════════════════════════════
+
+export function respondExpertInvite(
+  state: GameState,
+  choice: 'independent' | 'biased' | 'decline'
+): GameState {
+  const char0 = state.character;
+  const invite = char0.pendingExpertInvite;
+  if (!invite) {
+    return { ...state, lastActionFeedback: 'Tidak ada undangan Saksi Ahli atau Konsultan yang aktif saat ini.' };
+  }
+  if ((char0.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: 'Tidak dapat memenuhi undangan Saksi Ahli saat sedang menjalani masa tahanan.' };
+  }
+
+  const char = {
+    ...char0,
+    socialMedia: char0.socialMedia ? { ...char0.socialMedia } : undefined,
+    pendingExpertInvite: null,
+  };
+  const titled = formatNameWithDegrees(char.name, char.degrees, undefined, undefined, char.professorStatus);
+
+  if (choice === 'decline') {
+    const msg = `Anda menolak undangan ${invite.requester} (${invite.topic}) demi menjaga fokus riset dan waktu istirahat.`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: 'Tolak Undangan Saksi Ahli', detail: msg, mood: 'neutral' },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  if (choice === 'independent') {
+    char.money += invite.fee;
+    char.reputation = clamp(char.reputation + 5, 0, 100);
+    char.prestige = clamp((char.prestige ?? 0) + 3, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 50) + 4, 0, 100);
+    char.stress = clamp(char.stress + 4, 0, 100);
+    const headline = `${titled} Beri Keterangan Ahli Independen di ${invite.requester}`;
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, true);
+    const msg = `SAKSI AHLI INDEPENDEN! Paparan objektif Anda di ${invite.requester} dipuji publik (+$${invite.fee.toLocaleString()}, Rep +5, Prestise +3, Stres +4).${spill.note}`;
+    const newsArticle: NewsArticle = {
+      id: `news_exp_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category: 'politics',
+      headline,
+      summary: `Keterangan ilmiah ${titled} mengenai ${invite.topic} menjadi rujukan kunci dalam pengambilan keputusan negara.`,
+      source: 'Warta Nasional',
+    };
+    return {
+      ...state,
+      character: char,
+      news: [newsArticle, ...(state.news ?? [])].slice(0, 40),
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'career',
+          title: `Saksi Ahli: ${invite.requester}`,
+          detail: msg,
+          mood: 'good',
+          statChanges: [
+            { label: `+$${invite.fee.toLocaleString()}`, tone: 'pos' },
+            { label: 'Rep +5', tone: 'pos' },
+            { label: 'Prestise +3', tone: 'pos' },
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  // choice === 'biased' (Titipan / Pesanan Elit)
+  const totalPay = invite.fee + invite.bribeBonus;
+  char.money += totalPay;
+  char.publicEthics = clamp((char.publicEthics ?? 50) - 8, 0, 100);
+  char.stress = clamp(char.stress + 6, 0, 100);
+  const leaked = Math.random() < 0.42;
+  if (leaked) {
+    char.reputation = clamp(char.reputation - 9, 0, 100);
+    char.prestige = clamp((char.prestige ?? 0) - 5, 0, 100);
+    char.heat = clamp(char.heat + 12, 0, 100);
+    const headline = `Kontroversi: Kajian Ahli ${titled} Dituding Pesanan Kelompok Kepentingan`;
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, false);
+    const msg = `KAJIAN TITIPAN BOCOR! Anda menerima +$${totalPay.toLocaleString()}, tetapi media mengendus konflik kepentingan (Rep -9, Prestise -5, Heat +12).${spill.note}`;
+    const newsArticle: NewsArticle = {
+      id: `news_exp_leak_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category: 'politics',
+      headline,
+      summary: `Sejumlah akademisi dan pengamat mengkritik keterangan ahli ${titled} di ${invite.requester} yang dinilai bias.`,
+      source: 'Investigasi Media',
+    };
+    return {
+      ...state,
+      character: char,
+      news: [newsArticle, ...(state.news ?? [])].slice(0, 40),
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'career',
+          title: 'Skandal Kajian Ahli Titipan',
+          detail: msg,
+          mood: 'bad',
+          statChanges: [
+            { label: `+$${totalPay.toLocaleString()}`, tone: 'pos' },
+            { label: 'Rep -9', tone: 'neg' },
+            { label: 'Heat +12', tone: 'neg' },
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  char.heat = clamp(char.heat + 7, 0, 100);
+  char.reputation = clamp(char.reputation - 2, 0, 100);
+  const msg = `KAJIAN PESANAN BERHASIL! Lobi berjalan senyap; Anda menerima honor & bonus +$${totalPay.toLocaleString()} (Heat +7, Etika Publik -8).`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'career',
+        title: `Konsultan Elit: ${invite.requester}`,
+        detail: msg,
+        mood: 'neutral',
+        statChanges: [
+          { label: `+$${totalPay.toLocaleString()}`, tone: 'pos' },
+          { label: 'Heat +7', tone: 'neg' },
+        ],
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function proposeResearchGrant(state: GameState): GameState {
+  const char0 = state.character;
+  const isProf = char0.professorStatus === 'functional' || char0.professorStatus === 'honorary';
+  if (!isProf) {
+    return { ...state, lastActionFeedback: 'Hibah Riset Strategis Nasional khusus untuk penyandang gelar Profesor.' };
+  }
+  if ((char0.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: 'Tidak dapat mengajukan proposal riset saat berada di penjara.' };
+  }
+  if (char0.activeResearchGrant) {
+    return { ...state, lastActionFeedback: `Anda masih memiliki riset aktif: "${char0.activeResearchGrant.title}". Selesaikan terlebih dahulu.` };
+  }
+
+  return guardedAction(state, 'prof:propose_grant', 2, 'Ajukan Proposal Riset Nasional', () => {
+    const char = { ...char0 };
+    const papers = char.papersPublished ?? 0;
+    const odds = clamp(0.46 + (char.smarts - 70) * 0.01 + papers * 0.035 + (char.reputation - 60) * 0.005, 0.30, 0.92);
+    if (Math.random() > odds) {
+      char.stress = clamp(char.stress + 5, 0, 100);
+      const msg = `Proposal hibah riset Anda belum lolos seleksi panel Dikti tahun ini (peluang ${Math.round(odds * 100)}%, Stres +5). Perkuat publikasi jurnal & Smarts lalu ajukan lagi.`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: 'Proposal Hibah Belum Lolos', detail: msg, mood: 'bad' },
+          ...state.timeline,
+        ],
+      };
+    }
+
+    const topics = [
+      'Arsitektur Ketahanan Energi & Transisi Hijau Nasional',
+      'Model Mitigasi Inflasi & Stabilitas Fiskal Jangka Panjang',
+      'Kedaulatan Digital, AI Publik & Keamanan Siber Negara',
+      'Reformasi Sistem Kesehatan & Pencegahan Wabah Terpadu',
+      'Peta Jalan Hilirisasi Industri & Daya Saing Global',
+    ];
+    const title = topics[Math.floor(Math.random() * topics.length)];
+    const grantAmount = randRange(16000, 36000);
+    const grant: ActiveResearchGrant = {
+      id: `grant_${uid()}`,
+      title,
+      grantAmount,
+      startedYear: state.currentYear,
+    };
+    char.activeResearchGrant = grant;
+    char.stress = clamp(char.stress + 3, 0, 100);
+    const msg = `PROPOSAL HIBAH LOLOS! Panel Dikti menyetujui riset "${title}" dengan pendanaan $${grantAmount.toLocaleString()}. Lanjutkan eksekusi & publikasi di Panel Profesor!`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: 'Hibah Riset Nasional Disetujui', detail: msg, mood: 'good' },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function completeResearchGrant(state: GameState): GameState {
+  const char0 = state.character;
+  const grant = char0.activeResearchGrant;
+  if (!grant) {
+    return { ...state, lastActionFeedback: 'Belum ada proyek riset aktif. Ajukan proposal hibah terlebih dahulu.' };
+  }
+  if ((char0.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: 'Tidak dapat memublikasikan riset saat berada di penjara.' };
+  }
+
+  return guardedAction(state, 'prof:complete_grant', 1, 'Selesaikan Riset Nasional', () => {
+    const char = {
+      ...char0,
+      socialMedia: char0.socialMedia ? { ...char0.socialMedia } : undefined,
+      activeResearchGrant: null,
+    };
+    const titled = formatNameWithDegrees(char.name, char.degrees, undefined, undefined, char.professorStatus);
+    char.money += grant.grantAmount;
+    char.papersPublished = (char.papersPublished ?? 0) + 1;
+    char.smarts = clamp(char.smarts + 3, 0, 100);
+    char.reputation = clamp(char.reputation + 5, 0, 100);
+    char.prestige = clamp((char.prestige ?? 0) + 4, 0, 100);
+    char.stress = clamp(char.stress + 6, 0, 100);
+    if (char.careerId === 'lecturer') {
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) + 10, 0, 100);
+    }
+
+    const headline = `Riset Strategis ${titled} "${grant.title}" Resmi Dipublikasikan`;
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, true);
+    const msg = `RISET NASIONAL SELESAI! "${grant.title}" terbit di jurnal bereputasi (+$${grant.grantAmount.toLocaleString()}, Paper +1, Smarts +3, Rep +5, Prestise +4).${spill.note}`;
+    const newsArticle: NewsArticle = {
+      id: `news_grant_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category: 'public',
+      headline,
+      summary: `Temuan strategis tim riset yang dipimpin ${titled} menjadi rujukan baru kementerian dan komunitas ilmiah internasional.`,
+      source: 'Jurnal & Warta Dikti',
+    };
+    return {
+      ...state,
+      character: char,
+      news: [newsArticle, ...(state.news ?? [])].slice(0, 40),
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'career',
+          title: 'Publikasi Riset Strategis Nasional',
+          detail: msg,
+          mood: 'good',
+          statChanges: [
+            { label: `+$${grant.grantAmount.toLocaleString()}`, tone: 'pos' },
+            { label: 'Paper +1', tone: 'pos' },
+            { label: 'Rep +5', tone: 'pos' },
+            { label: 'Prestise +4', tone: 'pos' },
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function guideDoctoralStudent(state: GameState): GameState {
+  const char0 = state.character;
+  if (char0.professorStatus !== 'functional') {
+    return { ...state, lastActionFeedback: 'Hanya Guru Besar Fungsional (Prof. Dr.) yang dapat menjadi Promotor Disertasi S3.' };
+  }
+  if ((char0.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: 'Tidak dapat membimbing mahasiswa doktoral saat berada di penjara.' };
+  }
+
+  return guardedAction(state, 'prof:promotor_s3', 2, 'Promotor Disertasi S3', () => {
+    const char = {
+      ...char0,
+      friends: [...(char0.friends ?? [])],
+    };
+    char.doctoralStudentsGuided = (char.doctoralStudentsGuided ?? 0) + 1;
+    char.reputation = clamp(char.reputation + 3, 0, 100);
+    char.prestige = clamp((char.prestige ?? 0) + 2, 0, 100);
+    char.stress = clamp(char.stress + 4, 0, 100);
+    if (char.careerId === 'lecturer') {
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) + 8, 0, 100);
+    }
+
+    let networkNote = '';
+    if (char.friends.length < 10 && Math.random() < 0.45) {
+      const protegeCareer: CareerId = Math.random() < 0.5 ? 'lecturer' : 'politician';
+      const protege = generateFriendForAge(
+        Math.max(27, char.age - randRange(6, 15)),
+        'work',
+        { careerId: protegeCareer, careerTier: 2 },
+        char.countryId
+      );
+      char.friends.push(protege);
+      networkNote = ` Lulusan doktoral Anda, Dr. ${protege.name}, bergabung ke lingkaran jejaring Anda!`;
+    }
+
+    const msg = `PROMOTOR S3 BERHASIL! Kandidat doktor bimbingan Anda resmi lulus (total ${char.doctoralStudentsGuided} doktor bimbingan; Rep +3, Prestise +2).${networkNote}`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'career',
+          title: `Promotor S3 (Ke-${char.doctoralStudentsGuided})`,
+          detail: msg,
+          mood: 'good',
+          statChanges: [
+            { label: 'Rep +3', tone: 'pos' },
+            { label: 'Prestise +2', tone: 'pos' },
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function issueAcademicManifesto(state: GameState): GameState {
+  const char0 = state.character;
+  const isProf = char0.professorStatus === 'functional' || char0.professorStatus === 'honorary';
+  if (!isProf) {
+    return { ...state, lastActionFeedback: 'Maklumat Akademik Nasional hanya dapat dirilis oleh penyandang gelar Profesor.' };
+  }
+  if ((char0.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: 'Tidak dapat merilis maklumat akademik dari dalam penjara.' };
+  }
+
+  return guardedAction(state, 'prof:manifesto', 2, 'Maklumat Akademik Nasional', () => {
+    const char = {
+      ...char0,
+      socialMedia: char0.socialMedia ? { ...char0.socialMedia } : undefined,
+    };
+    const country = state.countries[char.countryId];
+    const titled = formatNameWithDegrees(char.name, char.degrees, undefined, undefined, char.professorStatus);
+    const highTension = country.politics.corruption >= 55 || country.politics.stability <= 55;
+    const lowRuleOfLaw = country.politics.ruleOfLaw < 60;
+
+    let repDelta = highTension ? 7 : 3;
+    let prestigeDelta = highTension ? 4 : 2;
+    let heatDelta = highTension && lowRuleOfLaw ? 8 : 0;
+
+    char.reputation = clamp(char.reputation + repDelta, 0, 100);
+    char.prestige = clamp((char.prestige ?? 0) + prestigeDelta, 0, 100);
+    char.heat = clamp(char.heat + heatDelta, 0, 100);
+    char.stress = clamp(char.stress + 5, 0, 100);
+    if (!highTension) {
+      char.smarts = clamp(char.smarts + 1, 0, 100);
+    }
+
+    const headline = highTension
+      ? `Maklumat Kampus: ${titled} Kritik Tajam Korupsi & Arah Kebijakan ${country.name}`
+      : `${titled} Rilis Maklumat Akademik Dorong Akselerasi Inovasi ${country.name}`;
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, true);
+    const msg = highTension
+      ? `MAKLUMAT MENGGEMA! Kritik tajam Anda terhadap kondisi negara mendapat dukungan luas publik (Rep +${repDelta}, Prestise +${prestigeDelta}${heatDelta ? `, namun penguasa mulai menyorot Anda: Heat +${heatDelta}` : ''}).${spill.note}`
+      : `MAKLUMAT AKADEMIK DIRILIS! Gagasan strategis Anda disambut positif kalangan intelektual (Rep +${repDelta}, Prestise +${prestigeDelta}, Smarts +1).${spill.note}`;
+
+    const newsArticle: NewsArticle = {
+      id: `news_manif_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category: 'politics',
+      headline,
+      summary: highTension
+        ? `Seruan moral ${titled} memicu perdebatan hangat di parlemen dan ruang publik ${country.name}.`
+        : `Naskah akademik ${titled} menyoroti arah pembangunan jangka panjang dan tata kelola modern.`,
+      source: 'Suara Akademia & Nasional',
+    };
+
+    return {
+      ...state,
+      character: char,
+      news: [newsArticle, ...(state.news ?? [])].slice(0, 40),
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'politics',
+          title: 'Maklumat Akademik Nasional',
+          detail: msg,
+          mood: 'good',
+          statChanges: [
+            { label: `Rep +${repDelta}`, tone: 'pos' },
+            { label: `Prestise +${prestigeDelta}`, tone: 'pos' },
+            ...(heatDelta ? [{ label: `Heat +${heatDelta}`, tone: 'neg' as const }] : []),
+          ],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
 
 
 

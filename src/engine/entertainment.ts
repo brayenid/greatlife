@@ -285,6 +285,7 @@ export function getMediaHooks(char: CharacterState): string[] {
 }
 
 export function isEligibleForMediaShow(char: CharacterState): boolean {
+  if (char.professorStatus === 'functional' || char.professorStatus === 'honorary') return true;
   return getMediaHooks(char).length > 0;
 }
 

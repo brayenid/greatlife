@@ -172,7 +172,7 @@ function LayeredPortraitInner({
                     ? '#0284C7'
                     : careerId === 'artist'
                       ? '#9A3412'
-                      : careerId === 'teacher'
+                      : careerId === 'teacher' || careerId === 'lecturer'
                         ? '#374151'
                         : careerId === 'journalist'
                           ? '#44403C'
@@ -536,7 +536,7 @@ function LayeredPortraitInner({
         </g>
       ) : (
         !isBaby &&
-        (casualGlasses || careerId === 'teacher' || careerId === 'journalist' || careerId === 'judge') &&
+        (casualGlasses || careerId === 'teacher' || careerId === 'lecturer' || careerId === 'journalist' || careerId === 'judge') &&
         (glassesStyle === 1 ? (
           <g stroke="#334155" strokeWidth="1.5" fill="none">
             <circle cx="40.5" cy="45" r="5.5" />

@@ -144,8 +144,9 @@ export function getCabinetFitScore(char: CharacterState, country: Country): Cabi
   const samePartyAsPres = !!playerParty && playerParty.id === presPartyId;
   const isOpposition = !!playerParty?.isOppositionLean && !samePartyAsPres;
 
+  const profBonus = char.professorStatus === 'functional' ? 12 : char.professorStatus === 'honorary' ? 6 : 0;
   const techScore = clamp(
-    char.smarts * 0.65 + (char.hasDegree ? 16 : 0) + ((char.degrees ?? []).some((d) => d.level === 'S2') ? 8 : 0) + ((char.degrees ?? []).some((d) => d.level === 'S3') ? 12 : 0) + (playerParty?.techBonus ?? 0) + (char.careerTier >= 2 ? 15 : 0) + (portfolioMatch ? 18 : 0),
+    char.smarts * 0.65 + (char.hasDegree ? 16 : 0) + ((char.degrees ?? []).some((d) => d.level === 'S2') ? 8 : 0) + ((char.degrees ?? []).some((d) => d.level === 'S3') ? 12 : 0) + profBonus + (playerParty?.techBonus ?? 0) + (char.careerTier >= 2 ? 15 : 0) + (portfolioMatch ? 18 : 0),
     0,
     100
   );

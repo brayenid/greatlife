@@ -10,6 +10,7 @@ export type CareerId =
   | 'journalist'
   | 'doctor'
   | 'teacher'
+  | 'lecturer'
   | 'athlete'
   | 'artist'
   | 'criminal'
@@ -628,6 +629,28 @@ export interface CharacterState {
   politicalRightsRevoked?: boolean;
   underworldCred?: number; // 0-100 koneksi dunia bawah tanah
   publishedBooks?: PublishedBookRecord[];
+  professorStatus?: ProfessorStatus;
+  pendingExpertInvite?: ExpertInvite | null;
+  activeResearchGrant?: ActiveResearchGrant | null;
+  doctoralStudentsGuided?: number;
+}
+
+export type ProfessorStatus = 'none' | 'functional' | 'honorary';
+
+export interface ExpertInvite {
+  id: string;
+  year: number;
+  requester: string; // e.g. 'Mahkamah Agung', 'Komisi DPR', 'Kementerian Keuangan'
+  topic: string;
+  fee: number;
+  bribeBonus: number;
+}
+
+export interface ActiveResearchGrant {
+  id: string;
+  title: string;
+  grantAmount: number;
+  startedYear: number;
 }
 
 export type BookGenre = 'academic' | 'memoir' | 'guide' | 'critique' | 'fiction';

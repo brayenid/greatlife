@@ -18,10 +18,12 @@ export type EducationActionId =
   | 'teen_rebel'
   | 'uni_prep'
   | 'student_org'
+  | 'teen_intern'
   | 'peer_flirt'
   | 'vandalism'
   | 'uni_research'
   | 'uni_bem'
+  | 'uni_intern'
   | 'proxy_attend'
   | 'plagiarism'
   | 'academic_journal'
@@ -37,15 +39,17 @@ export interface EducationActionDef {
 
 export const EDUCATION_ACTIONS: EducationActionDef[] = [
   // Positif
-  { id: 'study_hard', label: 'Belajar Giat', hint: 'Smarts naik, Stres bertambah', tone: 'pos', stages: ['sd', 'smp', 'sma'] },
-  { id: 'competition', label: 'Ikut Lomba', hint: 'Smarts & Reputasi naik, melelahkan', tone: 'pos', stages: ['sd', 'smp'] },
-  { id: 'extracurricular', label: 'Ekstrakurikuler', hint: 'Reputasi & Happy naik, Stres naik', tone: 'pos', stages: ['smp'] },
-  { id: 'uni_prep', label: 'Bimbel Kuliah', hint: 'Smarts naik besar, Stres naik', tone: 'pos', stages: ['sma'] },
-  { id: 'student_org', label: 'Pengurus OSIS', hint: 'Reputasi naik kuat, waktu tersita', tone: 'pos', stages: ['sma'] },
-  { id: 'uni_research', label: 'Riset Akademik', hint: 'Smarts & Reputasi naik, Stres tinggi', tone: 'pos', stages: ['university'] },
-  { id: 'uni_bem', label: 'Aktivitas BEM', hint: 'Reputasi & modal politik naik, melelahkan', tone: 'pos', stages: ['university'] },
-  { id: 'academic_journal', label: 'Jurnal Ilmiah', hint: 'Smarts +4, Reputasi +3, Stres +6', tone: 'pos', stages: ['university'] },
-  { id: 'academic_seminar', label: 'Seminar Kampus', hint: 'Smarts +2, Reputasi +3 ($200)', tone: 'pos', stages: ['university'] },
+  { id: 'study_hard', label: 'Belajar Giat', hint: 'Smarts & nilai rapor naik, Stres ringan', tone: 'pos', stages: ['sd', 'smp', 'sma'] },
+  { id: 'competition', label: 'Olimpiade & Lomba', hint: 'Peluang Piagam Prestasi, Smarts & Rep naik', tone: 'pos', stages: ['sd', 'smp', 'sma'] },
+  { id: 'extracurricular', label: 'Ekstrakurikuler', hint: 'Kebugaran, Happy & jejaring teman naik', tone: 'pos', stages: ['sd', 'smp'] },
+  { id: 'uni_prep', label: 'Tryout Intensif UTBK', hint: 'Dongkrak GPA SMA & peluang Beasiswa kuliah', tone: 'pos', stages: ['sma'] },
+  { id: 'student_org', label: 'Pengurus OSIS', hint: 'Kepemimpinan & Reputasi naik (bekal BEM/Politik)', tone: 'pos', stages: ['smp', 'sma'] },
+  { id: 'teen_intern', label: 'Magang Paruh Waktu', hint: 'Tabungan awal +$350 & pengalaman kerja remaja', tone: 'pos', stages: ['sma'] },
+  { id: 'uni_research', label: 'Riset & Paper', hint: 'Tulis paper ilmiah (+Paper, peluang Hibah Riset)', tone: 'pos', stages: ['university'] },
+  { id: 'uni_bem', label: 'Organisasi BEM', hint: 'Jejaring politik & Reputasi naik (trade-off IPK)', tone: 'pos', stages: ['university'] },
+  { id: 'uni_intern', label: 'Magang & Asisten Dosen', hint: 'Pengalaman industri +$850 & IPK/Smarts terjaga', tone: 'pos', stages: ['university'] },
+  { id: 'academic_journal', label: 'Jurnal Ilmiah', hint: 'Publikasi (+Paper, Smarts +4, Rep +3, syarat Dikti)', tone: 'pos', stages: ['university'] },
+  { id: 'academic_seminar', label: 'Seminar Akademik', hint: 'Smarts +2, Reputasi +3 ($200)', tone: 'pos', stages: ['university'] },
 
   // Netral & Sosial
   { id: 'find_classmate', label: 'Cari Teman', hint: 'Kenalan baru masuk daftar Pertemanan', tone: 'neutral', stages: ['sd', 'smp', 'sma', 'university'] },
@@ -162,22 +166,35 @@ export function getDegreeTitle(major: UniversityMajor, level: DegreeLevel): stri
   return DEGREE_SUFFIX[major]?.[level] ?? (level === 'S3' ? 'Dr.' : level === 'S2' ? 'M.Si.' : 'S.Sos.');
 }
 
-export function formatNameWithDegrees(name: string, degrees?: DegreeRecord[], fallbackHasDegree?: boolean, fallbackMajor?: UniversityMajor): string {
+export function formatNameWithDegrees(
+  name: string,
+  degrees?: DegreeRecord[],
+  fallbackHasDegree?: boolean,
+  fallbackMajor?: UniversityMajor,
+  professorStatus?: 'none' | 'functional' | 'honorary'
+): string {
   const list = degrees && degrees.length > 0
     ? degrees
     : fallbackHasDegree
       ? [{ level: 'S1' as DegreeLevel, major: fallbackMajor ?? 'none', title: getDegreeTitle(fallbackMajor ?? 'none', 'S1'), year: 0 }]
       : [];
-  if (list.length === 0) return name;
   const hasDr = list.some((d) => d.level === 'S3');
   const suffixes = Array.from(new Set(list.filter((d) => d.level !== 'S3').map((d) => d.title)));
-  const prefix = hasDr ? 'Dr. ' : '';
+  let prefix = '';
+  if (professorStatus === 'functional') {
+    prefix = hasDr ? 'Prof. Dr. ' : 'Prof. ';
+  } else if (professorStatus === 'honorary') {
+    prefix = hasDr ? 'Prof. (H.C.) Dr. ' : 'Prof. (H.C.) ';
+  } else if (hasDr) {
+    prefix = 'Dr. ';
+  }
   const suffixStr = suffixes.length > 0 ? `, ${suffixes.join(', ')}` : '';
   return `${prefix}${name}${suffixStr}`;
 }
 
 export interface CareerDegreeReq {
   anyS1?: boolean;
+  anyS2?: boolean;
   majors?: UniversityMajor[];
   label: string;
 }
@@ -193,6 +210,8 @@ export function getCareerDegreeRequirement(careerId: CareerId): CareerDegreeReq 
       return { majors: ['law_politics'], label: 'Wajib lulusan Hukum & Politik (S.H.)' };
     case 'teacher':
       return { anyS1: true, label: 'Wajib lulusan Sarjana (S1)' };
+    case 'lecturer':
+      return { anyS2: true, label: 'Wajib lulusan Magister (S2) sesuai aturan Dikti' };
     default:
       return null;
   }
@@ -208,6 +227,17 @@ export function meetsCareerDegreeRequirement(char: CharacterState, careerId: Car
       : char.hasDegree
         ? [{ level: 'S1', major: char.universityMajor, title: getDegreeTitle(char.universityMajor, 'S1'), year: 0 }]
         : [];
+
+  if (req.anyS2) {
+    const hasPostgrad = ownedDegrees.some((d) => d.level === 'S2' || d.level === 'S3');
+    if (!hasPostgrad) {
+      return {
+        ok: false,
+        reason: `${req.label}. Selesaikan pendidikan S2 di menu Pendidikan terlebih dahulu.`,
+      };
+    }
+    return { ok: true };
+  }
 
   if (req.majors && req.majors.length > 0) {
     const hasMatchingMajor = ownedDegrees.some((d) => req.majors!.includes(d.major));
