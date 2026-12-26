@@ -8362,6 +8362,16 @@ export function enactOriginPolicy(state: GameState, proposalId: string): GameSta
   const prop = proposals.find((p) => p.id === proposalId);
   if (!prop) return state;
 
+  const alreadyActive = (char0.enactedPolicies ?? []).find(
+    (ep) => ep.title === prop.title && (ep.yearsRemaining > 0 || ep.yearsRemaining === -1)
+  );
+  if (alreadyActive) {
+    return {
+      ...state,
+      lastActionFeedback: `Kebijakan "${prop.title}" masih aktif berlaku (sisa ${alreadyActive.yearsRemaining} thn).`,
+    };
+  }
+
   return guardedAction(state, `policy:enact:${proposalId}`, 1, prop.title, () => {
     const country = JSON.parse(JSON.stringify(country0)) as Country;
     const budget = char0.stateBudget ? { ...char0.stateBudget } : initStateBudgetForOffice(char0, country);

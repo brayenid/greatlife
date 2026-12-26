@@ -3200,27 +3200,43 @@ export function GameApp() {
                           <span className="text-[11px] text-stone-500">{(character.enactedPolicies ?? []).length} aktif</span>
                         </div>
                         <div className="space-y-2">
-                          {proposals.map((p) => (
-                            <div key={p.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-medium text-stone-900">{p.title}</span>
-                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 uppercase shrink-0">
-                                  {p.level}
-                                </span>
-                              </div>
-                              <div className="text-[11px] text-amber-900">
-                                <strong>Asal-usul:</strong> {p.originIssue}
-                              </div>
-                              <div className="text-[11px] text-stone-600">{p.immediateHint}</div>
-                              <div className="text-[10px] text-emerald-800">Jangka panjang: {p.longTermSummary}</div>
-                              <button
-                                onClick={() => setGame((g) => (g ? enactOriginPolicy(g, p.id) : g))}
-                                className="mt-1 px-3 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold hover:bg-stone-800"
+                          {proposals.map((p) => {
+                            const activePol = (character.enactedPolicies ?? []).find(
+                              (ep) => ep.title === p.title && (ep.yearsRemaining > 0 || ep.yearsRemaining === -1)
+                            );
+                            return (
+                              <div
+                                key={p.id}
+                                className={`rounded-xl border p-2.5 space-y-1 ${
+                                  activePol ? 'border-emerald-200 bg-emerald-50/40' : 'border-stone-200 bg-[#FAF7F0]'
+                                }`}
                               >
-                                Sahkan Kebijakan (Kas {formatMoney(p.budgetCost)})
-                              </button>
-                            </div>
-                          ))}
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-medium text-stone-900">{p.title}</span>
+                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-800 uppercase shrink-0">
+                                    {p.level}
+                                  </span>
+                                </div>
+                                <div className="text-[11px] text-amber-900">
+                                  <strong>Asal-usul:</strong> {p.originIssue}
+                                </div>
+                                <div className="text-[11px] text-stone-600">{p.immediateHint}</div>
+                                <div className="text-[10px] text-emerald-800">Jangka panjang: {p.longTermSummary}</div>
+                                {activePol ? (
+                                  <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-200 text-[11px] font-semibold tabular-nums">
+                                    ✓ Aktif {activePol.yearsRemaining === -1 ? '(Permanen)' : `(sisa ${activePol.yearsRemaining} thn)`}
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => setGame((g) => (g ? enactOriginPolicy(g, p.id) : g))}
+                                    className="mt-1 px-3 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold hover:bg-stone-800"
+                                  >
+                                    Sahkan Kebijakan (Kas {formatMoney(p.budgetCost)})
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
                         </div>
                         {(character.enactedPolicies ?? []).length > 0 && (
                           <div className="pt-1 space-y-1">
