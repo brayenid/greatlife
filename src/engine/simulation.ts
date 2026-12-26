@@ -10363,6 +10363,37 @@ export function startElectionFromCoalition(
   const rivalStyles = ['Petahana Berduit', 'Figur Populis Media', 'Teknokrat Senior', 'Aktivis Bersih'];
   crisis.rivalName = `${rivalFirst} ${rivalLast}`;
   crisis.rivalStyle = rivalStyles[Math.floor(Math.random() * rivalStyles.length)];
+
+  // Mekanik Petahana / Pecah Kongsi: jika mantan Wakil maju mencalonkan diri jadi Kepala, peluang 75% mantan Kepala jadi lawan!
+  let pecahKongsiNote = '';
+  let nextNews = state.news ?? [];
+  const formerBoss = char.politicalPartner?.isPlayerDeputy ? char.politicalPartner : null;
+  if (!draft.isDeputyRole && formerBoss && Math.random() < 0.75) {
+    crisis.rivalName = formerBoss.name;
+    crisis.rivalStyle = 'Mantan Kepala / Petahana ("Pecah Kongsi")';
+    const wasHarmonious = formerBoss.harmony >= 65;
+    char.reputation = clamp(char.reputation + 3, 0, 100);
+    if (wasHarmonious) {
+      char.heat = clamp(char.heat + 4, 0, 100);
+      pecahKongsiNote = ` DRAMA PECAH KONGSI! Mantan atasan Anda (${formerBoss.name}) merasa dikhianati dan maju sebagai petahana melawan Anda!`;
+    } else {
+      pecahKongsiNote = ` PERANG TERBUKA! Setelah lama berseberangan, Anda resmi menantang mantan Kepala Anda (${formerBoss.name}) di panggung pemilu!`;
+    }
+    const pkHeadline = `PECAH KONGSI! ${char.name} Tantang Mantan Kepala ${formerBoss.name} di ${draft.targetTitle}`;
+    nextNews = [
+      {
+        id: `news_${uid()}`,
+        year: state.currentYear,
+        kind: 'current' as const,
+        category: 'politics' as const,
+        headline: pkHeadline,
+        summary: `Mantan pasangan pemerintahan resmi berhadapan langsung di kontestasi ${draft.targetTitle}. Pengamat menyebut ini duel paling panas dekade ini!`,
+        source: flavor.newspaperTitle,
+      },
+      ...nextNews,
+    ].slice(0, 16);
+  }
+
   crisis.isDeputyRole = draft.isDeputyRole;
   crisis.partnerName = partner.name;
   crisis.partnerPartyName = partner.partyName;
@@ -10377,25 +10408,27 @@ export function startElectionFromCoalition(
 
   const promiseAdj = getPromiseElectionBonus(char);
   const coalitionBonus = Math.min(10, Math.round(((crisis.coalitionSeatsPct ?? draft.totalSeatsPct) - draft.thresholdPct) * 0.25));
+  const incumbentDrag = pecahKongsiNote ? -3 : 0;
   if (draft.isDeputyRole) {
     // 65% bobot dari Calon Kepala (NPC) + 35% dari kontribusi Anda sebagai Wakil
     const playerBase = clamp(Math.round((char.reputation + (char.approvalRating ?? 45)) / 2), 20, 85);
     crisis.progress = clamp(Math.round(partner.electability * 0.65 + playerBase * 0.35 + coalitionBonus + promiseAdj.bonus - 12), 20, 68);
   } else {
     const partnerBoost = Math.round((partner.electability - 45) * 0.18);
-    crisis.progress = clamp(crisis.progress + (party?.electionBonus ?? 0) + coalitionBonus + partnerBoost + promiseAdj.bonus, 18, 72);
+    crisis.progress = clamp(crisis.progress + (party?.electionBonus ?? 0) + coalitionBonus + partnerBoost + promiseAdj.bonus + incumbentDrag, 18, 72);
   }
 
   return {
     ...state,
     character: char,
+    news: nextNews,
     timeScale: 'QUARTER',
     currentQuarter: 1,
     activeCrisis: crisis,
     currentMood: 'tense',
     lastActionFeedback: draft.isDeputyRole
       ? `DEKLARASI PASANGAN! Anda resmi maju sebagai ${draft.targetTitle} mendampingi ${partner.name} (${partner.partyName}) dengan koalisi ${draft.totalSeatsPct}% kursi.${sponsorNote}`
-      : `DEKLARASI PASANGAN! Anda & ${partner.name} resmi maju menuju ${draft.targetTitle} dengan koalisi ${draft.totalSeatsPct}% kursi.${sponsorNote}`,
+      : `DEKLARASI PASANGAN! Anda & ${partner.name} resmi maju menuju ${draft.targetTitle} dengan koalisi ${draft.totalSeatsPct}% kursi.${sponsorNote}${pecahKongsiNote}`,
     timeline: [
       {
         id: uid(),
@@ -10403,8 +10436,8 @@ export function startElectionFromCoalition(
         age: char.age,
         quarter: 1,
         type: 'politics',
-        title: `Deklarasi ${draft.targetTitle}`,
-        detail: `Pasangan ${draft.isDeputyRole ? `${partner.name} – ${char.name}` : `${char.name} – ${partner.name}`} resmi mendaftar (${draft.totalSeatsPct}% kursi koalisi). Lawan utama: ${crisis.rivalName}.`,
+        title: pecahKongsiNote ? `Pecah Kongsi: ${draft.targetTitle}` : `Deklarasi ${draft.targetTitle}`,
+        detail: `Pasangan ${draft.isDeputyRole ? `${partner.name} – ${char.name}` : `${char.name} – ${partner.name}`} resmi mendaftar (${draft.totalSeatsPct}% kursi koalisi). Lawan utama: ${crisis.rivalName} (${crisis.rivalStyle}).${pecahKongsiNote}`,
         mood: 'neutral',
       },
       ...state.timeline,

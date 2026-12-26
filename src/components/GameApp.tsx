@@ -4239,6 +4239,16 @@ export function GameApp() {
                           color: 'bg-amber-50 text-amber-800',
                         },
                         {
+                          id: 'businesses',
+                          title: 'Bisnis Pribadi',
+                          sub:
+                            character.age < 18
+                              ? 'Terbuka mulai usia 18 thn (di luar pekerjaan utama)'
+                              : `${(character.personalBusinesses ?? []).length}/3 unit aktif · Valuasi ${formatMoney((character.personalBusinesses ?? []).reduce((s, b) => s + b.valuation, 0))}`,
+                          icon: AssetsIcon,
+                          color: 'bg-emerald-50 text-emerald-800',
+                        },
+                        {
                           id: 'portfolio',
                           title: 'Portofolio Saya',
                           sub: `Nilai ${formatMoney(Math.round(totalPortfolioValue))} · P/L ${totalPL >= 0 ? '+' : ''}${totalPLPct.toFixed(1)}%`,
@@ -5079,9 +5089,16 @@ export function GameApp() {
                     )}
                   </div>
                 )}
+                  </div>
+                )}
 
-                {/* BISNIS PRIBADI DI LUAR PEKERJAAN UTAMA */}
-                {character.age >= 18 && (
+                {/* BISNIS PRIBADI DI LUAR PEKERJAAN UTAMA (SUB-HALAMAN SENDIRI) */}
+                {subPage === 'businesses' && (
+                  character.age < 18 ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center text-xs text-stone-700">
+                      Fitur <strong>Bisnis Pribadi</strong> terbuka mulai usia <strong>18 tahun</strong>.
+                    </div>
+                  ) : (
                   <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
@@ -5157,11 +5174,11 @@ export function GameApp() {
                     )}
 
                     {(character.personalBusinesses ?? []).length < 3 && (
-                      <details className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5">
-                        <summary className="text-[11px] font-semibold text-stone-800 cursor-pointer select-none">
-                          + Dirikan Bisnis Pribadi Baru
-                        </summary>
-                        <div className="mt-2 space-y-1.5">
+                      <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-semibold text-stone-800">
+                          Dirikan Bisnis Pribadi Baru
+                        </div>
+                        <div className="space-y-1.5">
                           {PERSONAL_BUSINESS_CATALOG.map((def) => (
                             <div
                               key={def.typeId}
@@ -5181,11 +5198,10 @@ export function GameApp() {
                             </div>
                           ))}
                         </div>
-                      </details>
+                      </div>
                     )}
                   </div>
-                )}
-                  </div>
+                  )
                 )}
 
                 {/* PORTFOLIO SUMMARY & GAME-STYLE ALLOCATION CHART */}
