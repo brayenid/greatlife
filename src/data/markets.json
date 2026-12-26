@@ -65,5 +65,49 @@
     "annualYield": 0,
     "requiresLaw": "cryptoTrading",
     "description": "Sangat volatil. Ilegal di negara yang melarang perdagangan kripto."
+  },
+  {
+    "id": "oil_comm",
+    "name": "Minyak Mentah & Gas Alam",
+    "symbol": "OIL",
+    "category": "commodity",
+    "mode": "trading",
+    "basePrice": 95,
+    "volatility": 0.24,
+    "annualYield": 0,
+    "description": "Komoditas energi global yang sensitif terhadap geopolitik dan pertumbuhan industri."
+  },
+  {
+    "id": "nickel_comm",
+    "name": "Nikel & Litium Baterai EV",
+    "symbol": "NICKEL",
+    "category": "commodity",
+    "mode": "trading",
+    "basePrice": 320,
+    "volatility": 0.26,
+    "annualYield": 0.01,
+    "description": "Logam strategis tulang punggung transisi kendaraan listrik dan semikonduktor."
+  },
+  {
+    "id": "agri_comm",
+    "name": "Komoditas Kopi & CPO",
+    "symbol": "AGRI",
+    "category": "commodity",
+    "mode": "investment",
+    "basePrice": 420,
+    "volatility": 0.14,
+    "annualYield": 0.035,
+    "description": "Komoditas agrikultur ekspor dengan permintaan pangan global yang stabil."
+  },
+  {
+    "id": "silver_comm",
+    "name": "Perak & Platinum Industri",
+    "symbol": "SILVER",
+    "category": "commodity",
+    "mode": "trading",
+    "basePrice": 640,
+    "volatility": 0.2,
+    "annualYield": 0,
+    "description": "Logam mulia ganda untuk lindung nilai inflasi sekaligus kebutuhan industri elektronik."
   }
 ]

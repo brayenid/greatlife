@@ -4302,7 +4302,7 @@ export function GameApp() {
                     {
                       id: 'market',
                       title: 'Pasar Trading',
-                      metric: character.age < 17 ? 'Usia 17+' : '6 Instrumen',
+                      metric: character.age < 17 ? 'Usia 17+' : `${MARKETS_DATA.length} Instrumen`,
                       badge: (character.hiredAdvisors ?? []).includes('market_strategist') ? 'Sinyal' : undefined,
                       accent: 'bg-sky-50 text-sky-800 border-sky-200',
                       svg: (
@@ -5724,7 +5724,7 @@ export function GameApp() {
                             </div>
                             <div className="text-right">
                               <div className="font-semibold text-sm text-stone-900 tabular-nums">
-                                ${price.toLocaleString()}
+                                {price >= 1000000 ? formatMoney(price) : `$${price.toLocaleString()}`}
                               </div>
                               <div
                                 className={`text-[11px] font-semibold tabular-nums ${

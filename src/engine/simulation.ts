@@ -498,35 +498,60 @@ export function createInitialGameState(
 function updateMarkets(state: GameState, fraction: number): {
   marketPrices: Record<string, number>;
   marketHistory: Record<string, number[]>;
+  portfolio: GameState['portfolio'];
   yieldIncome: number;
+  splitNotes: string[];
 } {
   const country = state.countries[state.character.countryId];
   const marketPrices = { ...state.marketPrices };
   const marketHistory = { ...state.marketHistory };
+  const portfolio = state.portfolio.map((p) => ({ ...p }));
+  const splitNotes: string[] = [];
   let yieldIncome = 0;
 
   for (const asset of MARKETS_DATA) {
     const prev = marketPrices[asset.id] ?? asset.basePrice;
+    const inflRate = (country.economy.inflation ?? 3) / 100;
+    const gdpRate = (country.economy.gdpGrowth ?? 2.5) / 100;
     const macroDrift =
       asset.category === 'commodity'
-        ? country.economy.inflation * 0.8 + (100 - country.politics.stability) * 0.001
+        ? inflRate * 0.85 + (100 - country.politics.stability) * 0.0008
         : asset.category === 'bond'
           ? 0.005
-          : country.economy.gdpGrowth + (country.economy.businessClimate - 55) * 0.001;
+          : gdpRate * 1.15 + (country.economy.businessClimate - 55) * 0.0008;
 
     const randomShock = (Math.random() * 2 - 1) * asset.volatility * Math.sqrt(fraction);
-    const pctChange = macroDrift * fraction + randomShock;
-    const nextPrice = Math.max(50, Math.round(prev * (1 + pctChange)));
-    marketPrices[asset.id] = nextPrice;
-    marketHistory[asset.id] = [...(marketHistory[asset.id] ?? [prev]).slice(-11), nextPrice];
+    const pctChange = clamp(macroDrift * fraction + randomShock, -0.38, 0.48);
+    let nextPrice = Math.max(10, Math.round(prev * (1 + pctChange)));
+    let hist = [...(marketHistory[asset.id] ?? [prev]).slice(-11), nextPrice];
 
-    const holding = state.portfolio.find((p) => p.assetId === asset.id);
+    // Automatic Stock Split when price exceeds 15x basePrice (also heals existing hyper-inflated saves!)
+    if (nextPrice > asset.basePrice * 15) {
+      let ratio = 10;
+      while (nextPrice / ratio > asset.basePrice * 5 && ratio < 1e24) {
+        ratio *= 10;
+      }
+      nextPrice = Math.max(10, Math.round(nextPrice / ratio));
+      hist = hist.map((p) => Math.max(10, Math.round(p / ratio)));
+      const holding = portfolio.find((p) => p.assetId === asset.id);
+      if (holding && holding.units > 0) {
+        holding.units = Number((holding.units * ratio).toFixed(4));
+        holding.avgBuyPrice = Math.max(1, Number((holding.avgBuyPrice / ratio).toFixed(2)));
+      }
+      const ratioLabel = ratio >= 1000 ? `1:${ratio.toExponential(0)}` : `1:${ratio}`;
+      splitNotes.push(`Stock Split ${asset.symbol} (${ratioLabel}): harga disesuaikan ke $${nextPrice.toLocaleString()} (nilai portofolio tetap utuh).`);
+    }
+
+    marketPrices[asset.id] = nextPrice;
+    marketHistory[asset.id] = hist;
+
+    const holding = portfolio.find((p) => p.assetId === asset.id);
     if (holding && holding.units > 0 && asset.annualYield > 0) {
       yieldIncome += Math.round(holding.units * nextPrice * asset.annualYield * fraction);
     }
   }
 
-  return { marketPrices, marketHistory, yieldIncome };
+  return { marketPrices, marketHistory, portfolio, yieldIncome, splitNotes };
 }
 
 function pickWeightedEvent(state: GameState): GameEvent | null {
@@ -822,7 +847,7 @@ export function advanceTime(state: GameState): GameState {
     parentConditionNote = ' (usia 17+, uang jajan rutin orang tua selesai)';
   }
 
-  const { marketPrices, marketHistory, yieldIncome } = updateMarkets(state, fraction);
+  const { marketPrices, marketHistory, portfolio: splitPortfolio, yieldIncome, splitNotes } = updateMarkets(state, fraction);
 
   // Macro drift
   country.economy = {
@@ -1431,6 +1456,7 @@ export function advanceTime(state: GameState): GameState {
     currentQuarter: nextQuarter,
     character: nextChar,
     countries: nextCountries,
+    portfolio: splitPortfolio,
     marketPrices,
     marketHistory,
     lastCashFlow: {
@@ -1443,7 +1469,23 @@ export function advanceTime(state: GameState): GameState {
       livingCost,
       netCashFlow: netSalary + hustleIncome + yieldIncome + parentAllowance - livingCost,
     },
-    timeline: [anchorEntry, ...state.timeline].slice(0, 120),
+    timeline: [
+      ...(splitNotes.length > 0
+        ? [
+            {
+              id: uid(),
+              year: nextYear,
+              age: nextChar.age,
+              type: 'finance' as const,
+              title: 'Aksi Korporasi: Stock Split Bursa',
+              detail: splitNotes.join(' '),
+              mood: 'neutral' as const,
+            },
+          ]
+        : []),
+      anchorEntry,
+      ...state.timeline,
+    ].slice(0, 120),
     lastActionFeedback: null,
     pendingMilestone: milestoneInfo ?? state.pendingMilestone ?? null,
     news: nextNews,
