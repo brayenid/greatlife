@@ -3567,5 +3567,566 @@
         ]
       }
     ]
+  },
+  {
+    "id": "senior_memoir_offer",
+    "title": "Tawaran Menulis Memoar & Biografi",
+    "description": "Sebuah penerbit besar ingin membukukan perjalanan hidup, karier, dan rahasia kesuksesan Anda di masa senja.",
+    "category": "life",
+    "mood": "positive",
+    "minAge": 58,
+    "maxAge": 95,
+    "weight": 18,
+    "cooldownYears": 10,
+    "choices": [
+      {
+        "id": "memoir_honest",
+        "label": "Terbitkan Jujur & Blak-blakan",
+        "hint": "Royalti besar & Reputasi naik tajam, tapi berisiko memicu sorotan/Heat",
+        "outcomes": [
+          {
+            "id": "memoir_bestseller",
+            "weight": 70,
+            "narrative": "Memoar Anda meledak di pasaran! Publik memuji kejujuran Anda, meski beberapa tokoh lama tersinggung.",
+            "effects": {
+              "money": [18000, 42000],
+              "reputation": [7, 13],
+              "heat": [3, 7],
+              "happiness": [5, 9]
+            }
+          },
+          {
+            "id": "memoir_controversy",
+            "weight": 30,
+            "narrative": "Buku Anda laris, namun bab soal masa lalu memicu polemik hangat di media.",
+            "effects": {
+              "money": [12000, 25000],
+              "reputation": [-3, 3],
+              "heat": [8, 14],
+              "stress": [5, 9]
+            }
+          }
+        ]
+      },
+      {
+        "id": "memoir_diplomatic",
+        "label": "Tulis Versi Diplomatis & Inspiratif",
+        "hint": "Aman, tenang, tetap mendatangkan royalti & warisan nama baik",
+        "outcomes": [
+          {
+            "id": "memoir_safe",
+            "weight": 100,
+            "narrative": "Biografi Anda menjadi bacaan wajib generasi muda dan memperkokoh citra keluarga.",
+            "effects": {
+              "money": [8000, 18000],
+              "reputation": [5, 9],
+              "happiness": [5, 8],
+              "stress": [-3, -1]
+            }
+          }
+        ]
+      },
+      {
+        "id": "memoir_decline",
+        "label": "Tolak Demi Privasi Masa Tua",
+        "hint": "Tidak dapat uang, tapi batin lebih tenang",
+        "outcomes": [
+          {
+            "id": "memoir_private",
+            "weight": 100,
+            "narrative": "Anda memilih menyimpan kenangan hanya untuk keluarga terdekat. Hidup terasa lebih damai.",
+            "effects": {
+              "happiness": [4, 7],
+              "stress": [-6, -3]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_inheritance_plan",
+    "title": "Rapat Keluarga Soal Pembagian Warisan",
+    "description": "Di usia senja, keluarga mulai menanyakan kepastian soal aset dan kelanjutan nama besar keluarga agar tidak memicu sengketa kelak.",
+    "category": "life",
+    "mood": "tense",
+    "minAge": 60,
+    "maxAge": 95,
+    "weight": 20,
+    "cooldownYears": 10,
+    "choices": [
+      {
+        "id": "notarize_will",
+        "label": "Susun Wasiat Resmi di Notaris ($6.000)",
+        "hint": "Biaya legal, tapi keluarga tenang & menghindari konflik ahli waris",
+        "outcomes": [
+          {
+            "id": "will_done",
+            "weight": 100,
+            "narrative": "Akta wasiat disahkan secara transparan. Anak dan cucu menghargai ketegasan serta keadilan Anda.",
+            "effects": {
+              "money": [-6000, -6000],
+              "happiness": [6, 10],
+              "stress": [-8, -4],
+              "reputation": [3, 6]
+            }
+          }
+        ]
+      },
+      {
+        "id": "early_gift",
+        "label": "Bagikan Hibah Awal ke Keluarga ($20.000)",
+        "hint": "Melihat keluarga menikmati hasil jerih payah Anda selagi hidup",
+        "outcomes": [
+          {
+            "id": "gift_happy",
+            "weight": 100,
+            "narrative": "Keluarga terharu menerima hibah modal dan rumah. Kehangatan rumah tangga meningkat drastis.",
+            "effects": {
+              "money": [-20000, -20000],
+              "happiness": [10, 15],
+              "reputation": [4, 8],
+              "stress": [-5, -2]
+            }
+          }
+        ]
+      },
+      {
+        "id": "delay_will",
+        "label": "Tunda Dulu, Masih Terlalu Dini",
+        "hint": "Hemat uang sekarang, tapi memicu kegelisahan keluarga",
+        "outcomes": [
+          {
+            "id": "will_delayed",
+            "weight": 100,
+            "narrative": "Anda menutup pembicaraan. Suasana makan malam keluarga sedikit canggung karena ketidakpastian.",
+            "effects": {
+              "happiness": [-4, -1],
+              "stress": [3, 6]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_health_checkup",
+    "title": "Pemeriksaan Medis & Terapi Usia Senja",
+    "description": "Dokter mengingatkan bahwa tekanan darah dan stamina Anda mulai menurun. Ia menyarankan program perawatan khusus lansia.",
+    "category": "health",
+    "mood": "tense",
+    "minAge": 56,
+    "maxAge": 98,
+    "weight": 22,
+    "cooldownYears": 4,
+    "choices": [
+      {
+        "id": "vip_therapy",
+        "label": "Jalani Terapi & Rehabilitasi VIP ($12.000)",
+        "hint": "Pemulihan kesehatan maksimal & memperpanjang kebugaran",
+        "outcomes": [
+          {
+            "id": "vip_health_ok",
+            "weight": 100,
+            "narrative": "Program fisioterapi, nutrisi, dan dokter spesialis membuat tubuh Anda kembali bugar luar biasa.",
+            "effects": {
+              "money": [-12000, -12000],
+              "health": [10, 16],
+              "stress": [-6, -3],
+              "happiness": [4, 8]
+            }
+          }
+        ]
+      },
+      {
+        "id": "regular_care",
+        "label": "Pengobatan Rutin & Jalan Pagi ($2.500)",
+        "hint": "Biaya terjangkau, kesehatan tetap terjaga stabil",
+        "outcomes": [
+          {
+            "id": "reg_health_ok",
+            "weight": 100,
+            "narrative": "Dengan disiplin minum obat dan olahraga ringan setiap pagi, kondisi Anda membaik perlahan.",
+            "effects": {
+              "money": [-2500, -2500],
+              "health": [4, 8],
+              "stress": [-3, -1]
+            }
+          }
+        ]
+      },
+      {
+        "id": "ignore_doctor",
+        "label": "Abaikan Saran Dokter, Merasa Masih Kuat",
+        "hint": "Gratis, tapi berisiko kesehatan merosot tajam",
+        "outcomes": [
+          {
+            "id": "health_drop",
+            "weight": 75,
+            "narrative": "Beberapa bulan kemudian tubuh Anda drop dan sempat dirawat singkat karena kelelahan.",
+            "effects": {
+              "health": [-12, -6],
+              "stress": [5, 9]
+            }
+          },
+          {
+            "id": "health_lucky",
+            "weight": 25,
+            "narrative": "Beruntung stamina Anda masih bertahan tahun ini, meski dokter tetap menggelengkan kepala.",
+            "effects": {
+              "health": [-3, 0]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_foundation_legacy",
+    "title": "Mendirikan Yayasan Amal & Beasiswa",
+    "description": "Tokoh masyarakat mengajak Anda mewariskan jejak kebaikan abadi melalui Yayasan Pendidikan & Kesehatan atas nama keluarga Anda.",
+    "category": "life",
+    "mood": "positive",
+    "minAge": 62,
+    "maxAge": 98,
+    "weight": 16,
+    "cooldownYears": 8,
+    "choices": [
+      {
+        "id": "grand_endowment",
+        "label": "Dana Abadi Yayasan ($35.000)",
+        "hint": "Reputasi melonjak, Heat turun drastis, nama keluarga dikenang luas",
+        "outcomes": [
+          {
+            "id": "foundation_glory",
+            "weight": 100,
+            "narrative": "Yayasan Anda membiayai ratusan pelajar berprestasi. Media memuji kedermawanan Anda di masa senja.",
+            "effects": {
+              "money": [-35000, -35000],
+              "reputation": [10, 16],
+              "heat": [-12, -6],
+              "happiness": [8, 14]
+            }
+          }
+        ]
+      },
+      {
+        "id": "modest_donation",
+        "label": "Donasi Secukupnya ($6.000)",
+        "hint": "Tetap berkontribusi tanpa mengganggu kas pensiun",
+        "outcomes": [
+          {
+            "id": "donation_good",
+            "weight": 100,
+            "narrative": "Sumbangan Anda sangat membantu operasional klinik lokal dan membawa ketenangan batin.",
+            "effects": {
+              "money": [-6000, -6000],
+              "reputation": [4, 7],
+              "heat": [-4, -2],
+              "happiness": [4, 7]
+            }
+          }
+        ]
+      },
+      {
+        "id": "keep_for_heirs",
+        "label": "Simpan Semua Aset untuk Ahli Waris",
+        "hint": "Fokus penuh menjaga kekayaan dinasti keluarga",
+        "outcomes": [
+          {
+            "id": "kept_safe",
+            "weight": 100,
+            "narrative": "Anda menolak secara halus dan memilih memastikan kas keluarga tetap utuh bagi generasi penerus.",
+            "effects": {
+              "reputation": [-2, 0]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_mentor_generation",
+    "title": "Undangan Menjadi Dewan Penasehat Senior",
+    "description": "Pengalaman panjang Anda membuat sejumlah pemimpin muda dan perusahaan mengundang Anda duduk sebagai penasehat senior.",
+    "category": "career",
+    "mood": "positive",
+    "minAge": 55,
+    "maxAge": 90,
+    "weight": 18,
+    "cooldownYears": 5,
+    "choices": [
+      {
+        "id": "accept_board",
+        "label": "Terima Kursi Dewan Penasehat",
+        "hint": "Honorarium rutin & Reputasi naik, sedikit menambah kesibukan",
+        "outcomes": [
+          {
+            "id": "board_success",
+            "weight": 100,
+            "narrative": "Saran strategis Anda menyelamatkan banyak keputusan penting. Anda dihormati sebagai sesepuh berpengaruh.",
+            "effects": {
+              "money": [12000, 24000],
+              "reputation": [5, 9],
+              "smarts": [2, 4],
+              "stress": [3, 6]
+            }
+          }
+        ]
+      },
+      {
+        "id": "guest_speaker",
+        "label": "Jadi Pembicara Tamu Sesekali Saja",
+        "hint": "Santai, tetap relevan, dan membahagiakan",
+        "outcomes": [
+          {
+            "id": "speaker_joy",
+            "weight": 100,
+            "narrative": "Berbagi kisah dengan generasi muda memberi Anda semangat hidup baru tanpa tekanan jadwal.",
+            "effects": {
+              "money": [3000, 7000],
+              "reputation": [3, 6],
+              "happiness": [6, 10]
+            }
+          }
+        ]
+      },
+      {
+        "id": "enjoy_retirement",
+        "label": "Tolak & Nikmati Masa Pensiun Tenang",
+        "hint": "Kesehatan naik & stres turun jauh",
+        "outcomes": [
+          {
+            "id": "retire_peace",
+            "weight": 100,
+            "narrative": "Anda memilih berkebun, membaca buku, dan menikmati teh sore tanpa beban rapat.",
+            "effects": {
+              "health": [3, 6],
+              "happiness": [5, 9],
+              "stress": [-9, -5]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_reunion_old_rival",
+    "title": "Pertemuan Tak Terduga dengan Rival Lama",
+    "description": "Di sebuah acara jamuan, Anda berpapasan dengan rival lama yang dulu pernah berseteru keras dengan Anda. Rambutnya kini sama-sama memutih.",
+    "category": "life",
+    "mood": "neutral",
+    "minAge": 60,
+    "maxAge": 95,
+    "weight": 15,
+    "cooldownYears": 8,
+    "choices": [
+      {
+        "id": "make_peace",
+        "label": "Ajak Berdamai & Ngopi Bersama",
+        "hint": "Melepas beban masa lalu, kebahagiaan naik & stres turun",
+        "outcomes": [
+          {
+            "id": "peace_made",
+            "weight": 100,
+            "narrative": "Kalian menertawakan ambisi masa muda. Beban dendam bertahun-tahun akhirnya luruh dengan lega.",
+            "effects": {
+              "happiness": [8, 13],
+              "stress": [-10, -5],
+              "reputation": [3, 6],
+              "heat": [-4, -1]
+            }
+          }
+        ]
+      },
+      {
+        "id": "cold_nod",
+        "label": "Cukup Angguk Dingin & Berlalu",
+        "hint": "Menjaga jarak secara elegan tanpa drama",
+        "outcomes": [
+          {
+            "id": "cold_pass",
+            "weight": 100,
+            "narrative": "Anda menjaga martabat dan tidak membuka luka lama. Acara berjalan seperti biasa.",
+            "effects": {
+              "stress": [-1, 1]
+            }
+          }
+        ]
+      },
+      {
+        "id": "public_jab",
+        "label": "Sindir Kegagalannya di Depan Tamu",
+        "hint": "Puas sesaat, tapi berisiko dinilai kekanak-kanakan",
+        "outcomes": [
+          {
+            "id": "jab_backfire",
+            "weight": 60,
+            "narrative": "Tamu undangan merasa suasana jadi canggung. Media gosip menyebut Anda belum beranjak dari masa lalu.",
+            "effects": {
+              "reputation": [-6, -3],
+              "stress": [4, 8]
+            }
+          },
+          {
+            "id": "jab_win",
+            "weight": 40,
+            "narrative": "Rival Anda terdiam seribu bahasa mendengar sindiran tajam Anda. Beberapa kolega tertawa kecil.",
+            "effects": {
+              "happiness": [3, 6],
+              "reputation": [1, 3],
+              "stress": [2, 5]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_scam_offer",
+    "title": "Tawaran Investasi \"Dana Pensiun Emas\"",
+    "description": "Seorang broker berpenampilan meyakinkan menawarkan skema dana pensiun eksklusif dengan janji imbal hasil 45% per tahun khusus kaum senior.",
+    "category": "finance",
+    "mood": "tense",
+    "minAge": 62,
+    "maxAge": 95,
+    "weight": 16,
+    "cooldownYears": 7,
+    "choices": [
+      {
+        "id": "verify_scam",
+        "label": "Audit Legalitas & Cek Rekam Jejaknya",
+        "hint": "Mengandalkan kecerdasan (Smarts) untuk membongkar kejanggalan",
+        "outcomes": [
+          {
+            "id": "scam_exposed",
+            "weight": 65,
+            "weightModifiers": [
+              { "stat": "smarts", "multiplier": 0.6 }
+            ],
+            "narrative": "Ternyata itu skema Ponzi! Laporan Anda membantu otoritas membongkar sindikat penipu lansia.",
+            "effects": {
+              "reputation": [5, 9],
+              "smarts": [2, 4],
+              "happiness": [4, 7]
+            }
+          },
+          {
+            "id": "scam_wasted_time",
+            "weight": 35,
+            "narrative": "Broker itu langsung menghilang begitu Anda meminta dokumen resmi. Setidaknya uang Anda selamat.",
+            "effects": {
+              "stress": [1, 3]
+            }
+          }
+        ]
+      },
+      {
+        "id": "invest_scam",
+        "label": "Setor Modal $25.000 Mumpung Peluang",
+        "hint": "Risiko sangat tinggi!",
+        "outcomes": [
+          {
+            "id": "scam_lost",
+            "weight": 85,
+            "narrative": "Kantor broker itu tutup keesokan bulannya! Anda kehilangan $25.000 akibat penipuan berkedok dana pensiun.",
+            "effects": {
+              "money": [-25000, -25000],
+              "happiness": [-12, -7],
+              "stress": [10, 16]
+            }
+          },
+          {
+            "id": "scam_early_exit",
+            "weight": 15,
+            "narrative": "Secara ajaib Anda sempat menarik dana sebelum skema itu kolaps, membawa pulang sedikit untung.",
+            "effects": {
+              "money": [6000, 12000],
+              "stress": [4, 7]
+            }
+          }
+        ]
+      },
+      {
+        "id": "reject_scam",
+        "label": "Tolak Tegas — Terlalu Bagus untuk Jadi Nyata",
+        "hint": "Aman 100%, tanpa risiko",
+        "outcomes": [
+          {
+            "id": "scam_avoided",
+            "weight": 100,
+            "narrative": "Insting pengalaman Anda tepat. Aset pensiun Anda tetap aman dari bujuk rayu manis.",
+            "effects": {
+              "happiness": [2, 4],
+              "stress": [-2, 0]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "senior_bucket_list_trip",
+    "title": "Daftar Impian Masa Tua (Bucket List)",
+    "description": "Anda menatap kalender dan menyadari waktu terus berjalan. Ada keinginan lama yang belum sempat Anda wujudkan semasa muda.",
+    "category": "life",
+    "mood": "positive",
+    "minAge": 65,
+    "maxAge": 98,
+    "weight": 19,
+    "cooldownYears": 6,
+    "choices": [
+      {
+        "id": "world_cruise",
+        "label": "Perjalanan Keliling Dunia ($15.000)",
+        "hint": "Pengalaman tak terlupakan, kebahagiaan melonjak & stres hilang",
+        "outcomes": [
+          {
+            "id": "cruise_bliss",
+            "weight": 100,
+            "narrative": "Anda menikmati matahari terbenam di berbagai benua bersama orang tercinta. Hidup terasa lengkap!",
+            "effects": {
+              "money": [-15000, -15000],
+              "happiness": [12, 18],
+              "health": [3, 6],
+              "stress": [-10, -6]
+            }
+          }
+        ]
+      },
+      {
+        "id": "hometown_pilgrimage",
+        "label": "Pulang Kampung & Ziarah Kenangan ($2.000)",
+        "hint": "Sederhana, hangat, dan menenangkan jiwa",
+        "outcomes": [
+          {
+            "id": "hometown_warm",
+            "weight": 100,
+            "narrative": "Mengunjungi tempat masa kecil dan makam leluhur memberi kedamaian batin yang mendalam.",
+            "effects": {
+              "money": [-2000, -2000],
+              "happiness": [8, 12],
+              "stress": [-8, -4]
+            }
+          }
+        ]
+      },
+      {
+        "id": "stay_manage_assets",
+        "label": "Tetap di Rumah & Fokus Urus Aset",
+        "hint": "Menambah kas sedikit, tapi melewatkan momen santai",
+        "outcomes": [
+          {
+            "id": "stay_work",
+            "weight": 100,
+            "narrative": "Anda merapikan pembukuan aset keluarga dan mendapat tambahan kas, meski sedikit lelah.",
+            "effects": {
+              "money": [4000, 9000],
+              "stress": [3, 6]
+            }
+          }
+        ]
+      }
+    ]
   }
 ]

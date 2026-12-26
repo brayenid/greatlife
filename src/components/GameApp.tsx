@@ -5997,8 +5997,22 @@ export function GameApp() {
                     Fitur <strong>Migrasi Antarnegara</strong> terbuka mulai usia <strong>18 tahun</strong>.
                   </div>
                 ) : (
-                <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-700">Migrasi ($8.000)</h3>
+                <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 bg-[#FAF7F0] border border-stone-200 rounded-xl px-3 py-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-8 h-8 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 flex items-center justify-center shrink-0">
+                        <MigrationIcon className="w-5 h-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-800">
+                          Migrasi Antarnegara
+                        </h3>
+                        <div className="text-[11px] text-stone-500 truncate">
+                          Domisili saat ini: {country.flag} {country.name} · Biaya $8.000
+                        </div>
+                      </div>
+                    </div>
+                  </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     {Object.values(countries)
                       .filter((c) => c.id !== country.id)
@@ -6006,12 +6020,15 @@ export function GameApp() {
                         <button
                           key={target.id}
                           onClick={() => setGame((g) => (g ? migrateCountry(g, target.id) : g))}
-                          className="p-2.5 rounded-xl border border-stone-200 hover:border-stone-900 text-left text-xs bg-[#FAF7F0]"
+                          className="p-2.5 rounded-xl border border-stone-200 hover:border-stone-900 text-left text-xs bg-[#FAF7F0] transition"
                         >
-                          <div className="font-semibold text-stone-900">
-                            {target.flag} {target.name}
+                          <div className="font-semibold text-stone-900 flex items-center justify-between gap-1">
+                            <span className="truncate">{target.flag} {target.name}</span>
+                            <span className="text-[10px] font-medium text-sky-800 shrink-0">Pindah →</span>
                           </div>
-                          <div className="text-[11px] text-stone-500">Pajak {Math.round(target.economy.taxRate * 100)}%</div>
+                          <div className="text-[11px] text-stone-500 mt-0.5">
+                            Pajak {Math.round(target.economy.taxRate * 100)}% · Stabilitas {target.politics.stability}
+                          </div>
                         </button>
                       ))}
                   </div>
