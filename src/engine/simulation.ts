@@ -96,6 +96,10 @@ import {
   canNetworkVipColleague,
   generateVipColleague,
   PERSONAL_BUSINESS_CATALOG,
+  BUSINESS_LEVEL_LABELS,
+  getBusinessExpandCost,
+  getBusinessBranchCost,
+  getBusinessUpgradeCost,
   tickPersonalBusinessesYearly,
   tickScandalsYearly,
 } from '@/engine/businessAndScandal';
@@ -10775,6 +10779,13 @@ export function resolvePoliticalDecision(state: GameState, optionId: string): Ga
 
 // ===== PERSONAL BUSINESS VENTURES (OUTSIDE MAIN CAREER) =====
 
+export {
+  BUSINESS_LEVEL_LABELS,
+  getBusinessExpandCost,
+  getBusinessBranchCost,
+  getBusinessUpgradeCost,
+};
+
 export function startPersonalBusiness(
   state: GameState,
   typeId: PersonalBusiness['typeId']
@@ -10784,8 +10795,8 @@ export function startPersonalBusiness(
     return { ...state, lastActionFeedback: 'Minimal usia 18 tahun untuk mendirikan bisnis pribadi.' };
   }
   const existing = char0.personalBusinesses ?? [];
-  if (existing.length >= 3) {
-    return { ...state, lastActionFeedback: 'Maksimal 3 unit bisnis pribadi aktif bersamaan.' };
+  if (existing.length >= 5) {
+    return { ...state, lastActionFeedback: 'Maksimal 5 unit bisnis pribadi aktif bersamaan.' };
   }
   const def = PERSONAL_BUSINESS_CATALOG.find((d) => d.typeId === typeId);
   if (!def) return state;
@@ -10799,6 +10810,9 @@ export function startPersonalBusiness(
     name: `${def.name} #${existing.length + 1}`,
     sectorLabel: def.sectorLabel,
     level: 1,
+    branches: 1,
+    isPublic: false,
+    upgrades: { automation: 0, branding: 0, rnd: 0, legal: 0 },
     investedCapital: def.startupCost,
     valuation: Math.round(def.startupCost * 0.95),
     lastNetProfit: 0,
@@ -10836,35 +10850,104 @@ export function startPersonalBusiness(
 export function managePersonalBusiness(
   state: GameState,
   businessId: string,
-  action: 'expand' | 'toggle_manager' | 'toggle_blind_trust' | 'sell'
+  action:
+    | 'expand'
+    | 'add_branch'
+    | 'ipo'
+    | 'upgrade_automation'
+    | 'upgrade_branding'
+    | 'upgrade_rnd'
+    | 'upgrade_legal'
+    | 'toggle_manager'
+    | 'toggle_blind_trust'
+    | 'sell'
 ): GameState {
   const char0 = state.character;
-  const list = (char0.personalBusinesses ?? []).map((b) => ({ ...b }));
+  const list = (char0.personalBusinesses ?? []).map((b) => ({
+    ...b,
+    upgrades: { ...(b.upgrades ?? { automation: 0, branding: 0, rnd: 0, legal: 0 }) },
+  }));
   const idx = list.findIndex((b) => b.id === businessId);
   if (idx < 0) return state;
 
   const b = list[idx];
   const char = { ...char0, personalBusinesses: list };
   let msg = '';
+  let logToTimeline = false;
 
   if (action === 'expand') {
-    if (b.level >= 3) {
-      return { ...state, lastActionFeedback: `${b.name} sudah mencapai skala maksimal (Level 3).` };
+    if (b.level >= 7) {
+      return { ...state, lastActionFeedback: `${b.name} sudah mencapai skala puncak (Level 7 — Raksasa Global).` };
     }
-    const expandCost = Math.round(b.investedCapital * 0.75);
+    const expandCost = getBusinessExpandCost(b);
     if (char.money < expandCost) {
       return { ...state, lastActionFeedback: `Dana ekspansi tidak cukup (butuh $${expandCost.toLocaleString()}).` };
     }
     char.money -= expandCost;
-    b.level = (b.level + 1) as 2 | 3;
+    b.level = (b.level + 1) as PersonalBusiness['level'];
     b.investedCapital += expandCost;
-    b.valuation = Math.round(b.valuation + expandCost * 1.15);
-    char.stress = clamp(char.stress + 5, 0, 100);
-    msg = `${b.name} diekspansi ke Level ${b.level} (-$${expandCost.toLocaleString()}). Potensi laba & valuasi melonjak!`;
+    b.valuation = Math.round(b.valuation + expandCost * 1.18);
+    char.stress = clamp(char.stress + 4, 0, 100);
+    logToTimeline = true;
+    msg = `${b.name} naik skala ke Lv.${b.level} (${BUSINESS_LEVEL_LABELS[b.level]}) (-$${expandCost.toLocaleString()}).`;
+  } else if (action === 'add_branch') {
+    const branches = b.branches ?? 1;
+    if (branches >= 20) {
+      return { ...state, lastActionFeedback: `${b.name} sudah mencapai batas 20 cabang.` };
+    }
+    const cost = getBusinessBranchCost(b);
+    if (char.money < cost) {
+      return { ...state, lastActionFeedback: `Dana buka cabang tidak cukup (butuh $${cost.toLocaleString()}).` };
+    }
+    char.money -= cost;
+    b.branches = branches + 1;
+    b.investedCapital += cost;
+    b.valuation = Math.round(b.valuation + cost * 1.1);
+    msg = `Cabang ke-${b.branches} untuk ${b.name} resmi dibuka (-$${cost.toLocaleString()}). Kapasitas omzet meningkat!`;
+  } else if (action === 'ipo') {
+    if (b.level < 5) {
+      return { ...state, lastActionFeedback: 'Minimal Level 5 (Korporasi Tbk) untuk melakukan IPO.' };
+    }
+    if (b.isPublic) {
+      return { ...state, lastActionFeedback: `${b.name} sudah melantai di bursa (Tbk).` };
+    }
+    const cashProceeds = Math.round(b.valuation * 0.25);
+    char.money += cashProceeds;
+    b.isPublic = true;
+    b.valuation = Math.round(b.valuation * 1.25);
+    char.reputation = clamp(char.reputation + 6, 0, 100);
+    logToTimeline = true;
+    msg = `IPO SUKSES! ${b.name} Tbk melepas 25% saham ke publik (+$${cashProceeds.toLocaleString()} dana segar, valuasi naik 25%).`;
+  } else if (
+    action === 'upgrade_automation' ||
+    action === 'upgrade_branding' ||
+    action === 'upgrade_rnd' ||
+    action === 'upgrade_legal'
+  ) {
+    const trackMap = {
+      upgrade_automation: { key: 'automation' as const, max: 5, label: 'Otomasi & Teknologi' },
+      upgrade_branding: { key: 'branding' as const, max: 5, label: 'Branding & Pemasaran' },
+      upgrade_rnd: { key: 'rnd' as const, max: 5, label: 'R&D / Inovasi' },
+      upgrade_legal: { key: 'legal' as const, max: 3, label: 'Divisi Legal & Kepatuhan' },
+    };
+    const t = trackMap[action];
+    const up = b.upgrades!;
+    if (up[t.key] >= t.max) {
+      return { ...state, lastActionFeedback: `${t.label} sudah mencapai level maksimal (Lv.${t.max}).` };
+    }
+    const cost = getBusinessUpgradeCost(b, t.key);
+    if (char.money < cost) {
+      return { ...state, lastActionFeedback: `Dana upgrade ${t.label} tidak cukup (butuh $${cost.toLocaleString()}).` };
+    }
+    char.money -= cost;
+    up[t.key] += 1;
+    b.investedCapital += cost;
+    b.valuation = Math.round(b.valuation + cost * 1.05);
+    msg = `${t.label} pada ${b.name} naik ke Lv.${up[t.key]}/${t.max} (-$${cost.toLocaleString()}).`;
   } else if (action === 'toggle_manager') {
     b.managedByPro = !b.managedByPro;
     msg = b.managedByPro
-      ? `${b.name} kini dikelola Manajer Profesional (bebas stres tahunan, potong 25% profit).`
+      ? `${b.name} kini dikelola Manajer Profesional (bebas stres tahunan, potong 22% profit).`
       : `${b.name} kini Anda kelola langsung (100% profit, stres +3/thn).`;
   } else if (action === 'toggle_blind_trust') {
     b.blindTrust = !b.blindTrust;
@@ -10872,9 +10955,10 @@ export function managePersonalBusiness(
       ? `${b.name} dialihkan ke Blind Trust untuk menekan sorotan konflik kepentingan pejabat.`
       : `${b.name} dikembalikan atas nama pribadi.`;
   } else if (action === 'sell') {
-    const salePrice = b.valuation;
+    const salePrice = b.isPublic ? Math.round(b.valuation * 0.75) : b.valuation;
     char.money += salePrice;
     char.personalBusinesses = list.filter((x) => x.id !== businessId);
+    logToTimeline = true;
     msg = `Bisnis ${b.name} berhasil dijual (Exit) senilai +$${salePrice.toLocaleString()}!`;
   }
 
@@ -10882,21 +10966,25 @@ export function managePersonalBusiness(
     ...state,
     character: char,
     lastActionFeedback: msg,
-    timeline:
-      action === 'sell' || action === 'expand'
-        ? [
-            {
-              id: uid(),
-              year: state.currentYear,
-              age: char.age,
-              type: 'finance',
-              title: action === 'sell' ? `Exit Bisnis: ${b.name}` : `Ekspansi Bisnis: ${b.name}`,
-              detail: msg,
-              mood: 'good',
-            },
-            ...state.timeline,
-          ]
-        : state.timeline,
+    timeline: logToTimeline
+      ? [
+          {
+            id: uid(),
+            year: state.currentYear,
+            age: char.age,
+            type: 'finance',
+            title:
+              action === 'sell'
+                ? `Exit Bisnis: ${b.name}`
+                : action === 'ipo'
+                  ? `IPO Bursa: ${b.name} Tbk`
+                  : `Ekspansi Bisnis: ${b.name}`,
+            detail: msg,
+            mood: 'good',
+          },
+          ...state.timeline,
+        ]
+      : state.timeline,
   };
 }
 

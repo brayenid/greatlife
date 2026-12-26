@@ -745,10 +745,18 @@ export interface LegacyVendetta {
 
 export interface PersonalBusiness {
   id: string;
-  typeId: 'cafe' | 'clinic' | 'agency' | 'contractor' | 'energy';
+  typeId: 'cafe' | 'clinic' | 'agency' | 'contractor' | 'energy' | 'fintech' | 'aviation' | 'semiconductor';
   name: string;
   sectorLabel: string;
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  branches?: number; // 1..20 cabang
+  isPublic?: boolean; // Go Public (IPO) mulai Lv.5
+  upgrades?: {
+    automation: number; // 0..5: +10% profit, kurangi risiko rugi
+    branding: number; // 0..5: +12% valuasi & omzet, +Reputasi
+    rnd: number; // 0..5: peluang breakthrough laba 1.6x
+    legal: number; // 0..3: tekan risiko Heat & audit LHKPN
+  };
   investedCapital: number;
   valuation: number;
   lastNetProfit: number;

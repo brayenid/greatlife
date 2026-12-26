@@ -187,6 +187,10 @@ import {
   resolvePoliticalDecision,
   startPersonalBusiness,
   managePersonalBusiness,
+  BUSINESS_LEVEL_LABELS,
+  getBusinessExpandCost,
+  getBusinessBranchCost,
+  getBusinessUpgradeCost,
   networkVipColleague,
   initiateSecretAffair,
   secretAffairAction,
@@ -376,6 +380,7 @@ export function GameApp() {
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
   const [forbesScope, setForbesScope] = useState<'national' | 'global'>('national');
   const [selectedTycoonId, setSelectedTycoonId] = useState<string | null>(null);
+  const [selectedBizId, setSelectedBizId] = useState<string | null>(null);
   const [showFriendGiftMenu, setShowFriendGiftMenu] = useState(false);
   const [eventMinimized, setEventMinimized] = useState(false);
   const [showPartyPicker, setShowPartyPicker] = useState(false);
@@ -5184,33 +5189,41 @@ export function GameApp() {
                 )}
 
                 {/* BISNIS PRIBADI DI LUAR PEKERJAAN UTAMA (SUB-HALAMAN SENDIRI) */}
-                {subPage === 'businesses' && (
-                  character.age < 18 ? (
-                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center text-xs text-stone-700">
-                      Fitur <strong>Bisnis Pribadi</strong> terbuka mulai usia <strong>18 tahun</strong>.
-                    </div>
-                  ) : (
+                {subPage === 'businesses' && (() => {
+                  const bizList = character.personalBusinesses ?? [];
+                  const selectedBiz = selectedBizId ? bizList.find((x) => x.id === selectedBizId) ?? null : null;
+                  const isOfficial = character.careerId === 'politician' && character.careerTier >= 2;
+                  if (character.age < 18) {
+                    return (
+                      <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center text-xs text-stone-700">
+                        Fitur <strong>Bisnis Pribadi</strong> terbuka mulai usia <strong>18 tahun</strong>.
+                      </div>
+                    );
+                  }
+                  return (
                   <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
                       <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
-                        Bisnis Pribadi ({(character.personalBusinesses ?? []).length}/3)
+                        Bisnis Pribadi ({bizList.length}/5)
                       </h2>
-                      <span className="text-[10px] text-stone-500">Di luar pekerjaan utama</span>
+                      <span className="text-[10px] text-stone-500">Lv.1–7 · Cabang · IPO · Upgrade</span>
                     </div>
 
-                    {(character.personalBusinesses ?? []).length > 0 && (
+                    {bizList.length > 0 && (
                       <div className="space-y-1.5">
-                        {(character.personalBusinesses ?? []).map((biz) => {
-                          const expandCost = Math.round(biz.investedCapital * 0.75);
-                          const isOfficial = character.careerId === 'politician' && character.careerTier >= 2;
+                        {bizList.map((biz) => {
+                          const branches = biz.branches ?? 1;
                           return (
                             <div key={biz.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2 space-y-1.5">
                               <div className="flex items-center justify-between gap-2">
                                 <div className="min-w-0">
-                                  <div className="text-xs font-semibold text-stone-900 truncate">
-                                    {biz.name}{' '}
-                                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">
+                                  <div className="text-xs font-semibold text-stone-900 truncate flex items-center gap-1">
+                                    <span className="truncate">{biz.name}{biz.isPublic ? ' Tbk' : ''}</span>
+                                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 shrink-0">
                                       Lv.{biz.level}
+                                    </span>
+                                    <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-white border border-stone-200 text-stone-600 shrink-0">
+                                      {branches} cbg
                                     </span>
                                   </div>
                                   <div className="text-[10px] text-stone-500 tabular-nums">
@@ -5220,42 +5233,11 @@ export function GameApp() {
                                     </strong>
                                   </div>
                                 </div>
-                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-stone-200 text-stone-600 shrink-0">
-                                  {biz.managedByPro ? 'Manajer' : 'Mandiri'}
-                                </span>
-                              </div>
-                              <div className="flex flex-wrap gap-1">
-                                {biz.level < 3 && (
-                                  <button
-                                    onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'expand') : g))}
-                                    className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold hover:bg-stone-800 tabular-nums"
-                                  >
-                                    Ekspansi ({formatMoney(expandCost)})
-                                  </button>
-                                )}
                                 <button
-                                  onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'toggle_manager') : g))}
-                                  className="px-2 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[10px] font-medium hover:border-stone-700"
+                                  onClick={() => setSelectedBizId(biz.id)}
+                                  className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold hover:bg-stone-800 shrink-0"
                                 >
-                                  {biz.managedByPro ? 'Kelola Sendiri' : 'Manajer (-25%)'}
-                                </button>
-                                {isOfficial && (
-                                  <button
-                                    onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'toggle_blind_trust') : g))}
-                                    className={`px-2 py-1 rounded-lg border text-[10px] font-medium ${
-                                      biz.blindTrust
-                                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                        : 'bg-amber-50 border-amber-300 text-amber-900'
-                                    }`}
-                                  >
-                                    {biz.blindTrust ? '✓ Blind Trust' : 'Blind Trust'}
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'sell') : g))}
-                                  className="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold hover:border-rose-500 tabular-nums"
-                                >
-                                  Jual ({formatMoney(biz.valuation)})
+                                  Kelola &amp; Upgrade
                                 </button>
                               </div>
                             </div>
@@ -5264,10 +5246,10 @@ export function GameApp() {
                       </div>
                     )}
 
-                    {(character.personalBusinesses ?? []).length < 3 && (
+                    {bizList.length < 5 && (
                       <div className="rounded-xl border border-stone-200 bg-stone-50/70 p-2 space-y-1">
                         <div className="text-[11px] font-semibold text-stone-800">
-                          Dirikan Bisnis Baru
+                          Dirikan Bisnis Baru (Rintisan hingga Konglomerasi)
                         </div>
                         <div className="space-y-1">
                           {PERSONAL_BUSINESS_CATALOG.map((def) => (
@@ -5291,9 +5273,144 @@ export function GameApp() {
                         </div>
                       </div>
                     )}
+
+                    {/* MODAL KELOLA & UPGRADE ADVANCED BISNIS */}
+                    {selectedBiz && (() => {
+                      const up = selectedBiz.upgrades ?? { automation: 0, branding: 0, rnd: 0, legal: 0 };
+                      const branches = selectedBiz.branches ?? 1;
+                      const expandCost = getBusinessExpandCost(selectedBiz);
+                      const branchCost = getBusinessBranchCost(selectedBiz);
+                      const saleVal = selectedBiz.isPublic ? Math.round(selectedBiz.valuation * 0.75) : selectedBiz.valuation;
+                      const upgradeTracks = [
+                        { id: 'upgrade_automation' as const, key: 'automation' as const, label: 'Otomasi & Teknologi', hint: '+10% profit & tekan risiko rugi', max: 5 },
+                        { id: 'upgrade_branding' as const, key: 'branding' as const, label: 'Branding & Pasar', hint: '+12% omzet, valuasi & Reputasi', max: 5 },
+                        { id: 'upgrade_rnd' as const, key: 'rnd' as const, label: 'R&D / Inovasi', hint: 'Peluang breakthrough laba 1.65×', max: 5 },
+                        { id: 'upgrade_legal' as const, key: 'legal' as const, label: 'Divisi Legal & Kepatuhan', hint: 'Tekan Heat & audit LHKPN', max: 3 },
+                      ];
+                      return (
+                        <BottomSheet
+                          onClose={() => setSelectedBizId(null)}
+                          zIndexClass="z-[60]"
+                          sheetClassName="p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                Lv.{selectedBiz.level}/7 · {BUSINESS_LEVEL_LABELS[selectedBiz.level]}
+                              </div>
+                              <h3 className="text-sm font-semibold text-stone-900 truncate">
+                                {selectedBiz.name}{selectedBiz.isPublic ? ' Tbk' : ''}
+                              </h3>
+                              <div className="text-[11px] text-stone-500 tabular-nums">
+                                Valuasi {formatMoney(selectedBiz.valuation)} · {branches}/20 Cabang
+                              </div>
+                            </div>
+                            <button
+                              onClick={() => setSelectedBizId(null)}
+                              className="text-xs px-2 py-0.5 rounded-lg bg-stone-100 text-stone-600"
+                            >
+                              Tutup
+                            </button>
+                          </div>
+
+                          {/* Skala, Cabang & IPO */}
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {selectedBiz.level < 7 ? (
+                              <button
+                                disabled={character.money < expandCost}
+                                onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'expand') : g))}
+                                className="py-1.5 px-2 rounded-xl bg-stone-900 text-white text-[11px] font-semibold disabled:opacity-40 tabular-nums"
+                              >
+                                Naik ke Lv.{selectedBiz.level + 1} ({formatMoney(expandCost)})
+                              </button>
+                            ) : (
+                              <div className="py-1.5 px-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-semibold text-center">
+                                Skala Puncak (Lv.7)
+                              </div>
+                            )}
+                            <button
+                              disabled={branches >= 20 || character.money < branchCost}
+                              onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'add_branch') : g))}
+                              className="py-1.5 px-2 rounded-xl bg-[#B91C1C] text-white text-[11px] font-semibold disabled:opacity-40 tabular-nums"
+                            >
+                              {branches >= 20 ? 'Maks 20 Cabang' : `+1 Cabang (${formatMoney(branchCost)})`}
+                            </button>
+                          </div>
+
+                          {selectedBiz.level >= 5 && !selectedBiz.isPublic && (
+                            <button
+                              onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'ipo') : g))}
+                              className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-700 text-white text-[11px] font-semibold tabular-nums"
+                            >
+                              Go Public / IPO (+{formatMoney(Math.round(selectedBiz.valuation * 0.25))} dana segar, lepas 25% saham)
+                            </button>
+                          )}
+
+                          {/* 4 Divisi Upgrade Advanced */}
+                          <div className="space-y-1">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                              Divisi Upgrade Korporasi
+                            </div>
+                            {upgradeTracks.map((tr) => {
+                              const cur = up[tr.key] ?? 0;
+                              const cost = getBusinessUpgradeCost(selectedBiz, tr.key);
+                              const maxed = cur >= tr.max;
+                              return (
+                                <div key={tr.id} className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
+                                  <div className="min-w-0">
+                                    <div className="text-xs font-semibold text-stone-900 truncate">
+                                      {tr.label} <span className="text-[10px] font-normal text-stone-500">Lv.{cur}/{tr.max}</span>
+                                    </div>
+                                    <div className="text-[10px] text-stone-500 truncate">{tr.hint}</div>
+                                  </div>
+                                  <button
+                                    disabled={maxed || character.money < cost}
+                                    onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, tr.id) : g))}
+                                    className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                                  >
+                                    {maxed ? 'MAX' : formatMoney(cost)}
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Operasional & Exit */}
+                          <div className="flex flex-wrap gap-1.5 pt-1 border-t border-stone-100">
+                            <button
+                              onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'toggle_manager') : g))}
+                              className="flex-1 py-1.5 px-2 rounded-lg bg-white border border-stone-300 text-stone-800 text-[10px] font-semibold"
+                            >
+                              {selectedBiz.managedByPro ? 'Kelola Sendiri' : 'Sewa Manajer (-22%)'}
+                            </button>
+                            {isOfficial && (
+                              <button
+                                onClick={() => setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'toggle_blind_trust') : g))}
+                                className={`py-1.5 px-2 rounded-lg border text-[10px] font-semibold ${
+                                  selectedBiz.blindTrust
+                                    ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                    : 'bg-amber-50 border-amber-300 text-amber-900'
+                                }`}
+                              >
+                                {selectedBiz.blindTrust ? '✓ Blind Trust' : 'Blind Trust'}
+                              </button>
+                            )}
+                            <button
+                              onClick={() => {
+                                setGame((g) => (g ? managePersonalBusiness(g, selectedBiz.id, 'sell') : g));
+                                setSelectedBizId(null);
+                              }}
+                              className="py-1.5 px-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold tabular-nums"
+                            >
+                              Jual ({formatMoney(saleVal)})
+                            </button>
+                          </div>
+                        </BottomSheet>
+                      );
+                    })()}
                   </div>
-                  )
-                )}
+                  );
+                })()}
 
                 {/* PORTFOLIO SUMMARY & GAME-STYLE ALLOCATION CHART */}
                 {subPage === 'portfolio' && (

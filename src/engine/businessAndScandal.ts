@@ -78,7 +78,70 @@ export const PERSONAL_BUSINESS_CATALOG: PersonalBusinessDef[] = [
     conflictRisk: 24,
     description: 'Profit jumbo skala korporasi; risiko regulasi, audit LHKPN, & gejolak pasar sangat tinggi.',
   },
+  {
+    typeId: 'fintech',
+    name: 'Bank Swasta & Fintech',
+    sectorLabel: 'Keuangan',
+    startupCost: 1500000,
+    baseAnnualReturn: 440000,
+    volatility: 0.36,
+    conflictRisk: 20,
+    description: 'Sektor keuangan skala konglomerasi dengan arus kas masif dan valuasi tinggi.',
+  },
+  {
+    typeId: 'aviation',
+    name: 'Maskapai & Logistik Maritim',
+    sectorLabel: 'Transportasi',
+    startupCost: 8000000,
+    baseAnnualReturn: 2350000,
+    volatility: 0.44,
+    conflictRisk: 18,
+    description: 'Armada lintas benua. Modal raksasa dengan dominasi jalur perdagangan global.',
+  },
+  {
+    typeId: 'semiconductor',
+    name: 'Semikonduktor & Data Center AI',
+    sectorLabel: 'Teknologi',
+    startupCost: 35000000,
+    baseAnnualReturn: 11200000,
+    volatility: 0.48,
+    conflictRisk: 15,
+    description: 'Puncak industri abad ke-21. Valuasi luar biasa & mendongkrak peringkat Forbes.',
+  },
 ];
+
+export const BUSINESS_LEVEL_LABELS: Record<number, string> = {
+  1: 'Rintisan Lokal',
+  2: 'Ekspansi Kota',
+  3: 'Jaringan Regional',
+  4: 'Korporasi Nasional',
+  5: 'Korporasi Tbk',
+  6: 'Konglomerasi Multinasional',
+  7: 'Raksasa Global',
+};
+
+export function getBusinessExpandCost(biz: PersonalBusiness): number {
+  const mults = [0, 0.75, 1.05, 1.45, 2.0, 2.7, 3.6];
+  const m = mults[biz.level] ?? 3.6;
+  return Math.round(biz.investedCapital * m);
+}
+
+export function getBusinessBranchCost(biz: PersonalBusiness): number {
+  const def = PERSONAL_BUSINESS_CATALOG.find((d) => d.typeId === biz.typeId);
+  const base = def?.startupCost ?? 25000;
+  const branches = biz.branches ?? 1;
+  return Math.round(base * (0.45 + branches * 0.14) * (1 + (biz.level - 1) * 0.35));
+}
+
+export function getBusinessUpgradeCost(
+  biz: PersonalBusiness,
+  track: 'automation' | 'branding' | 'rnd' | 'legal'
+): number {
+  const up = biz.upgrades ?? { automation: 0, branding: 0, rnd: 0, legal: 0 };
+  const cur = up[track] ?? 0;
+  const base = Math.max(8000, Math.round(biz.valuation * 0.14));
+  return Math.round(base * Math.pow(1.65, cur));
+}
 
 export function tickPersonalBusinessesYearly(
   char: CharacterState,
@@ -94,49 +157,84 @@ export function tickPersonalBusinessesYearly(
   const inflationDrag = Math.max(0, (country.economy.inflation - 4.5) * 0.03);
   const smartsBoost = 0.85 + (char.smarts / 100) * 0.35;
 
+  const LEVEL_MULTS: Record<number, number> = {
+    1: 1,
+    2: 1.65,
+    3: 2.6,
+    4: 4.2,
+    5: 6.8,
+    6: 11.2,
+    7: 18.5,
+  };
+
   char.personalBusinesses = list.map((b) => {
     const def = PERSONAL_BUSINESS_CATALOG.find((d) => d.typeId === b.typeId);
     if (!def) return b;
 
-    const lvlMult = b.level === 3 ? 2.6 : b.level === 2 ? 1.65 : 1;
+    const up = b.upgrades ?? { automation: 0, branding: 0, rnd: 0, legal: 0 };
+    const branches = b.branches ?? 1;
+    const lvlMult = LEVEL_MULTS[b.level] ?? 1;
+    const branchMult = 1 + (branches - 1) * 0.28;
+    const autoMult = 1 + up.automation * 0.1;
+    const brandMult = 1 + up.branding * 0.12;
     const repBonus =
       b.typeId === 'agency' ? 1 + (char.reputation / 100) * 0.25 : 1;
     const swing = 1 + (Math.random() * 2 - 1) * def.volatility;
-    let net = Math.round(def.baseAnnualReturn * lvlMult * gdpFactor * smartsBoost * repBonus * swing * (1 - inflationDrag));
+    let net = Math.round(
+      def.baseAnnualReturn * lvlMult * branchMult * autoMult * brandMult * gdpFactor * smartsBoost * repBonus * swing * (1 - inflationDrag)
+    );
 
-    // Recession / severe bad luck can cause operating loss
-    if (Math.random() < def.volatility * 0.28) {
-      net = -Math.round(def.baseAnnualReturn * lvlMult * (0.25 + Math.random() * 0.45));
+    // R&D Breakthrough chance
+    if (up.rnd > 0 && Math.random() < up.rnd * 0.07) {
+      net = Math.round(net * 1.65);
+      notes.push(`Inovasi R&D ${b.name} mencetak terobosan pasar! Laba melonjak 1.65×.`);
+    }
+
+    // Recession / severe bad luck (mitigated by Automation)
+    const lossChance = Math.max(0.03, def.volatility * (0.28 - up.automation * 0.035));
+    if (Math.random() < lossChance) {
+      net = -Math.round(def.baseAnnualReturn * lvlMult * branchMult * (0.22 + Math.random() * 0.38));
+    }
+
+    // Branding gives passive reputation boost
+    if (up.branding >= 2 && Math.random() < 0.45) {
+      char.reputation = clamp(char.reputation + 1, 0, 100);
+    }
+
+    if (b.isPublic && net > 0) {
+      net = Math.round(net * 0.75); // 25% public shareholders
     }
 
     if (b.managedByPro) {
-      if (net > 0) net = Math.round(net * 0.75); // 25% manager cut
+      if (net > 0) net = Math.round(net * 0.78); // 22% professional management cut
     } else {
       char.stress = clamp(char.stress + 3, 0, 100);
     }
 
     totalNet += net;
 
-    // Update valuation smoothly based on profitability
+    // Update valuation smoothly based on profitability & branding
+    const valGrowth = net >= 0 ? 1.04 + up.branding * 0.015 + (b.isPublic ? 0.02 : 0) : 0.92;
     const nextValuation = Math.max(
       Math.round(b.investedCapital * 0.4),
-      Math.round(b.valuation * (net >= 0 ? 1.04 : 0.91) + net * 0.35)
+      Math.round(b.valuation * valGrowth + net * 0.35)
     );
 
-    // Conflict of interest for public officials
+    // Conflict of interest for public officials (mitigated by Legal division)
+    const legalShield = 1 - up.legal * 0.25;
     if (isOfficial && def.conflictRisk >= 10) {
-      if (!b.blindTrust && Math.random() < 0.42) {
-        char.heat = clamp(char.heat + Math.round(def.conflictRisk * 0.4), 0, 100);
+      if (!b.blindTrust && Math.random() < 0.42 * legalShield) {
+        char.heat = clamp(char.heat + Math.round(def.conflictRisk * 0.4 * legalShield), 0, 100);
         if (char.stateBudget) {
           char.stateBudget = {
             ...char.stateBudget,
-            auditRisk: clamp(char.stateBudget.auditRisk + Math.round(def.conflictRisk * 0.45), 0, 100),
+            auditRisk: clamp(char.stateBudget.auditRisk + Math.round(def.conflictRisk * 0.45 * legalShield), 0, 100),
           };
         }
-        notes.push(`Sorotan konflik kepentingan dari kepemilikan ${b.name} (Heat naik). Pertimbangkan alihkan ke Blind Trust.`);
-      } else if (b.blindTrust && Math.random() < 0.1) {
-        char.heat = clamp(char.heat + 4, 0, 100);
-        notes.push(`Investigasi media mengendus keterkaitan Blind Trust ${b.name} dengan Anda (Heat +4).`);
+        notes.push(`Sorotan konflik kepentingan dari kepemilikan ${b.name} (Heat naik). Pertimbangkan Blind Trust atau Divisi Legal.`);
+      } else if (b.blindTrust && Math.random() < 0.1 * legalShield) {
+        char.heat = clamp(char.heat + 3, 0, 100);
+        notes.push(`Investigasi media mengendus keterkaitan Blind Trust ${b.name} dengan Anda (Heat +3).`);
       }
     }
 
