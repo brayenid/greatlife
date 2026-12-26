@@ -280,6 +280,15 @@ export interface ActiveCrisis {
   mediaUsed?: string[];
   rivalName?: string;
   rivalStyle?: string;
+  // Koalisi & Mekanik Wakil (Pendukung)
+  isDeputyRole?: boolean;
+  partnerName?: string;
+  partnerPartyName?: string;
+  partnerArchetype?: 'party' | 'technocrat' | 'business' | 'military';
+  partnerElectability?: number; // 0-100 kekuatan Calon Kepala (jika isDeputyRole) atau bonus Wakil
+  ticketSolidarity?: number; // 0-100 soliditas pasangan (khusus Wakil)
+  coalitionSeatsPct?: number;
+  coalitionPartyNames?: string[];
   bill?: {
     lawKey: LawKey;
     targetValue: boolean;
@@ -287,6 +296,39 @@ export interface ActiveCrisis {
     systemicScore: number; // 0-100
     legitimacyCost: number;
   };
+}
+
+export interface RunningMateCandidate {
+  id: string;
+  name: string;
+  partyId: string;
+  partyName: string;
+  ideology: string;
+  archetype: 'party' | 'technocrat' | 'business' | 'military';
+  archetypeLabel: string;
+  electability: number; // 35-85
+  seatBoost: number; // +5% s.d. +16% kursi koalisi
+  costDiscount: number; // potongan biaya logistik (0 - 0.30)
+  requiredContribution: number; // kontribusi dana bersama jika diminta
+  fitScore: number; // 0-100 kecocokan dengan karakter
+  willing: boolean; // apakah bersedia berpasangan
+  willingnessNote: string;
+}
+
+export interface CoalitionDraft {
+  targetTier: number;
+  targetTitle: string;
+  isDeputyRole: boolean;
+  thresholdPct: number; // 20% kepala daerah, 25% presiden/wapres
+  coalitionPartyIds: string[];
+  totalSeatsPct: number;
+  baseLogisticsCost: number;
+  candidatePool: RunningMateCandidate[];
+  selectedPartnerId: string | null;
+  partnerAccepted: boolean;
+  contributionRequired: number;
+  independentMode?: boolean;
+  statusNote?: string;
 }
 
 export interface TimelineEntry {

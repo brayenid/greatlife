@@ -42,8 +42,8 @@ export const COUNTRY_FLAVORS: Record<CountryIdKey, CountryFlavor> = {
     politicalTierTitles: {
       1: 'Relawan & Kader Partai',
       2: 'Anggota DPRD',
-      3: 'Wakil Bupati / Wakil Walikota',
-      4: 'Bupati / Walikota',
+      3: 'Wakil Wali Kota',
+      4: 'Wali Kota',
       5: 'Wakil Gubernur',
       6: 'Gubernur',
       7: 'Menteri Kabinet',

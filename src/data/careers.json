@@ -30,7 +30,7 @@
       },
       {
         "tier": 3,
-        "title": "Wakil Bupati / Wakil Walikota",
+        "title": "Wakil Wali Kota",
         "salary": 16500,
         "minSmarts": 50,
         "minReputation": 50,
@@ -42,7 +42,7 @@
       },
       {
         "tier": 4,
-        "title": "Bupati / Walikota",
+        "title": "Wali Kota",
         "salary": 22000,
         "minSmarts": 55,
         "minReputation": 60,
@@ -581,7 +581,7 @@
         "minFromTier": 2,
         "targetTier": 2,
         "minReputation": 65,
-        "label": "Pinangan Running Mate (Wakil Bupati/Walikota)",
+        "label": "Pinangan Running Mate (Wakil Wali Kota)",
         "description": "Popularitas Anda sebagai figur publik membuat koalisi meminang Anda menjadi Wakil Kepala Daerah."
       },
       {
@@ -589,7 +589,7 @@
         "minFromTier": 2,
         "targetTier": 2,
         "minReputation": 60,
-        "label": "Pinangan Running Mate (Wakil Bupati/Walikota)",
+        "label": "Pinangan Running Mate (Wakil Wali Kota)",
         "description": "Status legenda olahraga membuat partai mengusung Anda sebagai pendamping kandidat."
       },
       {
@@ -597,7 +597,7 @@
         "minFromTier": 2,
         "targetTier": 2,
         "minMoney": 80000,
-        "label": "Jalur Modal Koalisi (Wakil Bupati/Walikota)",
+        "label": "Jalur Modal Koalisi (Wakil Wali Kota)",
         "description": "Sebagai penyandang dana koalisi, Anda mengamankan kursi Wakil Kepala Daerah."
       },
       {

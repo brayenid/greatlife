@@ -88,6 +88,7 @@ import {
   CareerDefinition,
   CareerId,
   CareerTransitionRule,
+  CoalitionDraft,
   Country,
   DegreeLevel,
   DegreeRecord,
@@ -110,6 +111,7 @@ import {
   PortfolioHolding,
   PartnerState,
   PublishedBookRecord,
+  RunningMateCandidate,
   SideHustle,
   SocialClass,
   SocialNiche,
@@ -2897,7 +2899,23 @@ export function startBillProposal(state: GameState, lawKey: LawKey, billName: st
 
 export function executeCrisisAction(
   state: GameState,
-  action: 'systemic_lobby' | 'systemic_concession' | 'nonsystemic_decree' | 'nonsystemic_bribe' | 'election_campaign' | 'election_black' | 'election_rally' | 'election_ad' | 'election_coalition' | 'election_prep' | 'election_noop'
+  action:
+    | 'systemic_lobby'
+    | 'systemic_concession'
+    | 'nonsystemic_decree'
+    | 'nonsystemic_bribe'
+    | 'election_campaign'
+    | 'election_black'
+    | 'election_rally'
+    | 'election_ad'
+    | 'election_coalition'
+    | 'election_prep'
+    | 'election_noop'
+    | 'deputy_complement_base'
+    | 'deputy_debate'
+    | 'deputy_coalition_guard'
+    | 'deputy_damage_control'
+    | 'deputy_overshadow'
 ): GameState {
   if (!state.activeCrisis) return state;
   const crisis = { ...state.activeCrisis };
@@ -3008,16 +3026,59 @@ export function executeCrisisAction(
       char.stress = clamp(char.stress + 4, 0, 100);
       char.money -= 1500;
       feedback = `Latihan debat bersama tim ahli (kesiapan debat ${crisis.prep}). Satu kuartal terpakai, suara tidak bertambah.`;
+    } else if (action === 'deputy_complement_base') {
+      const gain = randRange(5, 9) + Math.round((char.reputation - 50) * 0.08);
+      crisis.progress = clamp(crisis.progress + gain, 0, 100);
+      crisis.ticketSolidarity = clamp((crisis.ticketSolidarity ?? 75) + 4, 0, 100);
+      char.money -= 2500;
+      char.stress = clamp(char.stress + 4, 0, 100);
+      feedback = `Garap basis suara pelengkap sukses menambal segmen lemah ${crisis.partnerName ?? 'Calon Kepala'} (+${gain}% suara tiket, Soliditas +4).`;
+    } else if (action === 'deputy_debate') {
+      const gain = randRange(4, 10) + Math.round((char.smarts - 55) * 0.12);
+      crisis.progress = clamp(crisis.progress + gain, 0, 100);
+      crisis.ticketSolidarity = clamp((crisis.ticketSolidarity ?? 75) + 3, 0, 100);
+      char.stress = clamp(char.stress + 5, 0, 100);
+      feedback = `Penampilan taktis Anda di Debat Khusus Wakil memperkuat citra pasangan (+${gain}% suara tiket, Soliditas +3).`;
+    } else if (action === 'deputy_coalition_guard') {
+      const gain = randRange(3, 6);
+      crisis.progress = clamp(crisis.progress + gain, 0, 100);
+      crisis.ticketSolidarity = clamp((crisis.ticketSolidarity ?? 75) + 10, 0, 100);
+      char.money -= 4000;
+      char.stress = clamp(char.stress + 3, 0, 100);
+      feedback = `Konsolidasi partai pendukung berhasil menjaga mesin koalisi tetap solid (+${gain}% suara, Soliditas +10).`;
+    } else if (action === 'deputy_damage_control') {
+      const gain = randRange(4, 8);
+      crisis.progress = clamp(crisis.progress + gain, 0, 100);
+      crisis.ticketSolidarity = clamp((crisis.ticketSolidarity ?? 75) + 12, 0, 100);
+      char.heat = clamp(char.heat + 5, 0, 100);
+      char.stress = clamp(char.stress + 6, 0, 100);
+      feedback = `Anda pasang badan di media meredam serangan terhadap ${crisis.partnerName ?? 'Calon Kepala'} (+${gain}% suara tiket, Soliditas +12, Heat +5).`;
+    } else if (action === 'deputy_overshadow') {
+      const gain = randRange(2, 5);
+      crisis.progress = clamp(crisis.progress + gain, 0, 100);
+      crisis.ticketSolidarity = clamp((crisis.ticketSolidarity ?? 75) - 14, 0, 100);
+      char.reputation = clamp(char.reputation + 4, 0, 100);
+      char.stress = clamp(char.stress + 4, 0, 100);
+      feedback = `Manuver panggung pribadi menaikkan profil Anda (Rep +4, +${gain}% suara), tetapi memicu isu "Matahari Kembar" (Soliditas -14)!`;
     } else if (action === 'election_noop') {
       feedback = state.lastActionFeedback ?? '';
     }
 
     // Tekanan lawan: makin tinggi jabatan makin agresif.
-    const drift = randRange(1, 2) + Math.floor((crisis.targetTier ?? 2) / 3);
+    const solidarityPenalty = crisis.isDeputyRole && (crisis.ticketSolidarity ?? 75) < 45 ? 3 : 0;
+    const drift = randRange(1, 2) + Math.floor((crisis.targetTier ?? 2) / 3) + solidarityPenalty;
     crisis.progress = clamp(crisis.progress - drift, 0, 100);
 
     if (crisis.quarter >= crisis.maxQuarters) {
-      const won = crisis.progress >= (crisis.winThreshold ?? 51);
+      const solidarityAdj = crisis.isDeputyRole
+        ? (crisis.ticketSolidarity ?? 75) >= 75
+          ? 3
+          : (crisis.ticketSolidarity ?? 75) < 45
+            ? -4
+            : 0
+        : 0;
+      const finalScore = clamp(crisis.progress + solidarityAdj, 0, 100);
+      const won = finalScore >= (crisis.winThreshold ?? 51);
       let lostNote = '';
       const def = getCareerDef('politician')!;
       const targetTier = def.tiers.find((t) => t.tier === crisis.targetTier);
@@ -4302,7 +4363,7 @@ function generateFriendForAge(
       ],
       gov: [
         { id: 'politician', title: 'Kepala Dinas Provinsi', w: 22000 },
-        { id: 'politician', title: 'Bupati / Wali Kota', w: 26000 },
+        { id: 'politician', title: 'Wali Kota', w: 26000 },
         { id: 'politician', title: 'Ketua DPRD Provinsi', w: 24000 },
         { id: 'police', title: 'Komandan Kepolisian Daerah', w: 22000 },
       ],
@@ -9488,6 +9549,341 @@ export function issueAcademicManifesto(state: GameState): GameState {
     };
   });
 }
+
+// ═══════════════════════════════════════════════════════════════════════════
+// BURSA PENCALONAN, KOALISI PARTAI & NEGOSIASI PASANGAN (KEPALA / WAKIL)
+// ═══════════════════════════════════════════════════════════════════════════
+
+export function createCoalitionDraft(
+  state: GameState,
+  targetTierNum: number
+): { draft: CoalitionDraft | null; error?: string } {
+  const def = getCareerDef('politician');
+  if (!def) return { draft: null, error: 'Definisi karier politik tidak ditemukan.' };
+  const targetTier = def.tiers.find((t) => t.tier === targetTierNum);
+  if (!targetTier || !targetTier.isPoliticalOffice || targetTier.isAppointive) {
+    return { draft: null, error: 'Target jabatan tidak valid untuk Pemilu.' };
+  }
+
+  const char = state.character;
+  if (char.careerId !== 'politician' && !char.isPoliticalElder) {
+    return { draft: null, error: 'Daftar sebagai Kader Partai atau jadilah Tokoh Politik terlebih dahulu.' };
+  }
+  if (!char.partyId) {
+    return { draft: null, error: 'Pilih identitas Partai Politik terlebih dahulu di kartu karier Politik Anda.' };
+  }
+  if (!char.isPoliticalElder && char.careerTier === 1 && char.yearsInCareer < 1) {
+    return { draft: null, error: 'Butuh minimal 1 tahun pengalaman sebagai Kader Partai sebelum maju Pemilu.' };
+  }
+  if (!char.isPoliticalElder && !char.flags.includes('strong_party_backing') && char.careerTier < 2) {
+    return { draft: null, error: 'Anda belum mengantongi Tiket / Rekomendasi Partai. Lakukan Konsolidasi Kader dulu.' };
+  }
+  if (char.criminalRecord) {
+    return { draft: null, error: 'Catatan kriminal menghalangi Anda maju dalam Pemilu.' };
+  }
+
+  const peakPol = Math.max(char.careerId === 'politician' ? char.careerTier : 0, char.peakPoliticalTier ?? 0);
+  if (targetTier.tier === 9 && peakPol < 6) {
+    return { draft: null, error: 'Untuk maju sebagai Presiden, Anda harus pernah menjabat minimal Gubernur / Menteri / Wakil Presiden (Tier 6+).' };
+  }
+  if (targetTier.tier === 8 && peakPol < 4) {
+    return { draft: null, error: 'Untuk maju sebagai Wakil Presiden, Anda harus pernah menjabat minimal Wali Kota / Kepala Daerah (Tier 4+).' };
+  }
+  if (targetTier.tier >= 5 && targetTier.tier <= 6 && peakPol < 2) {
+    return { draft: null, error: 'Untuk maju ke tingkat Gubernur / Wakil Gubernur, Anda harus punya pengalaman minimal Anggota DPRD (Tier 2+).' };
+  }
+
+  const country = state.countries[char.countryId];
+  const flavor = getCountryFlavor(char.countryId);
+  const ew = isElectionWindow(country);
+  if (!ew.open) {
+    return {
+      draft: null,
+      error: `Belum masuk jadwal ${flavor.contestLabel}! Dibuka pada Tahun ${ew.termLength - 1}–${ew.termLength} (saat ini Tahun ${ew.termYear}/${ew.termLength}).`,
+    };
+  }
+
+  const parties = getPartiesForCountry(char.countryId);
+  const myParty = getPartyById(char.countryId, char.partyId) ?? parties[0];
+  const isDeputyRole = targetTier.tier === 3 || targetTier.tier === 5 || targetTier.tier === 8;
+  const thresholdPct = targetTier.tier >= 8 ? 25 : 20;
+  const baseSeats = clamp(10 + Math.round((myParty?.electionBonus ?? 2) * 1.4), 10, 17);
+  const baseLogisticsCost = getCampaignLogisticsCost(targetTier.tier, myParty);
+  const localizedTitle = getPoliticalTierTitle(char.countryId, targetTier.tier, targetTier.title);
+
+  // Generate 3 NPC candidates (either Calon Kepala if isDeputyRole, or Calon Wakil if Head)
+  const otherParties = parties.filter((p) => p.id !== myParty?.id);
+  const archetypes: Array<{ key: RunningMateCandidate['archetype']; label: string }> = isDeputyRole
+    ? [
+        { key: 'party', label: 'Tokoh Senior Partai' },
+        { key: 'technocrat', label: 'Petahana / Teknokrat' },
+        { key: 'business', label: 'Figur Populis & Pemodal' },
+      ]
+    : [
+        { key: 'party', label: 'Kader Partai Koalisi' },
+        { key: 'technocrat', label: 'Teknokrat / Akademisi' },
+        { key: 'business', label: 'Pengusaha / Tokoh Publik' },
+      ];
+
+  const isProf = char.professorStatus === 'functional' || char.professorStatus === 'honorary';
+  const candidatePool: RunningMateCandidate[] = archetypes.map((arc, idx) => {
+    const p = otherParties[idx % Math.max(1, otherParties.length)] ?? myParty;
+    const fName = flavor.leaderFirstNames[(idx * 3 + state.currentYear) % flavor.leaderFirstNames.length];
+    const lName = flavor.leaderLastNames[(idx * 2 + char.age) % flavor.leaderLastNames.length];
+    const electability = clamp(46 + idx * 7 + randRange(-4, 6) + (targetTier.tier >= 8 ? 6 : 0), 38, 82);
+    const seatBoost = arc.key === 'party' ? randRange(9, 14) : randRange(5, 9);
+    const costDiscount = arc.key === 'business' ? 0.25 : arc.key === 'party' ? 0.12 : 0.05;
+    const requiredContribution =
+      isDeputyRole && arc.key === 'party'
+        ? Math.round(baseLogisticsCost * 0.35)
+        : isDeputyRole && arc.key === 'technocrat'
+          ? Math.round(baseLogisticsCost * 0.2)
+          : 0;
+
+    // Hitung kecocokan & kesediaan NPC
+    const heatPenalty = char.heat >= 45 ? 25 : char.heat >= 25 ? 10 : 0;
+    const profBonus = isProf ? 10 : 0;
+    const fitScore = clamp(
+      Math.round(
+        char.reputation * 0.45 +
+          (char.approvalRating ?? 45) * 0.3 +
+          char.smarts * 0.15 +
+          profBonus +
+          (p?.id === myParty?.id ? 10 : 0) -
+          heatPenalty -
+          (idx === 2 ? 4 : 0)
+      ),
+      15,
+      98
+    );
+
+    const minFitNeeded = isDeputyRole ? 52 + idx * 5 : 45 + idx * 4;
+    const willing = fitScore >= minFitNeeded && char.heat < 65;
+    const willingnessNote = !willing
+      ? char.heat >= 65
+        ? 'Menolak: Heat / risiko skandal Anda terlalu tinggi.'
+        : isDeputyRole
+          ? `Ragu: Butuh daya tarik / Reputasi lebih tinggi (Fit ${fitScore}/${minFitNeeded}).`
+          : `Menolak dipinang: Elektabilitas & Reputasi Anda belum meyakinkan (Fit ${fitScore}/${minFitNeeded}).`
+      : requiredContribution > 0
+        ? `Bersedia dengan syarat patungan logistik $${requiredContribution.toLocaleString()}.`
+        : isDeputyRole
+          ? 'Bersedia menggandeng Anda sebagai Wakil pendamping!'
+          : 'Bersedia menjadi Wakil Anda di koalisi ini.';
+
+    return {
+      id: `rm_${idx}_${uid()}`,
+      name: `${fName} ${lName}`,
+      partyId: p?.id ?? 'ind',
+      partyName: p?.shortName ?? 'Independen',
+      ideology: p?.ideology ?? 'Independen',
+      archetype: arc.key,
+      archetypeLabel: arc.label,
+      electability,
+      seatBoost,
+      costDiscount,
+      requiredContribution,
+      fitScore,
+      willing,
+      willingnessNote,
+    };
+  });
+
+  return {
+    draft: {
+      targetTier: targetTier.tier,
+      targetTitle: localizedTitle,
+      isDeputyRole,
+      thresholdPct,
+      coalitionPartyIds: myParty ? [myParty.id] : [],
+      totalSeatsPct: baseSeats,
+      baseLogisticsCost,
+      candidatePool,
+      selectedPartnerId: null,
+      partnerAccepted: false,
+      contributionRequired: 0,
+      statusNote: isDeputyRole
+        ? `Pilih Calon Kepala yang bersedia menggandeng Anda & penuhi ambang koalisi ${thresholdPct}%.`
+        : `Galang dukungan partai hingga ${thresholdPct}% kursi & pilih Calon Wakil Anda.`,
+    },
+  };
+}
+
+export function lobbyCoalitionParty(
+  state: GameState,
+  draft: CoalitionDraft,
+  partyId: string
+): { state: GameState; draft: CoalitionDraft } {
+  if (draft.coalitionPartyIds.includes(partyId)) {
+    return { state, draft: { ...draft, statusNote: 'Partai tersebut sudah bergabung dalam koalisi Anda.' } };
+  }
+  const party = getPartyById(state.character.countryId, partyId);
+  if (!party) return { state, draft };
+
+  const lobbyCost = draft.targetTier >= 8 ? 15000 : draft.targetTier >= 5 ? 7000 : 3500;
+  if (state.character.money < lobbyCost) {
+    return {
+      state,
+      draft: { ...draft, statusNote: `Dana lobi koalisi kurang (butuh $${lobbyCost.toLocaleString()}).` },
+    };
+  }
+
+  const char = { ...state.character, money: state.character.money - lobbyCost };
+  const odds = clamp(0.45 + (char.reputation - 50) * 0.008 + (char.smarts - 50) * 0.004 - (char.heat >= 40 ? 0.18 : 0), 0.25, 0.92);
+  if (Math.random() > odds) {
+    return {
+      state: { ...state, character: char, lastActionFeedback: `Lobi ke ${party.shortName} gagal (-$${lobbyCost.toLocaleString()}).` },
+      draft: {
+        ...draft,
+        statusNote: `${party.name} (${party.shortName}) belum sepakat bergabung. Coba lobi partai lain atau ulangi.`,
+      },
+    };
+  }
+
+  const addedSeats = clamp(7 + Math.round((party.electionBonus ?? 2) * 1.1), 7, 13);
+  const nextDraft: CoalitionDraft = {
+    ...draft,
+    coalitionPartyIds: [...draft.coalitionPartyIds, party.id],
+    totalSeatsPct: Math.min(85, draft.totalSeatsPct + addedSeats),
+    statusNote: `${party.shortName} resmi bergabung ke koalisi! (+${addedSeats}% kursi → total ${Math.min(85, draft.totalSeatsPct + addedSeats)}%).`,
+  };
+  return {
+    state: { ...state, character: char, lastActionFeedback: nextDraft.statusNote ?? null },
+    draft: nextDraft,
+  };
+}
+
+export function negotiateRunningMate(
+  state: GameState,
+  draft: CoalitionDraft,
+  candidateId: string
+): { state: GameState; draft: CoalitionDraft } {
+  const cand = draft.candidatePool.find((c) => c.id === candidateId);
+  if (!cand) return { state, draft };
+
+  if (!cand.willing) {
+    return {
+      state,
+      draft: { ...draft, statusNote: `${cand.name} (${cand.partyName}) menolak: ${cand.willingnessNote}` },
+    };
+  }
+
+  const partyAlreadyIn = draft.coalitionPartyIds.includes(cand.partyId);
+  const nextCoalitionIds = partyAlreadyIn ? draft.coalitionPartyIds : [...draft.coalitionPartyIds, cand.partyId];
+  const seatAdd = partyAlreadyIn ? Math.round(cand.seatBoost * 0.4) : cand.seatBoost;
+  const nextSeats = Math.min(88, draft.totalSeatsPct + seatAdd);
+
+  const nextDraft: CoalitionDraft = {
+    ...draft,
+    coalitionPartyIds: nextCoalitionIds,
+    totalSeatsPct: nextSeats,
+    selectedPartnerId: cand.id,
+    partnerAccepted: true,
+    contributionRequired: cand.requiredContribution,
+    statusNote: draft.isDeputyRole
+      ? `SEPAKAT! ${cand.name} (${cand.partyName}) resmi menggandeng Anda sebagai Wakil! (+${seatAdd}% kursi koalisi).`
+      : `SEPAKAT! ${cand.name} (${cand.partyName}) bersedia menjadi Calon Wakil Anda (+${seatAdd}% kursi koalisi).`,
+  };
+  return {
+    state: { ...state, lastActionFeedback: nextDraft.statusNote ?? null },
+    draft: nextDraft,
+  };
+}
+
+export function startElectionFromCoalition(
+  state: GameState,
+  draft: CoalitionDraft,
+  useSponsor = false
+): GameState {
+  const partner = draft.candidatePool.find((c) => c.id === draft.selectedPartnerId) ?? null;
+  if (!draft.partnerAccepted || !partner) {
+    return { ...state, lastActionFeedback: 'Pilih dan sepakati pasangan calon terlebih dahulu sebelum deklarasi!' };
+  }
+  if (!draft.independentMode && draft.totalSeatsPct < draft.thresholdPct) {
+    return {
+      ...state,
+      lastActionFeedback: `Dukungan kursi koalisi baru ${draft.totalSeatsPct}% (butuh minimal ${draft.thresholdPct}%). Lobi partai koalisi dulu!`,
+    };
+  }
+
+  const char = { ...state.character, flags: [...state.character.flags] };
+  const discount = partner.costDiscount ?? 0;
+  const totalCost = Math.round(draft.baseLogisticsCost * (1 - discount)) + (draft.contributionRequired ?? 0);
+  let sponsorNote = '';
+  if (useSponsor) {
+    if (!char.flags.includes('coalition_debt')) char.flags.push('coalition_debt');
+    char.heat = clamp(char.heat + 6, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 85) - 4, 0, 100);
+    sponsorNote = ' (Sponsor Koalisi · Utang Politik + Heat +6)';
+  } else {
+    if (char.money < totalCost) {
+      return {
+        ...state,
+        lastActionFeedback: `Dana logistik & patungan pasangan kurang (butuh $${totalCost.toLocaleString()}).`,
+      };
+    }
+    char.money -= totalCost;
+  }
+
+  const flavor = getCountryFlavor(char.countryId);
+  const party = getPartyById(char.countryId, char.partyId);
+  const crisis = makeElectionCrisis(
+    char,
+    draft.targetTier,
+    draft.isDeputyRole
+      ? `${flavor.contestLabel}: Pendamping ${partner.name} (${draft.targetTitle})`
+      : `${flavor.contestLabel}: ${char.name} & ${partner.name} (${draft.targetTitle})`,
+    false
+  );
+  const rivalFirst = flavor.leaderFirstNames[Math.floor(Math.random() * flavor.leaderFirstNames.length)];
+  const rivalLast = flavor.leaderLastNames[Math.floor(Math.random() * flavor.leaderLastNames.length)];
+  const rivalStyles = ['Petahana Berduit', 'Figur Populis Media', 'Teknokrat Senior', 'Aktivis Bersih'];
+  crisis.rivalName = `${rivalFirst} ${rivalLast}`;
+  crisis.rivalStyle = rivalStyles[Math.floor(Math.random() * rivalStyles.length)];
+  crisis.isDeputyRole = draft.isDeputyRole;
+  crisis.partnerName = partner.name;
+  crisis.partnerPartyName = partner.partyName;
+  crisis.partnerArchetype = partner.archetype;
+  crisis.partnerElectability = partner.electability;
+  crisis.ticketSolidarity = 76;
+  crisis.coalitionSeatsPct = draft.totalSeatsPct;
+
+  const coalitionBonus = Math.min(8, Math.round((draft.totalSeatsPct - draft.thresholdPct) * 0.25));
+  if (draft.isDeputyRole) {
+    // 65% bobot dari Calon Kepala (NPC) + 35% dari kontribusi Anda sebagai Wakil
+    const playerBase = clamp(Math.round((char.reputation + (char.approvalRating ?? 45)) / 2), 20, 85);
+    crisis.progress = clamp(Math.round(partner.electability * 0.65 + playerBase * 0.35 + coalitionBonus - 12), 20, 68);
+  } else {
+    const partnerBoost = Math.round((partner.electability - 45) * 0.18);
+    crisis.progress = clamp(crisis.progress + (party?.electionBonus ?? 0) + coalitionBonus + partnerBoost, 18, 72);
+  }
+
+  return {
+    ...state,
+    character: char,
+    timeScale: 'QUARTER',
+    currentQuarter: 1,
+    activeCrisis: crisis,
+    currentMood: 'tense',
+    lastActionFeedback: draft.isDeputyRole
+      ? `DEKLARASI PASANGAN! Anda resmi maju sebagai ${draft.targetTitle} mendampingi ${partner.name} (${partner.partyName}) dengan koalisi ${draft.totalSeatsPct}% kursi.${sponsorNote}`
+      : `DEKLARASI PASANGAN! Anda & ${partner.name} resmi maju menuju ${draft.targetTitle} dengan koalisi ${draft.totalSeatsPct}% kursi.${sponsorNote}`,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        quarter: 1,
+        type: 'politics',
+        title: `Deklarasi ${draft.targetTitle}`,
+        detail: `Pasangan ${draft.isDeputyRole ? `${partner.name} – ${char.name}` : `${char.name} – ${partner.name}`} resmi mendaftar (${draft.totalSeatsPct}% kursi koalisi). Lawan utama: ${crisis.rivalName}.`,
+        mood: 'neutral',
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
 
 
 

@@ -180,7 +180,7 @@ export function getPrestigeProfile(char: CharacterState): PrestigeProfile {
 }
 
 export function initStateBudgetForOffice(char: CharacterState, country: Country): StateBudget | null {
-  if (char.careerId !== 'politician' || char.careerTier < 3) return null;
+  if (char.careerId !== 'politician' || char.careerTier < 2) return null;
   const tier = char.careerTier;
   const gdpMult = Math.max(0.6, country.economy.gdpGrowth / 3 + 0.8);
   if (tier >= 8) {
@@ -210,12 +210,21 @@ export function initStateBudgetForOffice(char: CharacterState, country: Country)
       auditRisk: 15,
     };
   }
+  if (tier >= 3) {
+    return {
+      scopeLabel: 'APBD Kota',
+      treasury: Math.round(650000 * gdpMult),
+      annualRevenue: Math.round(260000 * gdpMult),
+      allocations: { welfare: 25, health: 25, infrastructure: 30, security: 20 },
+      auditRisk: 16,
+    };
+  }
   return {
-    scopeLabel: 'APBD Kabupaten/Kota',
-    treasury: Math.round(650000 * gdpMult),
-    annualRevenue: Math.round(260000 * gdpMult),
+    scopeLabel: 'Anggaran Fraksi & Komisi DPRD',
+    treasury: Math.round(250000 * gdpMult),
+    annualRevenue: Math.round(110000 * gdpMult),
     allocations: { welfare: 25, health: 25, infrastructure: 30, security: 20 },
-    auditRisk: 16,
+    auditRisk: 14,
   };
 }
 
