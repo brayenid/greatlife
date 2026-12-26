@@ -4267,7 +4267,7 @@ export function GameApp() {
                     {
                       id: 'businesses',
                       title: 'Bisnis Pribadi',
-                      metric: character.age < 18 ? 'Usia 18+' : `${(character.personalBusinesses ?? []).length}/3 · ${formatMoney(bizVal)}`,
+                      metric: character.age < 18 ? 'Usia 18+' : `${(character.personalBusinesses ?? []).length}/5 · ${formatMoney(bizVal)}`,
                       badge: 'Warisan',
                       accent: 'bg-emerald-50 text-emerald-800 border-emerald-200',
                       svg: (
