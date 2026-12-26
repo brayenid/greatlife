@@ -191,6 +191,14 @@ import {
   getBusinessExpandCost,
   getBusinessBranchCost,
   getBusinessUpgradeCost,
+  MEGAPROJECT_CATALOG,
+  MEDIA_EMPIRE_COST,
+  KINGMAKER_COST,
+  acquireMediaEmpire,
+  mediaEmpireAction,
+  sponsorKingmakerCandidate,
+  startMegaproject,
+  hostileTakeoverDynasty,
   networkVipColleague,
   initiateSecretAffair,
   secretAffairAction,
@@ -4341,6 +4349,18 @@ export function GameApp() {
                         </svg>
                       ),
                     },
+                    {
+                      id: 'empire',
+                      title: 'Imperium & Oligarki',
+                      metric: `${(character.endgameEmpire?.megaprojects ?? []).filter((m) => m.completed).length}/3 Megaproyek · ${(character.endgameEmpire?.ownsMediaEmpire ? 'Media Aktif' : 'Endgame')}`,
+                      badge: 'Miliarder',
+                      accent: 'bg-amber-50 text-amber-900 border-amber-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+                        </svg>
+                      ),
+                    },
                   ];
 
                   return (
@@ -4624,6 +4644,140 @@ export function GameApp() {
                   );
                 })()}
 
+                {subPage === 'empire' && (() => {
+                  const emp = character.endgameEmpire ?? {
+                    ownsMediaEmpire: false,
+                    kingmakerYearsLeft: 0,
+                    megaprojects: [],
+                    takeoversCompleted: 0,
+                    antitrustScrutiny: 0,
+                  };
+                  return (
+                    <div className="space-y-2">
+                      {/* Status Miliarder & Ujian Antimonopoli */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                            Status Imperium &amp; Ujian Miliarder
+                          </span>
+                          <span className="text-[10px] font-semibold text-amber-800 tabular-nums">
+                            Takeover: {emp.takeoversCompleted}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
+                            <div className="text-[10px] text-stone-500">Sorotan Antimonopoli</div>
+                            <div className={`font-semibold tabular-nums ${emp.antitrustScrutiny >= 60 ? 'text-rose-700' : 'text-stone-900'}`}>
+                              {emp.antitrustScrutiny}% {emp.antitrustScrutiny >= 75 ? '· Rawan Denda!' : ''}
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
+                            <div className="text-[10px] text-stone-500">Wealth Tax Terakhir</div>
+                            <div className="font-semibold text-stone-900 tabular-nums">
+                              {emp.wealthTaxPaidLastYear ? `-${formatMoney(emp.wealthTaxPaidLastYear)}` : '$0'}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* 1. Konglomerasi Media & Kingmaker */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                          Shadow Oligarch: Media &amp; Kingmaker
+                        </div>
+                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold text-stone-900 truncate">Konglomerasi Media Nasional</div>
+                              <div className="text-[10px] text-stone-500 truncate">Bungkam Heat/Antimonopoli &amp; kendalikan opini publik</div>
+                            </div>
+                            {!emp.ownsMediaEmpire ? (
+                              <button
+                                disabled={character.money < MEDIA_EMPIRE_COST}
+                                onClick={() => setGame((g) => (g ? acquireMediaEmpire(g) : g))}
+                                className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                              >
+                                {formatMoney(MEDIA_EMPIRE_COST)}
+                              </button>
+                            ) : (
+                              <span className="text-[10px] font-semibold text-emerald-700 shrink-0">✓ Dimiliki</span>
+                            )}
+                          </div>
+                          {emp.ownsMediaEmpire && (
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                onClick={() => setGame((g) => (g ? mediaEmpireAction(g, 'suppress_heat') : g))}
+                                className="py-1 px-2 rounded-lg bg-stone-900 text-white text-[10px] font-semibold"
+                              >
+                                Bungkam Isu (-Heat &amp; Antimonopoli)
+                              </button>
+                              <button
+                                onClick={() => setGame((g) => (g ? mediaEmpireAction(g, 'shape_opinion') : g))}
+                                className="py-1 px-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
+                              >
+                                Kampanye Citra (+8 Rep)
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-stone-900 truncate">
+                              Kingmaker Politik {emp.kingmakerYearsLeft > 0 ? `(${emp.kingmakerAllyName})` : ''}
+                            </div>
+                            <div className="text-[10px] text-stone-500 truncate">
+                              {emp.kingmakerYearsLeft > 0
+                                ? `Aktif ${emp.kingmakerYearsLeft} thn · Diskon Wealth Tax 50% & perisai Antimonopoli`
+                                : 'Danai kandidat elit (4 thn): potong Wealth Tax 50% & redam Antimonopoli'}
+                            </div>
+                          </div>
+                          <button
+                            disabled={emp.kingmakerYearsLeft > 0 || character.money < KINGMAKER_COST}
+                            onClick={() => setGame((g) => (g ? sponsorKingmakerCandidate(g) : g))}
+                            className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                          >
+                            {emp.kingmakerYearsLeft > 0 ? `${emp.kingmakerYearsLeft} thn` : formatMoney(KINGMAKER_COST)}
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* 2. Megaproyek Peradaban */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                          Megaproyek Peradaban (Diwariskan)
+                        </div>
+                        <div className="space-y-1.5">
+                          {MEGAPROJECT_CATALOG.map((mp) => {
+                            const prog = emp.megaprojects.find((x) => x.id === mp.id);
+                            return (
+                              <div key={mp.id} className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-stone-900 truncate">{mp.name}</div>
+                                  <div className="text-[10px] text-stone-500 truncate">{mp.perkSummary}</div>
+                                </div>
+                                {prog ? (
+                                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg shrink-0 ${prog.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+                                    {prog.completed ? '✓ Beroperasi' : `Sisa ${prog.yearsRemaining} thn`}
+                                  </span>
+                                ) : (
+                                  <button
+                                    disabled={character.money < mp.cost}
+                                    onClick={() => setGame((g) => (g ? startMegaproject(g, mp.id) : g))}
+                                    className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                                  >
+                                    {formatMoney(mp.cost)}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 {subPage === 'forbes' && (() => {
                   const rankData = getForbesRankings(game, forbesScope);
                   const globalData = forbesScope === 'global' ? rankData : getForbesRankings(game, 'global');
@@ -4849,24 +5003,36 @@ export function GameApp() {
                           </div>
 
                           {selectedDyn.status !== 'fallen' && (
-                            <div className="grid grid-cols-2 gap-2 pt-1">
+                            <div className="space-y-1.5 pt-1">
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  onClick={() => {
+                                    setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'joint_venture') : g));
+                                    setSelectedTycoonId(null);
+                                  }}
+                                  className="py-2 px-3 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800"
+                                >
+                                  Ajak Patungan ($35K)
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'vip_connect') : g));
+                                    setSelectedTycoonId(null);
+                                  }}
+                                  className="py-2 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold"
+                                >
+                                  + Kolega VIP ($12K)
+                                </button>
+                              </div>
                               <button
+                                disabled={character.money < Math.max(50000000, Math.round(selectedDyn.netWorth * 0.65))}
                                 onClick={() => {
-                                  setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'joint_venture') : g));
+                                  setGame((g) => (g ? hostileTakeoverDynasty(g, selectedDyn.id) : g));
                                   setSelectedTycoonId(null);
                                 }}
-                                className="py-2 px-3 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800"
+                                className="w-full py-2 px-3 rounded-xl bg-[#B91C1C] text-white text-xs font-semibold hover:bg-[#991B1B] disabled:opacity-40 tabular-nums"
                               >
-                                Ajak Patungan ($35K)
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'vip_connect') : g));
-                                  setSelectedTycoonId(null);
-                                }}
-                                className="py-2 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold"
-                              >
-                                + Kolega VIP ($12K)
+                                Hostile Takeover ({formatMoney(Math.max(50000000, Math.round(selectedDyn.netWorth * 0.65)))})
                               </button>
                             </div>
                           )}

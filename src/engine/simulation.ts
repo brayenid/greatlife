@@ -115,6 +115,27 @@ import {
   tickWealthManagementYearly,
 } from '@/engine/wealthManagement';
 import {
+  MEGAPROJECT_CATALOG,
+  MEDIA_EMPIRE_COST,
+  KINGMAKER_COST,
+  acquireMediaEmpire,
+  mediaEmpireAction,
+  sponsorKingmakerCandidate,
+  startMegaproject,
+  hostileTakeoverDynasty,
+  tickEndgameEmpireYearly,
+} from '@/engine/endgameEmpire';
+export {
+  MEGAPROJECT_CATALOG,
+  MEDIA_EMPIRE_COST,
+  KINGMAKER_COST,
+  acquireMediaEmpire,
+  mediaEmpireAction,
+  sponsorKingmakerCandidate,
+  startMegaproject,
+  hostileTakeoverDynasty,
+};
+import {
   ActiveCrisis,
   ActiveResearchGrant,
   BookGenre,
@@ -1629,6 +1650,37 @@ export function advanceTime(state: GameState): GameState {
           ...nextState.timeline,
         ],
       };
+    }
+
+    // Endgame Empire: Megaprojects, Wealth Tax, Antitrust & Succession Drama
+    const approxNW =
+      nextState.character.money +
+      nextState.portfolio.reduce((s, h) => s + h.units * (nextState.marketPrices[h.assetId] ?? h.avgBuyPrice), 0) +
+      (nextState.character.personalBusinesses ?? []).reduce((s, b) => s + b.valuation, 0) +
+      (nextState.character.ownedLifestyleAssets ?? []).reduce((s, a) => s + a.currentValue, 0);
+    const empCountry = nextState.countries[nextState.character.countryId];
+    if (empCountry) {
+      const empTick = tickEndgameEmpireYearly(nextState.character, empCountry, nextYear, approxNW);
+      if (empTick.netDelta !== 0) {
+        nextState.character.money = Math.max(0, nextState.character.money + empTick.netDelta);
+      }
+      if (empTick.notes.length > 0) {
+        nextState = {
+          ...nextState,
+          timeline: [
+            {
+              id: uid(),
+              year: nextYear,
+              age: nextState.character.age,
+              type: 'finance',
+              title: 'Imperium & Ujian Miliarder',
+              detail: empTick.notes.join(' '),
+              mood: empTick.notes.some((n) => n.includes('MEGAPROYEK SELESAI')) ? 'good' : 'neutral',
+            },
+            ...nextState.timeline,
+          ],
+        };
+      }
     }
   }
 
@@ -3537,6 +3589,12 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
   }
   if (state.character.wealthAutopilot) {
     nextState.character.wealthAutopilot = { ...state.character.wealthAutopilot };
+  }
+  if (state.character.endgameEmpire) {
+    nextState.character.endgameEmpire = {
+      ...state.character.endgameEmpire,
+      megaprojects: state.character.endgameEmpire.megaprojects.map((m) => ({ ...m })),
+    };
   }
   if ((state.character.hiredAdvisors ?? []).length > 0) {
     nextState.character.hiredAdvisors = [...(state.character.hiredAdvisors ?? [])];

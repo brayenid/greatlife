@@ -701,6 +701,7 @@ export interface CharacterState {
   legacyVendettas?: LegacyVendetta[];
   // Wealth Autopilot, Personal Advisors, Angel Investing & Bank Loan
   wealthAutopilot?: WealthAutopilotConfig;
+  endgameEmpire?: EndgameEmpireState;
   hiredAdvisors?: PersonalAdvisorId[];
   angelInvestments?: AngelInvestment[];
   bankLoan?: BankLoan | null;
@@ -1132,3 +1133,27 @@ export interface TycoonDynasty {
   fallenYear?: number;
   history: TycoonHistoryEvent[];
 }
+
+export type MegaprojectId = 'smart_city' | 'private_space' | 'fusion_longevity';
+
+export interface MegaprojectProgress {
+  id: MegaprojectId;
+  name: string;
+  yearsRemaining: number;
+  totalYears: number;
+  completed: boolean;
+  annualPassiveIncome: number;
+  completedYear?: number;
+}
+
+export interface EndgameEmpireState {
+  ownsMediaEmpire: boolean;
+  mediaSuppressCooldownYear?: number;
+  kingmakerYearsLeft: number; // 0 if inactive; >0 gives tax & audit shield
+  kingmakerAllyName?: string;
+  megaprojects: MegaprojectProgress[];
+  takeoversCompleted: number;
+  antitrustScrutiny: number; // 0-100
+  wealthTaxPaidLastYear?: number;
+}
+
