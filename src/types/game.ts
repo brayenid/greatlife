@@ -594,7 +594,22 @@ export interface CharacterState {
   enactedPolicies?: EnactedPolicy[];
   activeRivals?: ActiveRival[];
   prisonYearsLeft?: number;
+  prisonVipCell?: boolean;
+  prisonGoodBehavior?: number; // 0-100 untuk peluang remisi
+  isFallenElite?: boolean;
+  activeCollaborations?: ActiveCollaboration[];
+  dynastyStigma?: string;
   politicalRightsRevoked?: boolean;
+}
+
+export interface ActiveCollaboration {
+  id: string;
+  title: string;
+  partnerName: string;
+  partnerRole: string;
+  yearsLeft: number;
+  annualReturn: number;
+  startedYear: number;
 }
 
 export type LifestyleAssetCategory = 'property' | 'vehicle' | 'luxury';

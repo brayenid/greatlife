@@ -157,6 +157,44 @@ export function generateAnnualNews(
       });
     }
 
+    if ((char.prisonYearsLeft ?? 0) > 0) {
+      spotlightCandidates.push({
+        id: `news_${nid()}`,
+        year,
+        kind: 'current',
+        category: 'politics',
+        headline: char.prisonVipCell
+          ? `HEBOH! Dugaan Sel Mewah ${titledName} di Lapas Picu Kemarahan Publik`
+          : `Dari Balik Jeruji: Sorotan Publik Atas Kasus ${titledName} (Sisa ${char.prisonYearsLeft} Thn)`,
+        summary: char.prisonVipCell
+          ? `Foto fasilitas eksklusif dan akses komunikasi ${titledName} di dalam Lapas beredar luas. Aktivis antikorupsi mendesak sidak segera.`
+          : `Publik ${country.name} terus memantau jalannya masa tahanan ${titledName} — akankah ia mengajukan PK atau menanti bebas?`,
+        source: flavor.newspaperTitle,
+      });
+    } else if (char.isFallenElite) {
+      spotlightCandidates.push({
+        id: `news_${nid()}`,
+        year,
+        kind: 'current',
+        category: 'public',
+        headline: `Bebas dari Penjara, Mantan Elit ${titledName} Siap Comeback ke Panggung Publik?`,
+        summary: `Langkah perdana ${titledName} pasca keluar dari Lapas menjadi perdebatan tajam: memilih jalan filantropi atau kembali bermain di lingkaran kekuasaan.`,
+        source: flavor.newspaperTitle,
+      });
+    }
+
+    if ((char.ownedLifestyleAssets ?? []).length >= 3 && (char.careerId === 'politician' || char.money >= 300000) && Math.random() < 0.35) {
+      spotlightCandidates.push({
+        id: `news_${nid()}`,
+        year,
+        kind: 'current',
+        category: 'economy',
+        headline: `Gaya Hidup Elit ${titledName} & Koleksi ${char.ownedLifestyleAssets!.length} Aset Mewah Jadi Perbincangan`,
+        summary: `Pengamat ekonomi dan netizen menyoroti portofolio properti dan kendaraan mewah milik ${titledName} di tengah ketimpangan ekonomi ${country.name}.`,
+        source: flavor.newsSources[2] ?? flavor.newspaperTitle,
+      });
+    }
+
     if ((char.degrees?.length ?? 0) >= 2 && Math.random() < 0.35) {
       spotlightCandidates.push({
         id: `news_${nid()}`,

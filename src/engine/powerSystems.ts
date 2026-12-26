@@ -570,16 +570,82 @@ export function tickPowerSystemsYearly(
   }
   char.activeRivals = rivals;
 
-  // 5. Prison sentence tick
+  // 5. Prison sentence tick (with VIP cell & Fallen Elite transition)
   if ((char.prisonYearsLeft ?? 0) > 0) {
-    char.prisonYearsLeft = Math.max(0, (char.prisonYearsLeft ?? 0) - 1);
-    char.happiness = clamp(char.happiness - 6, 0, 100);
-    char.health = clamp(char.health - 3, 10, 100);
-    if (char.prisonYearsLeft === 0) {
-      notes.push(`Anda resmi bebas dari masa hukuman penjara pada tahun ${currentYear}.`);
-    } else {
-      notes.push(`Anda masih menjalani masa hukuman penjara (sisa ${char.prisonYearsLeft} tahun).`);
+    let served = 1;
+    if ((char.prisonGoodBehavior ?? 0) >= 70 && Math.random() < 0.4) {
+      served = 2;
+      char.prisonGoodBehavior = clamp((char.prisonGoodBehavior ?? 70) - 35, 0, 100);
+      notes.push('REMISI KELAKUAN BAIK! Masa tahanan Anda dipotong tambahan 1 tahun.');
     }
+    char.prisonYearsLeft = Math.max(0, (char.prisonYearsLeft ?? 0) - served);
+
+    if (char.prisonVipCell) {
+      const vipFee = 18000;
+      if (char.money >= vipFee) {
+        moneyDelta -= vipFee;
+        char.happiness = clamp(char.happiness - 2, 0, 100);
+        if (Math.random() < 0.22) {
+          char.prisonVipCell = false;
+          char.prisonYearsLeft += 1;
+          char.heat = clamp(char.heat + 14, 0, 100);
+          notes.push('SIDAK LAPAS! Fasilitas Sel VIP & ponsel selundupan Anda terbongkar media (Hukuman +1 thn, Heat +14)!');
+        } else {
+          notes.push(`Sel VIP Lapas (-$${vipFee.toLocaleString()}/thn) menjaga kenyamanan & akses komunikasi Anda.`);
+        }
+      } else {
+        char.prisonVipCell = false;
+        notes.push('Dana habis untuk menyuap sipir — Anda dipindahkan ke sel biasa.');
+      }
+    } else {
+      char.happiness = clamp(char.happiness - 10, 0, 100);
+      char.health = clamp(char.health - 4, 10, 100);
+      char.stress = clamp(char.stress + 6, 0, 100);
+    }
+
+    if (char.prisonYearsLeft === 0) {
+      char.prisonVipCell = false;
+      if (char.money >= 80000 || (char.peakPoliticalTier ?? 0) >= 3 || char.reputation >= 60) {
+        char.isFallenElite = true;
+      }
+      notes.push(`BEBAS! Anda resmi keluar dari penjara pada tahun ${currentYear}. Babak baru dimulai — pilih jalur pemulihan nama baik atau jaringan bayangan.`);
+    } else {
+      notes.push(`Menjalani masa tahanan di Lapas (sisa ${char.prisonYearsLeft} tahun).`);
+    }
+  }
+
+  // 6. Active Collaborations dynamic yearly payouts
+  if ((char.activeCollaborations ?? []).length > 0) {
+    const nextCollabs = [];
+    for (const c of char.activeCollaborations ?? []) {
+      const roll = Math.random();
+      if (roll < 0.14) {
+        const loss = Math.round(c.annualReturn * 0.35);
+        moneyDelta -= loss;
+        char.stress = clamp(char.stress + 5, 0, 100);
+        notes.push(`Kolaborasi "${c.title}" (${c.partnerName}) mengalami sengketa bagi hasil (-$${loss.toLocaleString()}, Stres +5).`);
+      } else {
+        const mult = roll > 0.78 ? 1.4 : 1.0;
+        const payout = Math.round(c.annualReturn * mult);
+        moneyDelta += payout;
+        notes.push(
+          `Kolaborasi "${c.title}" bersama ${c.partnerName} ${mult > 1 ? 'booming' : 'berjalan lancar'}: +$${payout.toLocaleString()}${
+            c.yearsLeft <= 1 ? ' (Proyek tuntas!).' : ` (sisa ${c.yearsLeft - 1} thn).`
+          }`
+        );
+      }
+      if (c.yearsLeft > 1) {
+        nextCollabs.push({ ...c, yearsLeft: c.yearsLeft - 1 });
+      }
+    }
+    char.activeCollaborations = nextCollabs;
+  }
+
+  // 7. Periodic Economic Recession Cycle (every 11 years)
+  if (currentYear % 11 === 0) {
+    country.economy.inflation = clamp(Number((country.economy.inflation + 1.6).toFixed(1)), 1, 22);
+    country.economy.businessClimate = clamp(country.economy.businessClimate - 10, 15, 100);
+    notes.push(`SIKLUS RESESI EKONOMI (${currentYear})! Inflasi naik ke ${country.economy.inflation}% & iklim bisnis melemah — kelola likuiditas dengan cermat.`);
   }
 
   return { notes, moneyDelta, assassinatedByRival, rivalAttackSurvived, attackerName };

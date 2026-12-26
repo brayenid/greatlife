@@ -1580,7 +1580,7 @@ export function advanceTime(state: GameState): GameState {
     }
 
     const exList = nextChar.exPartners ?? [];
-    if (!nextState.activeEvent && exList.length > 0 && Math.random() < 0.14) {
+    if (!nextState.activeEvent && (nextState.character.prisonYearsLeft ?? 0) === 0 && exList.length > 0 && Math.random() < 0.14) {
       const ex = exList[Math.floor(Math.random() * exList.length)];
       const exEvent: GameEvent = ex.endedBadly
         ? {
@@ -1707,6 +1707,56 @@ export function advanceTime(state: GameState): GameState {
         activeEvent: admirerEvent,
         currentMood: 'happy',
       };
+    } else if ((nextState.character.prisonYearsLeft ?? 0) > 0) {
+      if (Math.random() < 0.55) {
+        const isEliteInmate = nextChar.money >= 80000 || (nextChar.peakPoliticalTier ?? 0) >= 3;
+        const prisonEvent: GameEvent = {
+          id: `prison_ev_${uid()}`,
+          title: isEliteInmate ? 'Dinamika Lapas: Pengaruh Mantan Elit di Balik Jeruji' : 'Kehidupan di Balik Jeruji Besi',
+          description: isEliteInmate
+            ? 'Sesama tahanan dan oknum sipir mengetahui latar belakang serta kekayaan Anda. Mereka menawarkan jalur komunikasi rahasia atau meminta perlindungan finansial.'
+            : 'Suasana blok tahanan memanas akibat perselisihan antar penghuni sel. Sikap Anda menentukan keamanan dan catatan kelakuan baik Anda.',
+          category: 'crisis',
+          mood: 'tense',
+          weight: 10,
+          choices: [
+            {
+              id: 'prison_keep_clean',
+              label: 'Jaga Sikap & Fokus Kelakuan Baik',
+              hint: 'Aman, bantu peluang Remisi, Stres +3',
+              outcomes: [
+                {
+                  id: 'prison_clean_ok',
+                  weight: 100,
+                  narrative: 'Sipir mencatat sikap kooperatif Anda. Peluang mendapat remisi tahun depan meningkat.',
+                  effects: { stress: [2, 4], reputation: [1, 3] },
+                },
+              ],
+            },
+            {
+              id: 'prison_network',
+              label: isEliteInmate ? 'Gunakan Pengaruh & Uang untuk Kendali Blok ($5K)' : 'Bangun Koneksi Bawah Tanah di Lapas',
+              hint: 'Pengaruh & keamanan naik, tapi risiko Heat +8',
+              minMoney: isEliteInmate ? 5000 : 0,
+              outcomes: [
+                {
+                  id: 'prison_boss',
+                  weight: 70,
+                  narrative: 'Anda disegani di dalam Lapas dan tak ada yang berani mengganggu, meski aparat mulai mengawasi gerak-gerik Anda.',
+                  effects: { money: isEliteInmate ? [-5000, -5000] : [0, 0], happiness: [4, 8], heat: [5, 9] },
+                },
+                {
+                  id: 'prison_snitch',
+                  weight: 30,
+                  narrative: 'Rencana Anda bocor ke kepala Lapas! Anda dipindahkan sementara ke sel isolasi (Health -5, Stres +10).',
+                  effects: { health: [-6, -3], stress: [8, 12], heat: [6, 10] },
+                },
+              ],
+            },
+          ],
+        };
+        nextState = { ...nextState, activeEvent: prisonEvent, currentMood: 'tense' };
+      }
     } else if (Math.random() < 0.78) {
       const ev = pickWeightedEvent(nextState);
       if (ev) {
@@ -2722,6 +2772,25 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
   if (inheritedLifestyleAssets.length > 0) {
     nextState.character.ownedLifestyleAssets = inheritedLifestyleAssets;
     nextState.character.prestige = getPrestigeProfile(nextState.character).prestige;
+  }
+
+  // Inherit generational stigma & vendetta rival from previous generation's dark deeds
+  const killedRival = (state.character.activeRivals ?? []).find((r) => !r.isAlive);
+  if (killedRival) {
+    nextState.character.dynastyStigma = `Keluarga ${killedRival.name} menyimpan dendam lintas generasi terhadap dinasti Anda.`;
+    nextState.character.activeRivals = [
+      {
+        id: `riv_gen_${uid()}`,
+        name: `Pewaris ${killedRival.name}`,
+        role: 'Keluarga Rival Lintas Generasi',
+        influence: 65,
+        hostility: 72,
+        ambition: 85,
+        isAlive: true,
+      },
+    ];
+  } else if (state.character.criminalRecord) {
+    nextState.character.dynastyStigma = `Nama keluarga membawa bayang-bayang kasus hukum ${state.character.name}.`;
   }
 
   // Hydrate heir's actual parents from the deceased previous-generation character
@@ -4166,6 +4235,9 @@ export function friendAction(
   }
 
   if (action === 'work_collab') {
+    if ((char.prisonYearsLeft ?? 0) > 0) {
+      return { ...state, lastActionFeedback: 'Anda sedang menjalani hukuman penjara — tidak bisa menjalankan kolaborasi di luar.' };
+    }
     if (char.age < 18 || f.careerId === 'unemployed') {
       return { ...state, lastActionFeedback: `Kolaborasi kerja baru bisa dilakukan saat kalian sudah dewasa dan ${f.name} sudah berkarier.` };
     }
@@ -4188,6 +4260,7 @@ export function friendAction(
 
     f.lastInteractedYear = state.currentYear;
     const bonus = randRange(800, 3200);
+    const annualReturn = randRange(1400, 4800);
     const dRep = randRange(2, 5);
     const sCost = randRange(6, 10);
     const hCost = randRange(3, 5);
@@ -4196,6 +4269,18 @@ export function friendAction(
     char.stress = clamp(char.stress + sCost, 0, 100);
     char.health = clamp(char.health - hCost, 0, 100);
     f.closeness = clamp(f.closeness + 5, 0, 100);
+    char.activeCollaborations = [
+      {
+        id: `col_${uid()}`,
+        title: `Proyek ${f.jobTitle} Bersama`,
+        partnerName: f.name,
+        partnerRole: f.jobTitle,
+        yearsLeft: 3,
+        annualReturn,
+        startedYear: state.currentYear,
+      },
+      ...(char.activeCollaborations ?? []),
+    ].slice(0, 5);
     const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [
       { label: `+$${bonus.toLocaleString()}`, tone: 'pos' },
       { label: `Rep +${dRep}`, tone: 'pos' },
@@ -4887,6 +4972,12 @@ export function postSocialContent(
     pr_clarify: 'Klarifikasi & PR Krisis',
   };
   return guardedAction(state, `social:post:${style}`, 2, labels[style], () => {
+    if ((state.character.prisonYearsLeft ?? 0) > 0 && !state.character.prisonVipCell) {
+      return {
+        ...state,
+        lastActionFeedback: 'Akses Sosial Media diblokir selama di penjara! (Bisa dibuka diam-diam lewat Sel VIP & ponsel selundupan).',
+      };
+    }
     const sm0 = state.character.socialMedia;
     if (!sm0 || !sm0.isActive) return { ...state, lastActionFeedback: 'Buat akun Sosial Media terlebih dahulu.' };
 
@@ -7521,6 +7612,127 @@ export function performActiveCrime(
     };
   });
 }
+
+export function performPrisonAction(
+  state: GameState,
+  action: 'workout' | 'library' | 'good_behavior' | 'vip_cell' | 'appeal_grasi'
+): GameState {
+  const char0 = state.character;
+  if ((char0.prisonYearsLeft ?? 0) <= 0) {
+    return { ...state, lastActionFeedback: 'Anda tidak sedang menjalani masa hukuman penjara.' };
+  }
+  return guardedAction(state, `prison:${action}`, 1, 'Aksi Penjara', () => {
+    const char = { ...char0 };
+    const country = state.countries[char.countryId];
+    let msg = '';
+    let mood: TimelineEntry['mood'] = 'good';
+
+    if (action === 'workout') {
+      const hGain = randRange(3, 7);
+      const fitGain = randRange(5, 10);
+      char.health = clamp(char.health + hGain, 0, 100);
+      char.fitness = clamp((char.fitness ?? 50) + fitGain, 0, 100);
+      char.stress = clamp(char.stress - 5, 0, 100);
+      msg = `Olahraga di lapangan Lapas menjaga ketahanan fisik Anda (Health +${hGain}, Kebugaran +${fitGain}, Stres -5).`;
+    } else if (action === 'library') {
+      const sGain = randRange(2, 5);
+      char.smarts = clamp(char.smarts + sGain, 0, 100);
+      char.stress = clamp(char.stress - 4, 0, 100);
+      char.prisonGoodBehavior = clamp((char.prisonGoodBehavior ?? 30) + 8, 0, 100);
+      msg = `Membaca & menulis di perpustakaan Lapas mempertajam wawasan (Smarts +${sGain}, Kelakuan Baik +8%).`;
+    } else if (action === 'good_behavior') {
+      const gbGain = randRange(18, 28);
+      char.prisonGoodBehavior = clamp((char.prisonGoodBehavior ?? 30) + gbGain, 0, 100);
+      char.stress = clamp(char.stress + 3, 0, 100);
+      msg = `Mengikuti pembinaan & kerja bakti Lapas: Kelakuan Baik kini ${char.prisonGoodBehavior}% (>=70% berpeluang Remisi -1 thn tiap tahun).`;
+    } else if (action === 'vip_cell') {
+      if (char.prisonVipCell) {
+        return { ...state, lastActionFeedback: 'Fasilitas Sel VIP & ponsel selundupan Anda sudah aktif.' };
+      }
+      const bribe = 25000;
+      if (char.money < bribe) {
+        return { ...state, lastActionFeedback: `Butuh $${bribe.toLocaleString()} untuk menyuap sipir demi Sel VIP & ponsel selundupan.` };
+      }
+      char.money -= bribe;
+      char.prisonVipCell = true;
+      char.happiness = clamp(char.happiness + 14, 0, 100);
+      char.heat = clamp(char.heat + 10, 0, 100);
+      mood = 'neutral';
+      msg = `SEL VIP AKTIF (-$${bribe.toLocaleString()})! Anda menikmati fasilitas mewah & akses ponsel selundupan (Sosmed terbuka), tapi waspadai Sidak Lapas!`;
+    } else {
+      // appeal_grasi
+      const fee = 35000;
+      if (char.money < fee) {
+        return { ...state, lastActionFeedback: `Butuh $${fee.toLocaleString()} untuk menyewa pengacara kasasi / mengajukan PK & Grasi.` };
+      }
+      char.money -= fee;
+      const odds = clamp(Math.round(35 + char.reputation * 0.35 - country.politics.ruleOfLaw * 0.2), 18, 72);
+      if (Math.random() * 100 < odds) {
+        const cut = Math.min(char.prisonYearsLeft ?? 1, randRange(2, 4));
+        char.prisonYearsLeft = Math.max(0, (char.prisonYearsLeft ?? 0) - cut);
+        if (char.prisonYearsLeft === 0) {
+          char.prisonVipCell = false;
+          char.isFallenElite = true;
+        }
+        msg = `PK / GRASI DIKABULKAN (${odds}%)! Masa tahanan dipotong -${cut} tahun${char.prisonYearsLeft === 0 ? ' — Anda LANGSUNG BEBAS!' : ` (sisa ${char.prisonYearsLeft} thn).`}`;
+      } else {
+        char.stress = clamp(char.stress + 8, 0, 100);
+        mood = 'bad';
+        msg = `Permohonan PK / Grasi DITOLAK pengadilan (${odds}%, biaya -$${fee.toLocaleString()}).`;
+      }
+    }
+
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'decision', title: 'Aktivitas di Lapas', detail: msg, mood }, ...state.timeline],
+    };
+  });
+}
+
+export function performPostPrisonArc(
+  state: GameState,
+  mode: 'philanthropy' | 'shadow_oligarch'
+): GameState {
+  const char0 = state.character;
+  if (!char0.isFallenElite || (char0.prisonYearsLeft ?? 0) > 0) return state;
+
+  return guardedAction(state, `post_prison:${mode}`, 1, 'Babak Baru Mantan Elit', () => {
+    const char = { ...char0 };
+    if (mode === 'philanthropy') {
+      const cost = 20000;
+      if (char.money < cost) return { ...state, lastActionFeedback: `Butuh $${cost.toLocaleString()} untuk mendirikan yayasan & aksi filantropi.` };
+      char.money -= cost;
+      char.reputation = clamp(char.reputation + 14, 0, 100);
+      char.heat = clamp(char.heat - 18, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 40) + 15, 0, 100);
+      char.isFallenElite = false;
+      const msg = `JALAN TOBAT & FILANTROPI! Yayasan sosial Anda (-$${cost.toLocaleString()}) mulai memulihkan kepercayaan publik (Rep +14, Heat -18).`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'decision', title: 'Comeback: Filantropi & Rehabilitasi', detail: msg, mood: 'good' }, ...state.timeline],
+      };
+    }
+
+    // shadow_oligarch
+    const gain = randRange(25000, 75000);
+    char.money += gain;
+    char.heat = clamp(char.heat + 12, 0, 100);
+    char.reputation = clamp(char.reputation - 4, 0, 100);
+    char.flags = Array.from(new Set([...char.flags, 'strong_party_backing']));
+    const msg = `OLIGARKI BAYANGAN! Anda mengendalikan proyek & lobi politik dari balik layar (+$${gain.toLocaleString()}, pengaruh partai menguat, Heat +12).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Oligarki Bayangan', detail: msg, mood: 'neutral' }, ...state.timeline],
+    };
+  });
+}
+
 
 
 

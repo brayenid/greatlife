@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { ActionIllustration, inferSceneFromText } from '@/components/ActionIllustration';
+import { SocialAvatar } from '@/components/SocialAvatar';
 import {
   BookOpen,
   Briefcase,
@@ -120,6 +121,8 @@ import {
   attemptConstitutionalAmendment,
   performRivalIntrigue,
   performActiveCrime,
+  performPrisonAction,
+  performPostPrisonArc,
   SIDE_HUSTLES,
   startBillProposal,
   tradeAsset,
@@ -587,7 +590,7 @@ export function GameApp() {
               type="button"
               onClick={() => setShowProfileModal(true)}
               title="Klik untuk lihat profil & indikator lengkap"
-              className="rounded-xl hover:ring-2 hover:ring-[#B91C1C] transition cursor-pointer shrink-0"
+              className="relative rounded-xl hover:ring-2 hover:ring-[#B91C1C] transition cursor-pointer shrink-0 overflow-hidden"
             >
               <LayeredPortrait
                 age={character.age}
@@ -598,9 +601,18 @@ export function GameApp() {
                 stress={character.stress}
                 careerId={character.careerId}
                 hasScar={character.hasScar}
-                mood={game.currentMood}
+                mood={(character.prisonYearsLeft ?? 0) > 0 ? 'tense' : game.currentMood}
                 size={44}
               />
+              {(character.prisonYearsLeft ?? 0) > 0 && (
+                <svg viewBox="0 0 44 44" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                  <rect x="0" y="0" width="44" height="44" fill="#1C1917" fillOpacity="0.22" />
+                  <line x1="9" y1="0" x2="9" y2="44" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="18" y1="0" x2="18" y2="44" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="27" y1="0" x2="27" y2="44" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="36" y1="0" x2="36" y2="44" stroke="#292524" strokeWidth="2.5" />
+                </svg>
+              )}
             </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
@@ -608,9 +620,19 @@ export function GameApp() {
                   <h1 className="font-medium text-sm tracking-tight text-stone-900 truncate">
                     {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor)}
                   </h1>
-                  <span className="text-[11px] font-medium uppercase px-1.5 py-0.5 rounded-md bg-stone-200 text-stone-700 shrink-0">
-                    {STAGE_LABELS[character.educationStage]}
-                  </span>
+                  {(character.prisonYearsLeft ?? 0) > 0 ? (
+                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-orange-600 text-white whitespace-nowrap shrink-0">
+                      NARAPIDANA · {character.prisonYearsLeft}T
+                    </span>
+                  ) : character.isFallenElite ? (
+                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-stone-800 text-amber-300 whitespace-nowrap shrink-0">
+                      MANTAN ELIT
+                    </span>
+                  ) : (
+                    <span className="text-[11px] font-medium uppercase px-1.5 py-0.5 rounded-md bg-stone-200 text-stone-700 shrink-0">
+                      {STAGE_LABELS[character.educationStage]}
+                    </span>
+                  )}
                 </div>
                 <div className="text-right shrink-0">
                   <div className={`font-semibold text-sm leading-none ${character.money < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
@@ -1951,8 +1973,11 @@ export function GameApp() {
                                       <span>💬 {formatFollowers(p.comments)}</span>
                                       <span>↻ {formatFollowers(p.reposts)}</span>
                                     </div>
-                                    <div className="rounded-lg bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 text-[11px] text-stone-700">
-                                      <strong className="text-stone-900">{p.topCommentHandle}:</strong> {p.topCommentText}
+                                    <div className="rounded-lg bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 text-[11px] text-stone-700 flex items-start gap-2">
+                                      <SocialAvatar handle={p.topCommentHandle} kind="comment" size={22} />
+                                      <div className="min-w-0 flex-1">
+                                        <strong className="text-stone-900">{p.topCommentHandle}:</strong> {p.topCommentText}
+                                      </div>
                                     </div>
                                   </div>
                                 ))}
@@ -1994,8 +2019,11 @@ export function GameApp() {
                                 return (
                                   <div key={it.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-3 space-y-2">
                                     <div className="flex items-center justify-between gap-2">
-                                      <span className="text-xs font-medium text-stone-900">{it.fromHandle}</span>
-                                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${badgeMap[it.kind]}`}>
+                                      <div className="flex items-center gap-2 min-w-0">
+                                        <SocialAvatar handle={it.fromHandle} kind={it.kind} size={26} />
+                                        <span className="text-xs font-medium text-stone-900 truncate">{it.fromHandle}</span>
+                                      </div>
+                                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${badgeMap[it.kind]}`}>
                                         {labelMap[it.kind]}
                                       </span>
                                     </div>
@@ -2330,6 +2358,112 @@ export function GameApp() {
               {/* 12 CAREERS SUB-PAGE */}
               {subPage === 'careers' && (
                 <div className="space-y-3.5">
+                  {/* PRISON MODE DASHBOARD */}
+                  {(character.prisonYearsLeft ?? 0) > 0 && (
+                    <div className="rounded-2xl border-2 border-orange-700 bg-stone-900 text-[#FAF7F0] p-4 space-y-3">
+                      <div className="w-full h-24 rounded-xl bg-[#FAF7F0] flex items-center justify-center overflow-hidden">
+                        <ActionIllustration scene="crime" className="h-22 w-auto" />
+                      </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase tracking-widest text-orange-400">
+                            Mode Penjara · Lembaga Pemasyarakatan
+                          </div>
+                          <h3 className="text-base font-semibold text-white">
+                            Sisa Hukuman: {character.prisonYearsLeft} Tahun
+                          </h3>
+                        </div>
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${character.prisonVipCell ? 'bg-amber-400 text-stone-950' : 'bg-stone-700 text-stone-200'}`}>
+                          {character.prisonVipCell ? 'Sel VIP Aktif' : 'Sel Reguler'}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-stone-300">
+                        Kelakuan Baik: <strong className="text-emerald-400">{character.prisonGoodBehavior ?? 30}%</strong> (≥70% berpeluang Remisi -1 thn/thn).
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <button onClick={() => setGame((g) => (g ? performPrisonAction(g, 'workout') : g))} className="p-2.5 rounded-xl bg-stone-800 border border-stone-700 hover:border-amber-400 text-left">
+                          <div className="text-xs font-medium text-white">Olahraga Lapangan Lapas</div>
+                          <div className="text-[10px] text-stone-400">Health & Kebugaran naik, Stres -5</div>
+                        </button>
+                        <button onClick={() => setGame((g) => (g ? performPrisonAction(g, 'library') : g))} className="p-2.5 rounded-xl bg-stone-800 border border-stone-700 hover:border-amber-400 text-left">
+                          <div className="text-xs font-medium text-white">Perpustakaan & Menulis</div>
+                          <div className="text-[10px] text-stone-400">Smarts +2..5, Kelakuan Baik +8%</div>
+                        </button>
+                        <button onClick={() => setGame((g) => (g ? performPrisonAction(g, 'good_behavior') : g))} className="p-2.5 rounded-xl bg-stone-800 border border-stone-700 hover:border-emerald-400 text-left">
+                          <div className="text-xs font-medium text-white">Pembinaan & Kerja Bakti</div>
+                          <div className="text-[10px] text-stone-400">Kelakuan Baik +18..28% (kejar Remisi)</div>
+                        </button>
+                        <button
+                          disabled={!!character.prisonVipCell}
+                          onClick={() => setGame((g) => (g ? performPrisonAction(g, 'vip_cell') : g))}
+                          className="p-2.5 rounded-xl bg-amber-950/70 border border-amber-500/60 hover:border-amber-400 text-left disabled:opacity-45"
+                        >
+                          <div className="text-xs font-medium text-amber-200">Suap Sipir & Sel VIP ($25K)</div>
+                          <div className="text-[10px] text-amber-300/80">Buka Sosmed selundupan · risiko Sidak!</div>
+                        </button>
+                        <button onClick={() => setGame((g) => (g ? performPrisonAction(g, 'appeal_grasi') : g))} className="p-2.5 rounded-xl bg-rose-950/70 border border-rose-500/60 hover:border-rose-400 text-left sm:col-span-2">
+                          <div className="text-xs font-medium text-rose-200">Ajukan PK / Grasi Elit ($35K)</div>
+                          <div className="text-[10px] text-rose-300/80">Sewa pengacara kasasi untuk memangkas 2–4 tahun masa tahanan</div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* FALLEN ELITE COMEBACK PANEL */}
+                  {character.isFallenElite && (character.prisonYearsLeft ?? 0) === 0 && (
+                    <div className="rounded-2xl border border-amber-400 bg-amber-50/70 p-3.5 space-y-2.5">
+                      <div>
+                        <div className="text-[10px] font-semibold uppercase tracking-widest text-amber-900">Babak Baru · Mantan Elit</div>
+                        <p className="text-xs text-stone-800 mt-0.5">
+                          Pasca keluar dari penjara, publik menanti arah hidup Anda selanjutnya:
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button onClick={() => setGame((g) => (g ? performPostPrisonArc(g, 'philanthropy') : g))} className="p-2.5 rounded-xl bg-white border border-emerald-400 hover:border-emerald-700 text-left">
+                          <div className="text-xs font-semibold text-emerald-900">Jalan Tobat & Filantropi ($20K)</div>
+                          <div className="text-[11px] text-stone-600">Rep +14, Heat -18, pulihkan citra publik</div>
+                        </button>
+                        <button onClick={() => setGame((g) => (g ? performPostPrisonArc(g, 'shadow_oligarch') : g))} className="p-2.5 rounded-xl bg-stone-900 text-white border border-stone-900 text-left">
+                          <div className="text-xs font-semibold text-amber-300">Oligarki Bayangan</div>
+                          <div className="text-[11px] text-stone-300">Raup +$25K–$75K & kendali partai dari balik layar</div>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ACTIVE COLLABORATIONS TRACKER */}
+                  {(character.activeCollaborations ?? []).length > 0 && (
+                    <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                          Proyek Kolaborasi Aktif ({(character.activeCollaborations ?? []).length})
+                        </span>
+                        <span className="text-[10px] text-stone-500">Dividen masuk tiap tahun</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {(character.activeCollaborations ?? []).map((col) => (
+                          <div key={col.id} className="rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="text-xs font-medium text-stone-900 truncate">{col.title}</div>
+                              <div className="text-[11px] text-stone-600 truncate">
+                                Rekan: <strong>{col.partnerName}</strong> ({col.partnerRole}) · sisa {col.yearsLeft} thn
+                              </div>
+                            </div>
+                            <span className="text-xs font-semibold text-emerald-800 whitespace-nowrap shrink-0">
+                              ~{formatMoney(col.annualReturn)}/thn
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {character.dynastyStigma && (
+                    <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
+                      <strong>Warisan Dosa Generasi:</strong> {character.dynastyStigma}
+                    </div>
+                  )}
+
               {/* CURRENT MAIN CAREER */}
               {currentCareerDef && currentTier && (
                 <div className="bg-white border border-stone-300 rounded-xl p-3 space-y-2.5 shadow-xs">
