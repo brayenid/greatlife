@@ -4377,28 +4377,31 @@ export function GameApp() {
                         </div>
                       </div>
 
-                      {/* 2-Column Illustrated Asset Grid (Compact, Airy, No Cramped Text) */}
-                      <div className="grid grid-cols-2 gap-2">
+                      {/* Daftar Menu Aset (List Vertikal Rapi dengan Ikon SVG) */}
+                      <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
                         {assetCards.map((item) => (
                           <button
                             key={item.id}
                             onClick={() => setSubPage(item.id)}
-                            className="bg-white border border-stone-200 hover:border-stone-500 active:bg-[#FAF7F0] rounded-2xl p-3 text-left space-y-2 transition"
+                            className="w-full text-left px-3 py-2.5 hover:bg-[#FAF7F0] active:bg-stone-100 flex items-center justify-between gap-2.5 transition"
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${item.accent}`}>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${item.accent}`}>
                                 {item.svg}
                               </span>
-                              {item.badge && (
-                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-600 shrink-0">
-                                  {item.badge}
-                                </span>
-                              )}
+                              <div className="min-w-0">
+                                <div className="text-[13px] font-semibold text-stone-900 leading-tight flex items-center gap-1.5">
+                                  <span>{item.title}</span>
+                                  {item.badge && (
+                                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 text-stone-600">
+                                      {item.badge}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="text-[11px] text-stone-500 tabular-nums truncate mt-0.5">{item.metric}</div>
+                              </div>
                             </div>
-                            <div>
-                              <div className="text-xs font-semibold text-stone-900 leading-tight">{item.title}</div>
-                              <div className="text-[11px] text-stone-500 tabular-nums mt-0.5 truncate">{item.metric}</div>
-                            </div>
+                            <span className="text-stone-400 text-xs font-semibold shrink-0">→</span>
                           </button>
                         ))}
                       </div>
