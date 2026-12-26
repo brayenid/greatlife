@@ -80,6 +80,8 @@ import {
 } from '@/engine/entertainment';
 import {
   ActiveCrisis,
+  BookGenre,
+  BookPublisher,
   CareerAction,
   CareerDefinition,
   CareerId,
@@ -104,6 +106,7 @@ import {
   ParentsState,
   PortfolioHolding,
   PartnerState,
+  PublishedBookRecord,
   SideHustle,
   SocialClass,
   SocialNiche,
@@ -1074,7 +1077,25 @@ export function advanceTime(state: GameState): GameState {
             return clamp(cur - Math.round((baseErosion + fatigue + macroPressure + heatPenalty) * fraction), 5, 100);
           })()
         : state.character.approvalRating,
-    money: Math.round(state.character.money + netSalary + yieldIncome + parentAllowance + hustleIncome - livingCost),
+    money: Math.round(
+      state.character.money +
+        netSalary +
+        yieldIncome +
+        parentAllowance +
+        hustleIncome +
+        (!isQuarter || nextQuarter === 1
+          ? (state.character.publishedBooks ?? []).reduce((s, b) => s + (b.yearsLeft > 0 ? b.annualRoyalty : 0), 0)
+          : 0) -
+        livingCost
+    ),
+    publishedBooks:
+      !isQuarter || nextQuarter === 1
+        ? (state.character.publishedBooks ?? []).map((b) =>
+            b.yearsLeft > 0
+              ? { ...b, totalRoyalty: b.totalRoyalty + b.annualRoyalty, yearsLeft: b.yearsLeft - 1 }
+              : b
+          )
+        : state.character.publishedBooks,
     health: clamp(
       Math.round(state.character.health - ageHealthDecay - hustleHealthDrain + lifestyleHealthBonus - (state.character.stress > 75 ? 3 * fraction : 0)),
       0,
@@ -7196,61 +7217,424 @@ export function resignCareer(state: GameState): GameState {
   };
 }
 
-export function publishBook(state: GameState): GameState {
+export interface BookGenreOption {
+  id: BookGenre;
+  label: string;
+  desc: string;
+  suggestedTitle: string;
+  riskTag: string;
+}
+
+export interface BookPublisherMeta {
+  id: BookPublisher;
+  label: string;
+  cost: number;
+  desc: string;
+  minRep?: number;
+  allowPostgradBypass?: boolean;
+}
+
+export const BOOK_PUBLISHERS: BookPublisherMeta[] = [
+  { id: 'indie', label: 'Indie / Self-Pub', cost: 400, desc: 'Langsung terbit · bergantung Sosmed & Reputasi' },
+  { id: 'major', label: 'Penerbit Mayor', cost: 1800, desc: 'Seleksi naskah · peluang Bestseller & Koran tinggi' },
+  {
+    id: 'international',
+    label: 'Edisi Internasional',
+    cost: 4500,
+    desc: 'Prestise tinggi & royalti besar (Rep ≥ 75 atau S2/S3)',
+    minRep: 75,
+    allowPostgradBypass: true,
+  },
+];
+
+export function getAvailableBookGenres(char: GameState['character']): BookGenreOption[] {
+  const name = char.name;
+  const titled = formatNameWithDegrees(char.name, char.degrees);
+  const hasDegree = (char.degrees ?? []).length > 0;
+  const isFormerInmate = char.criminalRecord || (char.prisonYearsLeft ?? 0) > 0;
+  const cid = char.careerId;
+  const tier = char.careerTier;
+  const opts: BookGenreOption[] = [];
+
+  if (cid === 'politician' && tier >= 2 || char.isPoliticalElder) {
+    opts.push(
+      {
+        id: 'memoir',
+        label: 'Memoar & Visi Kenegaraan',
+        desc: 'Kisah kepemimpinan, dilema kekuasaan, dan visi bangsa.',
+        suggestedTitle: `Jejak Pengabdian & Visi Negara: ${titled}`,
+        riskTag: 'Daya tarik tinggi di publik',
+      },
+      {
+        id: 'academic',
+        label: 'Kajian Kebijakan & Tata Negara',
+        desc: 'Analisis reformasi birokrasi, fiskal, dan pemerintahan.',
+        suggestedTitle: `Arsitektur Kebijakan Publik Modern`,
+        riskTag: 'Naikkan Smarts & citra teknokrat',
+      },
+      {
+        id: 'critique',
+        label: 'Polemik & Kritik Politik',
+        desc: 'Sorotan tajam atas dinamika kekuasaan dan oligarki.',
+        suggestedTitle: `Di Balik Panggung Kekuasaan: Catatan Terbuka`,
+        riskTag: 'Potensi viral / Heat +8',
+      }
+    );
+    return opts;
+  }
+
+  if (cid === 'police' || cid === 'military' || cid === 'judge' || cid === 'prosecutor') {
+    opts.push({
+      id: 'academic',
+      label: cid === 'military' || cid === 'police' ? 'Doktrin & Strategi Keamanan' : 'Ilmu Hukum & Yurisprudensi',
+      desc: 'Referensi profesional dan kajian sistem hukum/keamanan nasional.',
+      suggestedTitle:
+        cid === 'military'
+          ? `Doktrin Pertahanan & Stabilitas Wilayah`
+          : cid === 'police'
+            ? `Strategi Penegakan Hukum & Kamtibmas`
+            : `Integritas Peradilan & Keadilan Publik`,
+      riskTag: 'Kuatkan Reputasi & Smarts',
+    });
+    if (tier >= 2 || char.age >= 35) {
+      opts.push({
+        id: 'memoir',
+        label: 'Memoar Pengabdian',
+        desc: 'Catatan kasus besar dan perjalanan karier di garda depan.',
+        suggestedTitle: `Dari Lapangan ke Puncak Tugas: Catatan ${name}`,
+        riskTag: 'Populer jika Reputasi tinggi',
+      });
+    }
+    opts.push({
+      id: 'critique',
+      label: 'Esai Reformasi Institusi',
+      desc: 'Gagasan pembenahan internal dan transparansi aparat.',
+      suggestedTitle: `Menjaga Marwah Institusi di Era Baru`,
+      riskTag: 'Sorotan media / rawan polemik',
+    });
+    return opts;
+  }
+
+  if (cid === 'doctor' || cid === 'teacher') {
+    opts.push(
+      {
+        id: 'academic',
+        label: cid === 'doctor' ? 'Buku Ilmiah & Riset Klinis' : 'Buku Ilmiah & Pendidikan',
+        desc: 'Karya ilmiah rujukan akademisi dan praktisi.',
+        suggestedTitle:
+          cid === 'doctor' ? `Pendekatan Klinis & Kesehatan Masyarakat` : `Transformasi Pendidikan & Kurikulum Modern`,
+        riskTag: 'Naikkan Smarts & Prestise',
+      },
+      {
+        id: 'guide',
+        label: cid === 'doctor' ? 'Panduan Kesehatan Populer' : 'Panduan Belajar & Karier',
+        desc: 'Buku praktis yang mudah diakses masyarakat luas.',
+        suggestedTitle:
+          cid === 'doctor' ? `Hidup Sehat & Pencegahan Dini untuk Keluarga` : `Peta Jalan Meraih Prestasi Akademik`,
+        riskTag: 'Royalti pasif stabil',
+      }
+    );
+    if (char.age >= 35 || tier >= 2) {
+      opts.push({
+        id: 'memoir',
+        label: 'Memoar Pengabdian',
+        desc: 'Kisah nyata menyelamatkan nyawa atau mendidik generasi.',
+        suggestedTitle: `Catatan Pengabdian ${titled}`,
+        riskTag: 'Sentimen publik positif',
+      });
+    }
+    return opts;
+  }
+
+  if (cid === 'entrepreneur') {
+    opts.push(
+      {
+        id: 'guide',
+        label: 'Strategi Bisnis & Manajemen',
+        desc: 'Panduan membangun usaha, modal, dan kepemimpinan.',
+        suggestedTitle: `Membangun Imperium Bisnis dari Nol`,
+        riskTag: 'Royalti pasif konsisten',
+      },
+      {
+        id: 'academic',
+        label: 'Analisis Ekonomi & Pasar',
+        desc: 'Kajian tren investasi dan ketahanan ekonomi nasional.',
+        suggestedTitle: `Membaca Arah Pasar & Peluang Masa Depan`,
+        riskTag: 'Citra teknokrat & Smarts',
+      }
+    );
+    if (tier >= 2 || char.age >= 30) {
+      opts.push({
+        id: 'memoir',
+        label: 'Memoar Pengusaha',
+        desc: 'Jatuh bangun merintis bisnis hingga skala besar.',
+        suggestedTitle: `Jalan Terjal Menuju Puncak Usaha: ${name}`,
+        riskTag: 'Daya tarik tinggi',
+      });
+    }
+    return opts;
+  }
+
+  if (cid === 'journalist') {
+    opts.push(
+      {
+        id: 'critique',
+        label: 'Buku Investigasi & Kritik Tajam',
+        desc: 'Laporan mendalam membongkar isu publik dan skandal.',
+        suggestedTitle: `Di Balik Berita: Jejak Investigasi ${name}`,
+        riskTag: 'Peluang viral / Heat +8',
+      },
+      {
+        id: 'memoir',
+        label: 'Antologi Reportase & Memoar',
+        desc: 'Kumpulan liputan bersejarah dari berbagai peristiwa.',
+        suggestedTitle: `Saksi Sejarah: Catatan Ruang Redaksi`,
+        riskTag: 'Naikkan Reputasi & Follower',
+      }
+    );
+    return opts;
+  }
+
+  // Artist, Athlete, Politician Tier 1, Student, General Citizen, Former Inmate
+  if (isFormerInmate) {
+    opts.push({
+      id: 'memoir',
+      label: 'Memoar dari Balik Jeruji',
+      desc: 'Refleksi tajam tentang kejatuhan, penjara, dan kebangkitan.',
+      suggestedTitle: `Catatan dari Balik Jeruji: Kisah ${name}`,
+      riskTag: 'Sangat menarik perhatian media',
+    });
+  }
+  if (cid === 'artist' || cid === 'unemployed' || cid === 'politician') {
+    opts.push({
+      id: 'fiction',
+      label: 'Novel & Karya Fiksi',
+      desc: 'Karya sastra dan cerita populer untuk pembaca umum.',
+      suggestedTitle: `Senja di Republik: Sebuah Novel oleh ${name}`,
+      riskTag: 'Potensi Bestseller / bisa sepi',
+    });
+  }
+  if (cid === 'athlete' || cid === 'artist') {
+    opts.push({
+      id: 'guide',
+      label: cid === 'athlete' ? 'Panduan Latihan & Mental Juara' : 'Panduan Kreativitas & Karya',
+      desc: 'Berbagi disiplin, teknik, dan proses kreatif.',
+      suggestedTitle: cid === 'athlete' ? `Disiplin Podium: Mentalitas Atlet Profesional` : `Seni Berkarya & Menjaga Orisinalitas`,
+      riskTag: 'Stabil & ramah penggemar',
+    });
+  }
+  if (hasDegree || char.smarts >= 68) {
+    opts.push({
+      id: 'academic',
+      label: 'Buku Ilmiah & Esai Pemikiran',
+      desc: 'Tulisan berbobot berdasarkan riset dan latar pendidikan.',
+      suggestedTitle: `Gagasan & Pemikiran Kritis: ${titled}`,
+      riskTag: 'Naikkan Smarts & Reputasi',
+    });
+  }
+  if (!isFormerInmate && (char.age >= 30 || cid === 'athlete' || cid === 'artist')) {
+    opts.push({
+      id: 'memoir',
+      label: 'Otobiografi & Kisah Perjuangan',
+      desc: 'Perjalanan hidup dan pelajaran berharga bagi pembaca.',
+      suggestedTitle: `Langkah Panjang ${name}`,
+      riskTag: 'Dipengaruhi Reputasi',
+    });
+  }
+
+  return opts;
+}
+
+export function publishBook(
+  state: GameState,
+  options?: { genre: BookGenre; publisher: BookPublisher; customTitle?: string }
+): GameState {
   const char = state.character;
-  const eligibleCareers: CareerId[] = ['teacher', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur'];
+  const eligibleCareers: CareerId[] = ['teacher', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur', 'police', 'military', 'prosecutor', 'athlete'];
   if (char.age < 18) {
     return { ...state, lastActionFeedback: 'Publikasi buku baru tersedia mulai usia 18 tahun.' };
   }
-  if (char.smarts < 58 && !eligibleCareers.includes(char.careerId) && !char.isPoliticalElder) {
-    return { ...state, lastActionFeedback: 'Butuh Smarts minimal 58 atau profesi akademisi/publik untuk menerbitkan buku.' };
+  if (char.smarts < 55 && !eligibleCareers.includes(char.careerId) && !char.isPoliticalElder) {
+    return { ...state, lastActionFeedback: 'Butuh Smarts minimal 55 atau profesi relevan untuk menerbitkan buku.' };
   }
 
-  return guardedAction(state, 'career:publish_book', 4, 'Terbitkan Buku', () => {
+  const availGenres = getAvailableBookGenres(char);
+  const chosenGenreOpt =
+    availGenres.find((g) => g.id === options?.genre) ?? availGenres[0];
+  if (!chosenGenreOpt) {
+    return { ...state, lastActionFeedback: 'Belum ada genre buku yang sesuai dengan profil Anda saat ini.' };
+  }
+
+  const pubMeta = BOOK_PUBLISHERS.find((p) => p.id === (options?.publisher ?? 'indie')) ?? BOOK_PUBLISHERS[0];
+  const hasPostgrad = (char.degrees ?? []).some((d) => d.level === 'S2' || d.level === 'S3');
+  if (pubMeta.minRep && char.reputation < pubMeta.minRep && !(pubMeta.allowPostgradBypass && hasPostgrad)) {
+    return {
+      ...state,
+      lastActionFeedback: `${pubMeta.label} membutuhkan Reputasi minimal ${pubMeta.minRep}% atau gelar S2/S3.`,
+    };
+  }
+  if (char.money < pubMeta.cost) {
+    return { ...state, lastActionFeedback: `Dana tidak cukup ($${pubMeta.cost.toLocaleString()} untuk ${pubMeta.label}).` };
+  }
+
+  return guardedAction(state, 'career:publish_book', 3, 'Terbitkan Buku', () => {
     const ch = {
       ...state.character,
       socialMedia: state.character.socialMedia ? { ...state.character.socialMedia } : undefined,
+      publishedBooks: [...(state.character.publishedBooks ?? [])],
     };
-    const cost = 600;
-    if (ch.money < cost) {
-      return { ...state, lastActionFeedback: `Butuh $${cost} untuk biaya cetak & penerbitan buku.` };
-    }
-    ch.money -= cost;
+    const country = state.countries[ch.countryId];
+    ch.money -= pubMeta.cost;
 
-    const titlesByCareer: Partial<Record<CareerId, string>> = {
-      politician: `Memoar Kekuasaan & Negara oleh ${ch.name}`,
-      teacher: `Pengantar Ilmu & Pendidikan Modern`,
-      journalist: `Di Balik Berita: Catatan Investigasi`,
-      doctor: `Panduan Kesehatan & Pencegahan Dini`,
-      judge: `Integritas Hukum & Keadilan Publik`,
-      entrepreneur: `Strategi Membangun Bisnis dari Nol`,
-      artist: `Antologi Karya & Kreativitas`,
+    const bookTitle = (options?.customTitle ?? '').trim().slice(0, 70) || chosenGenreOpt.suggestedTitle;
+
+    // Seleksi naskah untuk Penerbit Mayor (bisa ditolak jika Smarts & Rep rendah)
+    if (pubMeta.id === 'major') {
+      const acceptOdds = clamp(0.42 + (ch.smarts - 50) * 0.008 + (ch.reputation - 40) * 0.006, 0.25, 0.94);
+      if (Math.random() > acceptOdds) {
+        const refund = Math.round(pubMeta.cost * 0.7);
+        ch.money += refund;
+        ch.stress = clamp(ch.stress + 5, 0, 100);
+        const rejMsg = `Naskah "${bookTitle}" ditolak oleh dewan redaksi Penerbit Mayor (uang muka dikembalikan $${refund.toLocaleString()}). Tingkatkan Smarts/Reputasi atau coba jalur Indie.`;
+        return {
+          ...state,
+          character: ch,
+          lastActionFeedback: rejMsg,
+          timeline: [
+            {
+              id: uid(),
+              year: state.currentYear,
+              age: ch.age,
+              type: 'career',
+              title: `Naskah Ditolak: ${bookTitle}`,
+              detail: rejMsg,
+              mood: 'bad',
+              statChanges: [{ label: `-$${(pubMeta.cost - refund).toLocaleString()}`, tone: 'neg' }, { label: 'Stres +5', tone: 'neg' }],
+            },
+            ...state.timeline,
+          ],
+        };
+      }
+    }
+
+    // Hitung skor kualitas & daya tarik pasar (0-100)
+    const smFollowers = ch.socialMedia?.isActive ? ch.socialMedia.followers : 0;
+    const socialBoost = Math.min(18, Math.round(Math.log10(Math.max(10, smFollowers)) * 3.2));
+    const pubBonus = pubMeta.id === 'international' ? 18 : pubMeta.id === 'major' ? 10 : 0;
+    const dramaBonus = chosenGenreOpt.id === 'memoir' && (ch.criminalRecord || ch.isPoliticalElder || ch.careerTier >= 4) ? 12 : 0;
+    const score = clamp(
+      Math.round(ch.smarts * 0.35 + ch.reputation * 0.3 + socialBoost + pubBonus + dramaBonus + randRange(-14, 16)),
+      15,
+      99
+    );
+
+    let outcome: PublishedBookRecord['outcome'] = 'solid';
+    if ((chosenGenreOpt.id === 'critique' || chosenGenreOpt.id === 'memoir') && score >= 52 && Math.random() < 0.28) {
+      outcome = 'controversial';
+    } else if (score >= 76) {
+      outcome = 'bestseller';
+    } else if (score < 45) {
+      outcome = 'flop';
+    }
+
+    const scale = pubMeta.id === 'international' ? 2.6 : pubMeta.id === 'major' ? 1.55 : 0.85;
+    let initialRoyalty = 0;
+    let annualRoyalty = 0;
+    let yearsLeft = 0;
+    let repDelta = 0;
+    let heatDelta = 0;
+    let prestigeDelta = 0;
+    let outcomeLabel = '';
+
+    if (outcome === 'bestseller') {
+      initialRoyalty = Math.round(randRange(2800, 5600) * scale);
+      annualRoyalty = Math.round(randRange(900, 2200) * scale);
+      yearsLeft = randRange(3, 5);
+      repDelta = randRange(6, 10);
+      prestigeDelta = pubMeta.id === 'international' ? 8 : 4;
+      outcomeLabel = 'BESTSELLER NASIONAL';
+    } else if (outcome === 'controversial') {
+      initialRoyalty = Math.round(randRange(2400, 4800) * scale);
+      annualRoyalty = Math.round(randRange(700, 1600) * scale);
+      yearsLeft = randRange(2, 4);
+      repDelta = randRange(2, 5);
+      heatDelta = randRange(7, 12);
+      outcomeLabel = 'KONTROVERSIAL & RAMAI DIBAHAS';
+    } else if (outcome === 'solid') {
+      initialRoyalty = Math.round(randRange(1100, 2400) * scale);
+      annualRoyalty = Math.round(randRange(400, 950) * scale);
+      yearsLeft = randRange(2, 3);
+      repDelta = randRange(3, 5);
+      prestigeDelta = 2;
+      outcomeLabel = 'DITERIMA BAIK';
+    } else {
+      initialRoyalty = Math.round(randRange(180, 650) * scale);
+      annualRoyalty = 0;
+      yearsLeft = 0;
+      repDelta = -1;
+      outcomeLabel = 'SEPI PEMINAT';
+    }
+
+    ch.money += initialRoyalty;
+    ch.reputation = clamp(ch.reputation + repDelta, 0, 100);
+    ch.smarts = clamp(ch.smarts + (chosenGenreOpt.id === 'academic' ? 3 : 2), 0, 100);
+    ch.stress = clamp(ch.stress + (outcome === 'flop' ? 7 : 5), 0, 100);
+    if (heatDelta > 0) ch.heat = clamp(ch.heat + heatDelta, 0, 100);
+    if (prestigeDelta > 0) ch.prestige = clamp((ch.prestige ?? 10) + prestigeDelta, 0, 100);
+    if (ch.careerId === 'politician' && outcome !== 'flop') {
+      ch.approvalRating = applyApprovalDelta(ch.approvalRating ?? 35, outcome === 'bestseller' ? 4 : 2, outcome === 'bestseller');
+    }
+
+    const record: PublishedBookRecord = {
+      id: `book_${uid()}`,
+      title: bookTitle,
+      genre: chosenGenreOpt.id,
+      publisher: pubMeta.id,
+      year: state.currentYear,
+      outcome,
+      totalRoyalty: initialRoyalty,
+      annualRoyalty,
+      yearsLeft,
     };
-    const bookTitle =
-      ch.isPoliticalElder
-        ? `Refleksi Negarawan: Jejak ${ch.name}`
-        : titlesByCareer[ch.careerId] ?? `Pemikiran & Catatan Hidup ${ch.name}`;
+    ch.publishedBooks = [record, ...ch.publishedBooks].slice(0, 20);
 
-    const royalty = Math.round(randRange(1200, 3200) * (0.7 + ch.smarts / 150 + ch.reputation / 160));
-    const repGain = randRange(4, 7);
-    ch.money += royalty;
-    ch.reputation = clamp(ch.reputation + repGain, 0, 100);
-    ch.smarts = clamp(ch.smarts + 2, 0, 100);
-    ch.stress = clamp(ch.stress + 7, 0, 100);
-    if (ch.careerId === 'politician') {
-      ch.approvalRating = clamp((ch.approvalRating ?? 55) + 4, 0, 100);
+    let nextNews = state.news ?? [];
+    let mediaNote = '';
+    if (outcome === 'bestseller' || outcome === 'controversial') {
+      const headline =
+        outcome === 'bestseller'
+          ? `Buku "${bookTitle}" Karya ${ch.name} Tembus Bestseller!`
+          : `Buku "${bookTitle}" Karya ${ch.name} Picu Polemik Panas di Publik`;
+      nextNews = [
+        {
+          id: `news_${uid()}`,
+          year: state.currentYear,
+          kind: 'current' as const,
+          category: (chosenGenreOpt.id === 'critique' ? 'politics' : 'public') as 'politics' | 'public',
+          headline,
+          summary: `Terbit lewat ${pubMeta.label}, karya terbaru ${ch.name} menyedot perhatian luas pembaca dan pengamat.`,
+          source: getCountryFlavor(country.id).newspaperTitle,
+        },
+        ...nextNews,
+      ].slice(0, 16);
+      const spill = applyNewsToSocialSpillover(ch, state.currentYear, headline, outcome === 'bestseller');
+      mediaNote = ` 📰 Masuk Koran!${spill.note}`;
     }
-    let fNote = '';
-    if (ch.socialMedia?.isActive) {
-      const fGain = Math.max(80, Math.round(ch.socialMedia.followers * 0.1));
-      ch.socialMedia.followers += fGain;
-      fNote = `, +${fGain.toLocaleString()} follower`;
-    }
-    const net = royalty - cost;
-    const msg = `Buku "${bookTitle}" resmi terbit! Royalti bersih +$${net.toLocaleString()}, Rep +${repGain}, Smarts +2${fNote} (Stres +7).`;
+
+    const net = initialRoyalty - pubMeta.cost;
+    const netSign = net >= 0 ? '+' : '-';
+    const passiveNote = annualRoyalty > 0 ? ` · Royalti pasif +$${annualRoyalty.toLocaleString()}/thn (${yearsLeft} thn)` : '';
+    const msg = `[${outcomeLabel}] "${bookTitle}" terbit (${pubMeta.label}): hasil bersih ${netSign}$${Math.abs(net).toLocaleString()}${passiveNote}.${mediaNote}`;
+    const statChanges: { label: string; tone: 'pos' | 'neg' | 'neutral' }[] = [
+      { label: `${netSign}$${Math.abs(net).toLocaleString()}`, tone: net >= 0 ? 'pos' : 'neg' },
+      { label: `Rep ${repDelta >= 0 ? '+' : ''}${repDelta}`, tone: repDelta >= 0 ? 'pos' : 'neg' },
+    ];
+    if (heatDelta > 0) statChanges.push({ label: `Heat +${heatDelta}`, tone: 'neg' });
+
     return {
       ...state,
       character: ch,
+      news: nextNews,
       lastActionFeedback: msg,
       timeline: [
         {
@@ -7258,15 +7642,10 @@ export function publishBook(state: GameState): GameState {
           year: state.currentYear,
           age: ch.age,
           type: 'career',
-          title: `Publikasi Buku: ${bookTitle}`,
+          title: `Buku (${outcomeLabel}): ${bookTitle}`,
           detail: msg,
-          mood: 'good',
-          statChanges: [
-            { label: `+$${net.toLocaleString()}`, tone: 'pos' },
-            { label: `Rep +${repGain}`, tone: 'pos' },
-            { label: 'Smarts +2', tone: 'pos' },
-            { label: 'Stres +7', tone: 'neg' },
-          ],
+          mood: outcome === 'flop' ? 'bad' : 'good',
+          statChanges,
         },
         ...state.timeline,
       ],

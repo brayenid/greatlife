@@ -91,6 +91,8 @@ import {
   friendAction,
   generateDatingCandidates,
   getAvailableTransitions,
+  BOOK_PUBLISHERS,
+  getAvailableBookGenres,
   buildUnderworldContact,
   getCareerActionMeta,
   getCareerDef,
@@ -147,7 +149,7 @@ import {
   requestMediaShow,
   SHOW_META,
 } from '@/engine/simulation';
-import { EducationStage, GameState, LawKey, MediaShowInvite, MediaShowKind } from '@/types/game';
+import { BookGenre, BookPublisher, EducationStage, GameState, LawKey, MediaShowInvite, MediaShowKind } from '@/types/game';
 import { LayeredPortrait } from './LayeredPortrait';
 import { getCareerDegreeRequirement, isFemaleLeaderName, meetsCareerDegreeRequirement } from '@/engine/education';
 import { EntertainmentAnswerStyle, EntertainmentQuestion } from '@/engine/entertainment';
@@ -301,6 +303,10 @@ export function GameApp() {
   const [hasSavedGame, setHasSavedGame] = useState(false);
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [showProfileModal, setShowProfileModal] = useState(false);
+  const [showBookModal, setShowBookModal] = useState(false);
+  const [bookGenre, setBookGenre] = useState<BookGenre>('academic');
+  const [bookPublisher, setBookPublisher] = useState<BookPublisher>('indie');
+  const [bookCustomTitle, setBookCustomTitle] = useState('');
   const [datingAppCandidates, setDatingAppCandidates] = useState<DatingCandidate[] | null>(null);
   const [datingMinAge, setDatingMinAge] = useState(18);
   const [datingMaxAge, setDatingMaxAge] = useState(30);
@@ -2737,13 +2743,19 @@ export function GameApp() {
                         </>
                       );
                     })()}
-                    {character.age >= 18 && (character.smarts >= 58 || ['teacher', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur'].includes(currentCareerDef.id)) && (
+                    {character.age >= 18 && (character.smarts >= 55 || ['teacher', 'journalist', 'doctor', 'politician', 'judge', 'artist', 'entrepreneur', 'police', 'military', 'prosecutor', 'athlete'].includes(currentCareerDef.id)) && (
                       <button
-                        disabled={getActionStatus(game, 'career:publish_book', 4).blocked}
-                        onClick={() => setGame((g) => (g ? publishBook(g) : g))}
+                        disabled={getActionStatus(game, 'career:publish_book', 3).blocked}
+                        onClick={() => {
+                          const avail = getAvailableBookGenres(character);
+                          if (avail[0]) setBookGenre(avail[0].id);
+                          setBookPublisher('indie');
+                          setBookCustomTitle('');
+                          setShowBookModal(true);
+                        }}
                         className="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold hover:border-stone-900 disabled:opacity-45 transition"
                       >
-                        Terbit Buku ($600)
+                        Terbit Buku
                       </button>
                     )}
                     {currentCareerDef.id === 'politician' && character.careerTier === 1 && (
@@ -5380,6 +5392,35 @@ export function GameApp() {
                   )}
                 </div>
 
+                {(character.publishedBooks ?? []).length > 0 && (
+                  <div className="bg-white rounded-xl p-3 border border-stone-200 space-y-1.5 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
+                        Katalog Buku Terbit ({(character.publishedBooks ?? []).length})
+                      </h3>
+                      <span className="text-[10px] font-semibold text-emerald-700">
+                        Total {formatMoney((character.publishedBooks ?? []).reduce((s, b) => s + b.totalRoyalty, 0))}
+                      </span>
+                    </div>
+                    <div className="space-y-1 max-h-32 overflow-y-auto">
+                      {(character.publishedBooks ?? []).map((b) => (
+                        <div key={b.id} className="flex items-center justify-between gap-2 text-[11px] py-1 border-t border-stone-100 first:border-t-0">
+                          <div className="min-w-0">
+                            <div className="font-medium text-stone-900 truncate">{b.title}</div>
+                            <div className="text-[10px] text-stone-500">
+                              {b.year} · {b.outcome === 'bestseller' ? 'Bestseller' : b.outcome === 'controversial' ? 'Kontroversial' : b.outcome === 'solid' ? 'Laris' : 'Sepi'}
+                              {b.yearsLeft > 0 ? ` · +${formatMoney(b.annualRoyalty)}/thn (${b.yearsLeft} thn)` : ''}
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-semibold text-emerald-700 whitespace-nowrap shrink-0">
+                            {formatMoney(b.totalRoyalty)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Bottom Actions */}
                 <div className="grid grid-cols-2 gap-2">
                   <button
@@ -5589,6 +5630,132 @@ export function GameApp() {
         )}
 
         {/* INTIMACY SAFE VS UNSAFE MODAL */}
+        {/* BOOK PUBLISHING MODAL */}
+        {showBookModal && isAlive && (() => {
+          const availGenres = getAvailableBookGenres(character);
+          const selectedGenre = availGenres.find((g) => g.id === bookGenre) ?? availGenres[0];
+          const selectedPub = BOOK_PUBLISHERS.find((p) => p.id === bookPublisher) ?? BOOK_PUBLISHERS[0];
+          const hasPostgrad = (character.degrees ?? []).some((d) => d.level === 'S2' || d.level === 'S3');
+          const pubLocked = !!(selectedPub.minRep && character.reputation < selectedPub.minRep && !(selectedPub.allowPostgradBypass && hasPostgrad));
+          const canAfford = character.money >= selectedPub.cost;
+          return (
+            <div className="fixed inset-0 z-[57] bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+              <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-[#FAF7F0] rounded-3xl border-2 border-stone-900 shadow-xl p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-sm font-semibold text-stone-900">Terbitkan Buku Baru</h2>
+                    <p className="text-[11px] text-stone-500">Genre disaring sesuai profesi & rekam jejak Anda</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowBookModal(false)}
+                    className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-stone-200 text-stone-700 hover:bg-stone-300"
+                  >
+                    Tutup
+                  </button>
+                </div>
+
+                {/* 1. Genre relevan */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">1. Pilih Genre Relevan</div>
+                  <div className="space-y-1.5">
+                    {availGenres.map((g) => {
+                      const active = selectedGenre?.id === g.id;
+                      return (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setBookGenre(g.id)}
+                          className={`w-full text-left p-2.5 rounded-xl border transition ${
+                            active ? 'bg-amber-50 border-[#B91C1C] ring-1 ring-[#B91C1C]' : 'bg-white border-stone-200 hover:border-stone-500'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-stone-900">{g.label}</span>
+                            <span className="text-[10px] text-stone-500 whitespace-nowrap">{g.riskTag}</span>
+                          </div>
+                          <div className="text-[11px] text-stone-600 mt-0.5">{g.desc}</div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 2. Jalur Penerbit */}
+                <div className="space-y-1.5">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">2. Jalur Penerbitan</div>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {BOOK_PUBLISHERS.map((p) => {
+                      const locked = !!(p.minRep && character.reputation < p.minRep && !(p.allowPostgradBypass && hasPostgrad));
+                      const active = bookPublisher === p.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => setBookPublisher(p.id)}
+                          className={`p-2 rounded-xl border text-left transition ${
+                            active
+                              ? 'bg-stone-900 text-white border-stone-900'
+                              : locked
+                                ? 'bg-stone-100 text-stone-400 border-stone-200'
+                                : 'bg-white text-stone-900 border-stone-200 hover:border-stone-600'
+                          }`}
+                        >
+                          <div className="text-[11px] font-semibold leading-tight">{p.label}</div>
+                          <div className={`text-[10px] mt-0.5 font-medium ${active ? 'text-amber-300' : 'text-emerald-700'}`}>
+                            {formatMoney(p.cost)}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-stone-600">{selectedPub.desc}</p>
+                </div>
+
+                {/* 3. Judul Kustom */}
+                <div className="space-y-1">
+                  <label className="text-[10px] font-semibold uppercase tracking-wider text-stone-500 block">
+                    3. Judul Buku (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    value={bookCustomTitle}
+                    onChange={(e) => setBookCustomTitle(e.target.value)}
+                    placeholder={selectedGenre?.suggestedTitle ?? 'Judul buku...'}
+                    maxLength={70}
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-stone-300 text-xs text-stone-900 focus:outline-none focus:border-stone-900"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={!selectedGenre || pubLocked || !canAfford}
+                  onClick={() => {
+                    if (!selectedGenre) return;
+                    setShowBookModal(false);
+                    setGame((g) =>
+                      g
+                        ? publishBook(g, {
+                            genre: selectedGenre.id,
+                            publisher: selectedPub.id,
+                            customTitle: bookCustomTitle,
+                          })
+                        : g
+                    );
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold disabled:opacity-45 transition"
+                >
+                  {pubLocked
+                    ? `Butuh Rep ≥ ${selectedPub.minRep}% atau S2/S3`
+                    : !canAfford
+                      ? `Dana Kurang (${formatMoney(selectedPub.cost)})`
+                      : `Terbitkan Sekarang (${formatMoney(selectedPub.cost)})`}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
+
         {showIntimacyModal && character.partner && (
           <div
             className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4"

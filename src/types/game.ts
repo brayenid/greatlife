@@ -604,6 +604,22 @@ export interface CharacterState {
   dynastyStigma?: string;
   politicalRightsRevoked?: boolean;
   underworldCred?: number; // 0-100 koneksi dunia bawah tanah
+  publishedBooks?: PublishedBookRecord[];
+}
+
+export type BookGenre = 'academic' | 'memoir' | 'guide' | 'critique' | 'fiction';
+export type BookPublisher = 'indie' | 'major' | 'international';
+
+export interface PublishedBookRecord {
+  id: string;
+  title: string;
+  genre: BookGenre;
+  publisher: BookPublisher;
+  year: number;
+  outcome: 'bestseller' | 'solid' | 'flop' | 'controversial';
+  totalRoyalty: number;
+  annualRoyalty: number;
+  yearsLeft: number;
 }
 
 export interface ActiveCollaboration {
