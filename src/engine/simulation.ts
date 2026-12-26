@@ -2134,7 +2134,7 @@ export function getAvailableTransitions(state: GameState, targetCareerId: Career
   const { character, countries } = state;
   const country = countries[character.countryId];
 
-  return def.transitions.filter((rule) => {
+  return (def.transitions ?? []).filter((rule) => {
     const matchesFrom =
       rule.fromCareer === 'any' ||
       rule.fromCareer === character.careerId ||

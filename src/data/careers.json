@@ -1831,7 +1831,8 @@
         "failText": "Presentasi Anda mendapat sanggahan keras dari panelis senior.",
         "successText": "Paparan ilmiah Anda mendapat tepuk tangan panjang dan dikutip media nasional!"
       }
-    ]
+    ],
+    "transitions": []
   },
   {
     "id": "athlete",
