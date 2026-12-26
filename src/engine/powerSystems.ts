@@ -255,9 +255,10 @@ export interface PolicyProposal {
 
 export function getPolicyProposalsForOffice(char: CharacterState, country: Country): PolicyProposal[] {
   const tier = char.careerId === 'politician' ? char.careerTier : 0;
-  if (tier < 2) return [];
+  // Wakil (Tier 3 Wakil Wali Kota, Tier 5 Wakil Gubernur, Tier 8 Wapres) tidak berwenang mengesahkan regulasi sendiri
+  if (tier < 2 || tier === 3 || tier === 5 || tier === 8) return [];
   const level: 'perda' | 'permen' | 'ruu' | 'perppu' =
-    tier >= 9 ? 'perppu' : tier >= 7 ? 'permen' : tier >= 3 ? 'perda' : 'ruu';
+    tier >= 9 ? 'perppu' : tier >= 7 ? 'permen' : tier >= 4 ? 'perda' : 'ruu';
   const budgetScale = tier >= 8 ? 500000 : tier >= 5 ? 180000 : 80000;
 
   const list: PolicyProposal[] = [];

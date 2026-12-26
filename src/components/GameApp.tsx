@@ -3296,15 +3296,21 @@ export function GameApp() {
 
                   {/* PHASE 2: ORIGIN-BASED POLICY PROPOSALS & POLICY LEDGER (POLITICIAN TIER 2+) */}
                   {careerSubTab === 'policy' && character.careerId === 'politician' && character.careerTier >= 2 && (() => {
+                    const isDeputyOffice = character.careerTier === 3 || character.careerTier === 5 || character.careerTier === 8;
                     const proposals = getPolicyProposalsForOffice(character, country);
                     return (
                       <div className="rounded-2xl border border-stone-300 bg-white p-3 space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
-                            Agenda Kebijakan Berbasis Kondisi Negara
+                            {isDeputyOffice ? 'Kewenangan Kebijakan (Posisi Wakil)' : 'Agenda Kebijakan Berbasis Kondisi Negara'}
                           </span>
                           <span className="text-[11px] text-stone-500">{(character.enactedPolicies ?? []).length} aktif</span>
                         </div>
+                        {isDeputyOffice && (
+                          <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 text-[11px] text-amber-950 leading-relaxed">
+                            Sebagai <strong>Wakil</strong>, Anda tidak berwenang mengesahkan regulasi/aturan secara sepihak (wewenang Kepala/DPRD). Gunakan aksi di tab <strong>Tugas &amp; Misi</strong> untuk mewakili Kepala di forum resmi, sidak layanan, dan menyusun Nota Rekomendasi Kebijakan.
+                          </div>
+                        )}
                         <div className="space-y-2">
                           {proposals.map((p) => {
                             const activePol = (character.enactedPolicies ?? []).find(

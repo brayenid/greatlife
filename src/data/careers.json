@@ -385,9 +385,57 @@
         "statCheck": "reputation"
       },
       {
+        "id": "pol_deputy_represent",
+        "label": "Mewakili Kepala di Forum & Kunjungan Resmi",
+        "description": "Menghadiri agenda resmi, peresmian, dan rapat koordinasi mewakili Kepala Daerah/Negara.",
+        "minTier": 3,
+        "difficulty": "rutin",
+        "statCheck": "reputation",
+        "riskHint": "Rutin · Peran pendamping, Rep +2–4, jaga citra & soliditas pemerintahan",
+        "effects": {
+          "reputation": [
+            2,
+            4
+          ],
+          "stress": [
+            2,
+            4
+          ]
+        },
+        "failChanceBase": 0.1,
+        "failText": "Pernyataan Anda di forum dinilai sedikit berbeda nada dengan arahan Kepala.",
+        "successText": "Kehadiran Anda mewakili Kepala berjalan mulus dan mendapat respons positif publik."
+      },
+      {
+        "id": "pol_deputy_memo",
+        "label": "Susun Nota Rekomendasi Kebijakan untuk Kepala",
+        "description": "Menyiapkan kajian teknis dan rekomendasi solusi lapangan agar dipertimbangkan oleh Kepala.",
+        "minTier": 3,
+        "difficulty": "menengah",
+        "statCheck": "smarts",
+        "riskHint": "Menengah · Smarts +1–2, Rep +3–5, perkuat posisi teknokrat pendamping",
+        "effects": {
+          "smarts": [
+            1,
+            2
+          ],
+          "reputation": [
+            3,
+            5
+          ],
+          "stress": [
+            3,
+            6
+          ]
+        },
+        "failChanceBase": 0.18,
+        "failText": "Nota rekomendasi Anda dikesampingkan oleh lingkaran dalam Kepala.",
+        "successText": "Kajian Anda diapresiasi dan dijadikan bahan rapat pimpinan!"
+      },
+      {
         "id": "pol_rakor_provinsi",
         "label": "Forum Investasi & Rakor Provinsi",
-        "description": "Menyelaraskan Bupati/Wali Kota dan menarik investor strategis ke provinsi.",
+        "description": "Menyelaraskan Wali Kota dan menarik investor strategis ke provinsi.",
         "minTier": 5,
         "cost": 6000,
         "riskHint": "Smarts & Rep teknokratis naik, Stres +6",
