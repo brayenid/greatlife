@@ -612,54 +612,51 @@ export function GameApp() {
                 careerId={character.careerId}
                 hasScar={character.hasScar}
                 mood={(character.prisonYearsLeft ?? 0) > 0 ? 'tense' : game.currentMood}
-                size={44}
+                size={40}
               />
               {(character.prisonYearsLeft ?? 0) > 0 && (
-                <svg viewBox="0 0 44 44" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                  <rect x="0" y="0" width="44" height="44" fill="#1C1917" fillOpacity="0.22" />
-                  <line x1="9" y1="0" x2="9" y2="44" stroke="#292524" strokeWidth="2.5" />
-                  <line x1="18" y1="0" x2="18" y2="44" stroke="#292524" strokeWidth="2.5" />
-                  <line x1="27" y1="0" x2="27" y2="44" stroke="#292524" strokeWidth="2.5" />
-                  <line x1="36" y1="0" x2="36" y2="44" stroke="#292524" strokeWidth="2.5" />
+                <svg viewBox="0 0 40 40" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                  <rect x="0" y="0" width="40" height="40" fill="#1C1917" fillOpacity="0.22" />
+                  <line x1="8" y1="0" x2="8" y2="40" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="16" y1="0" x2="16" y2="40" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="24" y1="0" x2="24" y2="40" stroke="#292524" strokeWidth="2.5" />
+                  <line x1="32" y1="0" x2="32" y2="40" stroke="#292524" strokeWidth="2.5" />
                 </svg>
               )}
             </button>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h1 className="font-medium text-sm tracking-tight text-stone-900 truncate">
-                    {formatNameWithDegrees(character.name, character.degrees, character.hasDegree, character.universityMajor)}
+                  <h1 className="font-semibold text-[13px] tracking-tight text-stone-900 truncate">
+                    {character.name}
                   </h1>
                   {(character.prisonYearsLeft ?? 0) > 0 ? (
-                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-orange-600 text-white whitespace-nowrap shrink-0">
-                      NARAPIDANA · {character.prisonYearsLeft}T
+                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-orange-600 text-white whitespace-nowrap shrink-0">
+                      NAPI · {character.prisonYearsLeft}T
                     </span>
                   ) : character.isFallenElite ? (
-                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-stone-800 text-amber-300 whitespace-nowrap shrink-0">
+                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded bg-stone-800 text-amber-300 whitespace-nowrap shrink-0">
                       MANTAN ELIT
                     </span>
                   ) : (
-                    <span className="text-[11px] font-medium uppercase px-1.5 py-0.5 rounded-md bg-stone-200 text-stone-700 shrink-0">
+                    <span className="text-[10px] font-medium uppercase px-1.5 py-0.5 rounded bg-stone-200/80 text-stone-700 whitespace-nowrap shrink-0">
                       {STAGE_LABELS[character.educationStage]}
                     </span>
                   )}
                 </div>
-                <div className="text-right shrink-0">
-                  <div className={`font-semibold text-sm leading-none ${character.money < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                    {formatMoney(character.money)}
-                  </div>
-                  <div className="text-[11px] font-semibold text-stone-500 mt-0.5">Saldo Kas</div>
+                <div className={`font-semibold text-sm leading-none tabular-nums shrink-0 ${character.money < 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                  {formatMoney(character.money)}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-stone-600">
+              <div className="flex items-center justify-between gap-2 mt-0.5 text-[11px] text-stone-500">
                 <p className="truncate">
-                  {country.flag} <span className="font-semibold text-stone-900">{character.age} thn</span> ({game.currentYear}) ·{' '}
+                  {country.flag} <span className="font-medium text-stone-800 tabular-nums">{character.age} thn</span> ·{' '}
                   {currentTier ? currentTier.title : character.hasDegree ? 'Sarjana' : 'Belum Bekerja'}
                 </p>
-                <div className="flex items-center gap-2 shrink-0 text-[11px] font-semibold text-stone-600">
+                <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-medium text-stone-600 tabular-nums">
                   <span>Rep {character.reputation}</span>
                   {character.heat > 0 && (
-                    <span className="text-rose-700 font-medium flex items-center gap-0.5">
+                    <span className="text-rose-700 font-semibold flex items-center gap-0.5">
                       <Flame className="w-3 h-3" /> {character.heat}
                     </span>
                   )}
@@ -732,19 +729,19 @@ export function GameApp() {
         )}
 
         {/* MAIN SCROLLABLE GAME AREA */}
-        <main className="flex-1 min-h-0 px-4 py-4 space-y-4 overflow-y-auto">
+        <main className="flex-1 min-h-0 px-3.5 py-3 space-y-3 overflow-y-auto">
 
           {/* TAB 1: KRONIK (TIMELINE) */}
           {activeTab === 'timeline' && (
-            <section className="space-y-3">
+            <section className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-stone-500">
-                  Buku Kronik · Gen #{game.generation}
+                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
+                  Kronik · Gen #{game.generation} · {game.currentYear}
                 </h2>
                 {game.timeline.length > 5 && (
                   <button
                     onClick={() => setCollapseOldYears((v) => !v)}
-                    className="text-xs font-medium text-stone-600 hover:text-stone-900 flex items-center gap-1"
+                    className="text-[11px] font-medium text-stone-600 hover:text-stone-900 flex items-center gap-1"
                   >
                     {collapseOldYears ? (
                       <>
@@ -763,15 +760,12 @@ export function GameApp() {
                 const topNews = (game.news ?? []).find((n) => !n.responded && n.year === game.currentYear);
                 if (!topNews) return null;
                 return (
-                  <div className="rounded-xl bg-[#F6F1E3] border-2 border-stone-900 p-3.5 space-y-2 shadow-[0_3px_0_0_#1C1917]">
-                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b-2 border-double border-stone-800">
+                  <div className="rounded-2xl bg-[#F6F1E3] border border-stone-300 p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2 pb-1.5 border-b border-stone-300/80">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <NewsIcon className="w-3.5 h-3.5 text-stone-900 shrink-0" />
+                        <NewsIcon className="w-3.5 h-3.5 text-stone-800 shrink-0" />
                         <span className="font-serif font-semibold text-xs uppercase tracking-wide text-stone-900 truncate">
                           {getCountryFlavor(country.id).newspaperTitle}
-                        </span>
-                        <span className="text-[11px] font-semibold text-stone-500 shrink-0">
-                          · {game.currentYear}
                         </span>
                       </div>
                       <button
@@ -779,42 +773,38 @@ export function GameApp() {
                           setActiveTab('politics');
                           setSubPage('news');
                         }}
-                        className="text-[11px] font-medium text-stone-900 underline decoration-stone-400 hover:decoration-stone-900 shrink-0"
+                        className="text-[11px] font-medium text-stone-700 hover:text-stone-950 shrink-0"
                       >
-                        Buka Koran ({(game.news ?? []).length}) →
+                        Koran ({(game.news ?? []).length}) →
                       </button>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider">
-                      <span className={`px-1.5 py-0.5 rounded-sm ${topNews.kind === 'forecast' ? 'bg-amber-200 text-amber-950' : 'bg-stone-900 text-[#F6F1E3]'}`}>
-                        {topNews.kind === 'forecast' ? `Prediksi ${topNews.forecastYear ?? ''}` : 'Berita Utama'}
-                      </span>
-                      <span className="text-stone-600">
-                        {NEWS_CATEGORY_LABELS[topNews.category]} · {topNews.source}
-                      </span>
-                    </div>
                     <div>
-                      <h3 className="font-serif text-sm sm:text-base font-semibold text-stone-900 leading-snug">{topNews.headline}</h3>
-                      <p className="text-[11px] text-stone-700 mt-1 leading-relaxed line-clamp-2">{topNews.summary}</p>
+                      <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider mb-1">
+                        <span className={`px-1.5 py-0.5 rounded ${topNews.kind === 'forecast' ? 'bg-amber-200 text-amber-950' : 'bg-stone-900 text-[#F6F1E3]'}`}>
+                          {topNews.kind === 'forecast' ? `Prediksi ${topNews.forecastYear ?? ''}` : 'Berita Utama'}
+                        </span>
+                        <span className="text-stone-500 truncate">{NEWS_CATEGORY_LABELS[topNews.category]}</span>
+                      </div>
+                      <h3 className="font-serif text-sm font-semibold text-stone-900 leading-snug">{topNews.headline}</h3>
+                      <p className="text-xs text-stone-600 mt-0.5 leading-relaxed line-clamp-2">{topNews.summary}</p>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-stone-300">
-                      {!topNews.responded ? (
-                        <button
-                          onClick={() => setActiveNewsId(topNews.id)}
-                          className="px-3 py-1.5 rounded-lg bg-stone-900 text-[#F6F1E3] text-[11px] font-medium hover:bg-stone-800 transition"
-                        >
-                          Ambil Keputusan
-                        </button>
-                      ) : (
-                        <span className="text-[11px] font-semibold text-emerald-700">✓ Sudah ditanggapi</span>
-                      )}
-                      <span className="text-[11px] italic text-stone-500">Edisi Nasional</span>
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-stone-300/70">
+                      <button
+                        onClick={() => setActiveNewsId(topNews.id)}
+                        className="px-3 py-1 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11px] font-medium transition"
+                      >
+                        Tanggapi Berita
+                      </button>
+                      <span className="text-[10px] text-stone-500">{topNews.source}</span>
                     </div>
                   </div>
                 );
               })()}
 
-              <div className="relative pl-4 border-l-2 border-stone-300 space-y-3">
-                {visibleTimeline.map((item) => {
+              <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
+                {visibleTimeline.map((item, idx) => {
+                  const prev = idx > 0 ? visibleTimeline[idx - 1] : null;
+                  const showChapter = !prev || prev.year !== item.year || prev.age !== item.age;
                   const dotColor = item.quarter
                     ? 'bg-amber-500'
                     : item.mood === 'bad'
@@ -823,36 +813,45 @@ export function GameApp() {
                         ? 'bg-emerald-600'
                         : 'bg-stone-400';
                   return (
-                    <article key={item.id} className="relative pb-2.5 border-b border-stone-200/80 last:border-0">
-                      <span
-                        className={`absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#FAF7F0] ${dotColor}`}
-                      />
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="font-semibold text-sm text-stone-900">{item.title}</span>
-                        <span className="text-[11px] font-medium text-stone-500 shrink-0 tabular-nums">
-                          {item.year}
-                          {item.quarter ? ` · Q${item.quarter}` : ''} · {item.age} thn
-                        </span>
-                      </div>
-                      <p className="text-xs text-stone-600 mt-0.5 leading-relaxed">{item.detail}</p>
-                      {item.statChanges && item.statChanges.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-1.5">
-                          {item.statChanges.map((sc, idx) => (
-                            <span
-                              key={idx}
-                              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded-md border tabular-nums ${
-                                sc.tone === 'pos'
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : sc.tone === 'neg'
-                                    ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                    : 'bg-stone-100 text-stone-700 border-stone-200'
-                              }`}
-                            >
-                              {sc.label}
-                            </span>
-                          ))}
+                    <article key={item.id} className="px-3.5 py-2.5">
+                      {showChapter && (
+                        <div className="flex items-center gap-2 mb-1.5">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 tabular-nums">
+                            Usia {item.age} · {item.year}
+                          </span>
+                          <span className="flex-1 h-px bg-stone-100" />
                         </div>
                       )}
+                      <div className="flex items-start gap-2">
+                        <span className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${dotColor}`} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <span className="font-semibold text-[13px] text-stone-900 leading-snug">{item.title}</span>
+                            {item.quarter && (
+                              <span className="text-[10px] font-medium text-amber-700 shrink-0 tabular-nums">Q{item.quarter}</span>
+                            )}
+                          </div>
+                          <p className="text-xs text-stone-600 mt-0.5 leading-relaxed">{item.detail}</p>
+                          {item.statChanges && item.statChanges.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {item.statChanges.map((sc, sIdx) => (
+                                <span
+                                  key={sIdx}
+                                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded tabular-nums ${
+                                    sc.tone === 'pos'
+                                      ? 'bg-emerald-50 text-emerald-800'
+                                      : sc.tone === 'neg'
+                                        ? 'bg-rose-50 text-rose-800'
+                                        : 'bg-stone-100 text-stone-600'
+                                  }`}
+                                >
+                                  {sc.label}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </article>
                   );
                 })}
@@ -874,15 +873,15 @@ export function GameApp() {
 
               {!subPage && (
                 <div className="space-y-1.5">
-                  <h2 className="text-[11px] font-medium uppercase tracking-wider text-stone-500">Menu Hidup</h2>
-                  <div className="grid grid-cols-1 gap-1.5">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Menu Hidup</h2>
+                  <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
                     {[
                       {
                         id: 'parents',
                         title: 'Orang Tua & Keluarga',
                         sub: `${(character.children ?? []).filter((c) => c.isAlive).length > 0 ? `${(character.children ?? []).filter((c) => c.isAlive).length} anak · ` : ''}Dekat ${character.parents.relationship}% · Nurut ${character.parents.obedience ?? 75}%`,
                         icon: ParentsIcon,
-                        color: 'bg-amber-100/80 text-stone-900',
+                        color: 'bg-amber-50 text-amber-800',
                       },
                       {
                         id: 'romance',
@@ -893,28 +892,28 @@ export function GameApp() {
                             ? 'Terbuka mulai usia 14 thn'
                             : 'Lajang · Cari Pacar / Biro Jodoh',
                         icon: RomanceIcon,
-                        color: 'bg-rose-100/80 text-stone-900',
+                        color: 'bg-rose-50 text-rose-700',
                       },
                       {
                         id: 'friends',
                         title: 'Pertemanan',
                         sub: `${(character.friends ?? []).length} teman dekat`,
                         icon: FriendsIcon,
-                        color: 'bg-sky-100/80 text-stone-900',
+                        color: 'bg-sky-50 text-sky-800',
                       },
                       {
                         id: 'university',
                         title: 'Pendidikan & Kuliah',
                         sub: `${STAGE_LABELS[character.educationStage]}${character.hasDegree ? ' · Sarjana' : ''}`,
                         icon: EduIcon,
-                        color: 'bg-emerald-100/80 text-stone-900',
+                        color: 'bg-emerald-50 text-emerald-800',
                       },
                       {
                         id: 'hustle',
                         title: 'Side Hustle',
                         sub: `Slot aktif ${(character.activeSideHustleIds ?? []).length}/${character.careerId === 'unemployed' ? 2 : 1}`,
                         icon: HustleIcon,
-                        color: 'bg-amber-100/80 text-stone-900',
+                        color: 'bg-amber-50 text-amber-800',
                       },
                       {
                         id: 'social',
@@ -925,21 +924,21 @@ export function GameApp() {
                             ? 'Terbuka mulai usia 13 thn'
                             : 'Belum buat akun · Bangun audiens & konten',
                         icon: SocialIcon,
-                        color: 'bg-sky-100/80 text-stone-900',
+                        color: 'bg-sky-50 text-sky-800',
                       },
                       {
                         id: 'health',
                         title: 'Kesehatan',
                         sub: `Health ${character.health}% · Gaya hidup ${getLifestyleScore(game)}%${(character.conditions ?? []).some((c) => c.detected) ? ' · ada diagnosis' : ''}`,
                         icon: HealthIcon,
-                        color: 'bg-rose-100/80 text-stone-900',
+                        color: 'bg-rose-50 text-rose-700',
                       },
                       {
                         id: 'careers',
                         title: '12 Jalur Profesi',
                         sub: currentTier ? currentTier.title : 'Belum punya pekerjaan utama',
                         icon: CareerIcon,
-                        color: 'bg-stone-200/80 text-stone-900',
+                        color: 'bg-stone-100 text-stone-800',
                       },
                       {
                         id: 'underworld',
@@ -957,18 +956,18 @@ export function GameApp() {
                         <button
                           key={item.id}
                           onClick={() => setSubPage(item.id)}
-                          className="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-[#B91C1C] flex items-center justify-between gap-2.5 transition shadow-2xs"
+                          className="w-full text-left px-3 py-2.5 hover:bg-[#FAF7F0] active:bg-stone-100 flex items-center justify-between gap-2.5 transition"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
                               <Icon className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
-                              <div className="text-sm font-semibold text-stone-900">{item.title}</div>
-                              <div className="text-xs text-stone-500 truncate">{item.sub}</div>
+                              <div className="text-[13px] font-semibold text-stone-900 leading-tight">{item.title}</div>
+                              <div className="text-[11px] text-stone-500 truncate mt-0.5">{item.sub}</div>
                             </div>
                           </div>
-                          <span className="text-stone-400 text-sm font-semibold">→</span>
+                          <span className="text-stone-400 text-xs font-semibold shrink-0">→</span>
                         </button>
                       );
                     })}
@@ -3410,8 +3409,8 @@ export function GameApp() {
 
                 {!subPage && (
                   <div className="space-y-1.5">
-                    <h2 className="text-[11px] font-medium uppercase tracking-wider text-stone-500">Menu Aset</h2>
-                    <div className="grid grid-cols-1 gap-1.5">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Menu Aset</h2>
+                    <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
                       {[
                         {
                           id: 'cashflow',
@@ -3420,21 +3419,21 @@ export function GameApp() {
                             ? `Arus kas bersih: ${game.lastCashFlow.netCashFlow >= 0 ? '+' : '-'}${formatMoney(Math.abs(game.lastCashFlow.netCashFlow))}`
                             : `Gaya hidup: ${character.lifestyle}`,
                           icon: HustleIcon,
-                          color: 'bg-amber-100/80 text-stone-900',
+                          color: 'bg-amber-50 text-amber-800',
                         },
                         {
                           id: 'portfolio',
                           title: 'Portofolio Saya',
                           sub: `Nilai ${formatMoney(Math.round(totalPortfolioValue))} · P/L ${totalPL >= 0 ? '+' : ''}${totalPLPct.toFixed(1)}%`,
                           icon: AssetsIcon,
-                          color: 'bg-emerald-100/80 text-stone-900',
+                          color: 'bg-emerald-50 text-emerald-800',
                         },
                         {
                           id: 'market',
                           title: 'Pasar Investasi & Trading',
                           sub: character.age < 17 ? 'Terbuka mulai usia 17 thn' : '6 instrumen saham, obligasi, properti & kripto',
                           icon: NationIcon,
-                          color: 'bg-sky-100/80 text-stone-900',
+                          color: 'bg-sky-50 text-sky-800',
                         },
                         {
                           id: 'lifestyle_assets',
@@ -3444,7 +3443,7 @@ export function GameApp() {
                             return `Prestise ${prof.prestige}% · ${prof.lifestyleLabel} · ${(character.ownedLifestyleAssets ?? []).length} aset`;
                           })(),
                           icon: AssetsIcon,
-                          color: 'bg-rose-100/80 text-stone-900',
+                          color: 'bg-rose-50 text-rose-700',
                         },
                       ].map((item) => {
                         const Icon = item.icon;
@@ -3452,18 +3451,18 @@ export function GameApp() {
                           <button
                             key={item.id}
                             onClick={() => setSubPage(item.id)}
-                            className="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-[#B91C1C] flex items-center justify-between gap-2.5 transition shadow-2xs"
+                            className="w-full text-left px-3 py-2.5 hover:bg-[#FAF7F0] active:bg-stone-100 flex items-center justify-between gap-2.5 transition"
                           >
-                            <div className="flex items-center gap-3 min-w-0">
-                              <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
                                 <Icon className="w-4 h-4" />
                               </span>
                               <div className="min-w-0">
-                                <div className="text-sm font-semibold text-stone-900">{item.title}</div>
-                                <div className="text-xs text-stone-500 truncate">{item.sub}</div>
+                                <div className="text-[13px] font-semibold text-stone-900 leading-tight">{item.title}</div>
+                                <div className="text-[11px] text-stone-500 truncate mt-0.5">{item.sub}</div>
                               </div>
                             </div>
-                            <span className="text-stone-400 text-sm font-semibold">→</span>
+                            <span className="text-stone-400 text-xs font-semibold shrink-0">→</span>
                           </button>
                         );
                       })}
@@ -3853,38 +3852,38 @@ export function GameApp() {
 
               {!subPage && (
                 <div className="space-y-1.5">
-                  <h2 className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
                     Menu Negara · {country.flag} {country.name}
                   </h2>
-                  <div className="grid grid-cols-1 gap-1.5">
+                  <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
                     {[
                       {
                         id: 'news',
                         title: 'Koran & Berita Terkini',
                         sub: `${(game.news ?? []).filter((n) => !n.responded).length} berita belum ditanggapi · Sinyal pasar, politik & profesi`,
                         icon: NewsIcon,
-                        color: 'bg-amber-100/80 text-stone-900',
+                        color: 'bg-amber-50 text-amber-800',
                       },
                       {
                         id: 'overview',
                         title: `Profil Negara, ${getCountryFlavor(country.id).leaderTitle} & Parlemen`,
                         sub: `${getCountryFlavor(country.id).leaderTitle} ${country.president?.name ?? 'Aktif'} (${country.president?.styleLabel ?? 'Dinamis'}) · Stabilitas ${country.politics.stability}`,
                         icon: NationIcon,
-                        color: 'bg-stone-200/80 text-stone-900',
+                        color: 'bg-stone-100 text-stone-800',
                       },
                       {
                         id: 'laws',
                         title: 'Hukum & Legislasi (RUU)',
                         sub: currentTier?.isHeadOfState ? 'Anda Kepala Negara — dapat mengajukan RUU' : 'Lihat status hukum yang berlaku',
                         icon: LawsIcon,
-                        color: 'bg-amber-100/80 text-stone-900',
+                        color: 'bg-amber-50 text-amber-800',
                       },
                       {
                         id: 'migration',
                         title: 'Migrasi Antarnegara',
                         sub: character.age < 18 ? 'Terbuka mulai usia 18 thn' : 'Pindah negara ($8.000)',
                         icon: MigrationIcon,
-                        color: 'bg-sky-100/80 text-stone-900',
+                        color: 'bg-sky-50 text-sky-800',
                       },
                     ].map((item) => {
                       const Icon = item.icon;
@@ -3892,18 +3891,18 @@ export function GameApp() {
                         <button
                           key={item.id}
                           onClick={() => setSubPage(item.id)}
-                          className="w-full text-left p-2.5 rounded-xl bg-white border border-stone-200 hover:border-[#B91C1C] flex items-center justify-between gap-2.5 transition shadow-2xs"
+                          className="w-full text-left px-3 py-2.5 hover:bg-[#FAF7F0] active:bg-stone-100 flex items-center justify-between gap-2.5 transition"
                         >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${item.color}`}>
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
                               <Icon className="w-4 h-4" />
                             </span>
                             <div className="min-w-0">
-                              <div className="text-sm font-semibold text-stone-900">{item.title}</div>
-                              <div className="text-xs text-stone-500 truncate">{item.sub}</div>
+                              <div className="text-[13px] font-semibold text-stone-900 leading-tight">{item.title}</div>
+                              <div className="text-[11px] text-stone-500 truncate mt-0.5">{item.sub}</div>
                             </div>
                           </div>
-                          <span className="text-stone-400 text-sm font-semibold">→</span>
+                          <span className="text-stone-400 text-xs font-semibold shrink-0">→</span>
                         </button>
                       );
                     })}
@@ -4525,12 +4524,12 @@ export function GameApp() {
           if (!art) return null;
           const opts = getNewsDecisionOptions(game, art);
           return (
-            <div className="fixed inset-0 z-[58] bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-[#FAF7F0] rounded-3xl border-2 border-stone-900 shadow-xl animate-in fade-in zoom-in-95 duration-150">
-                <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-3 flex items-center justify-between">
+            <div className="fixed inset-0 z-[58] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+              <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl">
+                <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <NewsIcon className="w-5 h-5 text-stone-900 shrink-0" />
-                    <span className="text-xs font-semibold uppercase tracking-widest text-amber-200">
+                    <NewsIcon className="w-4 h-4 text-amber-200 shrink-0" />
+                    <span className="text-xs font-semibold uppercase tracking-wider text-amber-200">
                       {art.kind === 'forecast' ? `Sinyal Prediksi ${art.forecastYear ?? ''}` : 'Keputusan Berita'}
                     </span>
                   </div>
@@ -4541,15 +4540,15 @@ export function GameApp() {
                     Tutup
                   </button>
                 </div>
-                <div className="p-5 space-y-3 max-h-[78dvh] overflow-y-auto">
+                <div className="p-4 space-y-3 max-h-[78dvh] overflow-y-auto">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-800">
                       {NEWS_CATEGORY_LABELS[art.category]} · {art.source}
                     </span>
-                    <h3 className="text-base font-medium text-stone-900 leading-snug mt-0.5">{art.headline}</h3>
-                    <p className="text-xs text-stone-700 mt-1 leading-relaxed">{art.summary}</p>
+                    <h3 className="text-sm font-semibold text-stone-900 leading-snug mt-0.5">{art.headline}</h3>
+                    <p className="text-xs text-stone-600 mt-1 leading-relaxed">{art.summary}</p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {opts.map((opt, idx) => (
                       <button
                         key={opt.id}
@@ -4557,10 +4556,10 @@ export function GameApp() {
                           setActiveNewsId(null);
                           setGame((g) => (g ? resolveNewsDecision(g, art.id, opt.id) : g));
                         }}
-                        className={`w-full text-left p-3 rounded-2xl border-2 flex gap-2.5 transition ${
+                        className={`w-full text-left p-2.5 rounded-xl border flex gap-2.5 transition ${
                           opt.careerBadge
-                            ? 'bg-amber-50 border-amber-700 hover:bg-amber-100'
-                            : 'bg-white border-stone-800 hover:bg-stone-100'
+                            ? 'bg-amber-50 border-amber-300 hover:border-amber-600'
+                            : 'bg-white border-stone-300 hover:border-stone-900'
                         }`}
                       >
                         <span className="w-6 h-6 rounded-lg bg-stone-900 text-[#FAF7F0] text-xs font-semibold flex items-center justify-center shrink-0">
@@ -4731,46 +4730,44 @@ export function GameApp() {
           </div>
         )}
 
-        {/* DECISION EVENT MODAL POPUP */}
+        {/* DECISION EVENT MODAL POPUP (MOBILE BOTTOM SHEET) */}
         {activeEvent && isAlive && !eventMinimized && (
-          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-[#FAF7F0] rounded-2xl border border-stone-300 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl">
               {/* Primary Red Game Header */}
               <div className="bg-[#B91C1C] text-white px-4 py-2.5 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span className="text-xs font-semibold tracking-tight text-amber-100 truncate">
-                    Keputusan Hidup · {character.age} thn
-                  </span>
-                </div>
+                <span className="text-xs font-semibold tracking-tight text-amber-50 truncate">
+                  Keputusan Hidup · {character.age} thn
+                </span>
                 <button
                   type="button"
                   onClick={() => setEventMinimized(true)}
-                  className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0 transition"
+                  className="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white shrink-0 transition"
                 >
                   Perkecil
                 </button>
               </div>
 
               {/* Parchment Body */}
-              <div className="p-4 sm:p-5 space-y-3.5 max-h-[78dvh] overflow-y-auto">
-                <div className="bg-white rounded-2xl p-3.5 border border-stone-200 space-y-2.5">
-                  <div className="w-full h-28 rounded-xl bg-[#FAF7F0] border border-stone-200 flex items-center justify-center overflow-hidden">
+              <div className="p-3.5 sm:p-4 space-y-3 max-h-[78dvh] overflow-y-auto">
+                <div className="bg-white rounded-2xl p-3 border border-stone-200 space-y-2">
+                  <div className="w-full h-24 rounded-xl bg-[#FAF7F0] flex items-center justify-center overflow-hidden">
                     <ActionIllustration
                       scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId, activeEvent.category)}
-                      className="h-24 w-auto"
+                      className="h-22 w-auto"
                     />
                   </div>
                   <div>
-                    <h2 className="text-base font-semibold text-stone-900 leading-snug">
+                    <h2 className="text-sm font-semibold text-stone-900 leading-snug">
                       {activeEvent.title}
                     </h2>
-                    <p className="text-xs sm:text-sm text-stone-700 mt-1 leading-relaxed">
+                    <p className="text-xs text-stone-600 mt-1 leading-relaxed">
                       {activeEvent.description}
                     </p>
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {activeEvent.choices.map((ch, idx) => {
                     const disabled = ch.minMoney !== undefined && character.money < ch.minMoney;
                     const badge = String.fromCharCode(65 + idx);
@@ -4779,26 +4776,26 @@ export function GameApp() {
                         key={ch.id}
                         disabled={disabled}
                         onClick={() => setGame((g) => (g ? resolveEventChoice(g, ch.id) : g))}
-                        className={`w-full text-left p-3 rounded-2xl border-2 transition flex items-start gap-2.5 ${
+                        className={`w-full text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
                           disabled
-                            ? 'bg-stone-200/80 border-stone-300 text-stone-400 cursor-not-allowed'
-                            : 'bg-white border-stone-800 hover:bg-amber-50 shadow-[0_3px_0_0_#292524] active:translate-y-0.5'
+                            ? 'bg-stone-100 border-stone-200 text-stone-400 cursor-not-allowed'
+                            : 'bg-white border-stone-300 hover:border-stone-900 active:bg-amber-50'
                         }`}
                       >
                         <span
-                          className={`w-6 h-6 rounded-lg text-[11px] font-medium flex items-center justify-center shrink-0 mt-0.5 ${
+                          className={`w-6 h-6 rounded-lg text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 ${
                             disabled
-                              ? 'bg-stone-300 text-stone-500'
-                              : 'bg-stone-900 text-amber-200'
+                              ? 'bg-stone-200 text-stone-500'
+                              : 'bg-stone-900 text-amber-100'
                           }`}
                         >
                           {badge}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <div className={`font-semibold text-sm leading-snug ${disabled ? 'text-stone-500' : 'text-stone-900'}`}>
+                          <div className={`font-semibold text-[13px] leading-snug ${disabled ? 'text-stone-500' : 'text-stone-900'}`}>
                             {ch.label}
                           </div>
-                          <div className={`text-xs mt-0.5 leading-snug ${disabled ? 'text-stone-400' : 'text-stone-600'}`}>
+                          <div className={`text-[11px] mt-0.5 leading-snug ${disabled ? 'text-stone-400' : 'text-stone-500'}`}>
                             {ch.hint}
                           </div>
                         </div>
@@ -5639,8 +5636,8 @@ export function GameApp() {
           const pubLocked = !!(selectedPub.minRep && character.reputation < selectedPub.minRep && !(selectedPub.allowPostgradBypass && hasPostgrad));
           const canAfford = character.money >= selectedPub.cost;
           return (
-            <div className="fixed inset-0 z-[57] bg-stone-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-              <div className="w-full max-w-md max-h-[88dvh] overflow-y-auto bg-[#FAF7F0] rounded-3xl border-2 border-stone-900 shadow-xl p-4 space-y-3">
+            <div className="fixed inset-0 z-[57] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+              <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-stone-900">Terbitkan Buku Baru</h2>
@@ -6164,17 +6161,17 @@ export function GameApp() {
           </div>
         )}
 
-        {/* BOTTOM GAME CONSOLE — BITLIFE-INSPIRED ERGONOMIC DOCK & HORIZONTAL STATS */}
-        <footer className="sticky bottom-0 z-20 shrink-0 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
+        {/* BOTTOM GAME CONSOLE — COMPACT ERGONOMIC DOCK & SLIM STATS */}
+        <footer className="sticky bottom-0 z-20 shrink-0 border-t border-stone-200/80">
           {/* Action Dock with Raised Central Age Button */}
-          <div className="bg-[#B91C1C] px-2 pt-1.5 pb-1.5 relative">
+          <div className="bg-[#B91C1C] px-2 py-1 relative">
             <nav className="grid grid-cols-5 items-center gap-1">
               {(
                 [
-                  { id: 'timeline', label: 'Kronik', icon: ChronicleIcon, tint: 'bg-amber-500/90' },
-                  { id: 'career', label: 'Hidup', icon: LifeIcon, tint: 'bg-sky-500/90' },
+                  { id: 'timeline', label: 'Kronik', icon: ChronicleIcon },
+                  { id: 'career', label: 'Hidup', icon: LifeIcon },
                 ] as const
-              ).map(({ id, label, icon: Icon, tint }) => {
+              ).map(({ id, label, icon: Icon }) => {
                 const isAct = activeTab === id;
                 return (
                   <button
@@ -6185,13 +6182,11 @@ export function GameApp() {
                       setSubPage(null);
                     }}
                     className={`flex flex-col items-center justify-center py-1 rounded-xl transition ${
-                      isAct ? 'bg-white/15 text-white' : 'text-slate-200 hover:bg-white/10'
+                      isAct ? 'bg-white/15 text-white' : 'text-rose-100/80 hover:bg-white/10'
                     }`}
                   >
-                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-white shadow-xs ${isAct ? tint : 'bg-white/15'}`}>
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="text-[11px] font-medium mt-0.5 leading-none">{label}</span>
+                    <Icon className="w-4 h-4" />
+                    <span className="text-[10px] font-medium mt-0.5 leading-none">{label}</span>
                   </button>
                 );
               })}
@@ -6202,10 +6197,10 @@ export function GameApp() {
                   id="advance-time-btn"
                   disabled={!isAlive || (Boolean(activeEvent) && !eventMinimized) || Boolean(activeCrisis)}
                   onClick={() => setGame((g) => (g ? advanceTime(g) : g))}
-                  className="-mt-6 w-16 h-16 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border-4 border-[#FAF7F0] shadow-lg flex flex-col items-center justify-center disabled:bg-stone-400 disabled:border-stone-200 transition"
+                  className="-mt-5 w-14 h-14 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border-[3px] border-[#FAF7F0] shadow-md flex flex-col items-center justify-center disabled:bg-stone-400 disabled:border-stone-200 transition"
                 >
-                  <span className="text-xl font-semibold leading-none">+</span>
-                  <span className="text-[11px] font-semibold uppercase tracking-tight leading-tight">
+                  <span className="text-lg font-semibold leading-none">+</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-tight leading-tight">
                     {game.timeScale === 'QUARTER' ? '3 Bln' : '1 Thn'}
                   </span>
                 </button>
@@ -6213,10 +6208,10 @@ export function GameApp() {
 
               {(
                 [
-                  { id: 'finance', label: 'Aset', icon: AssetsIcon, tint: 'bg-teal-500/90' },
-                  { id: 'politics', label: 'Negara', icon: NationIcon, tint: 'bg-indigo-500/90' },
+                  { id: 'finance', label: 'Aset', icon: AssetsIcon },
+                  { id: 'politics', label: 'Negara', icon: NationIcon },
                 ] as const
-              ).map(({ id, label, icon: Icon, tint }) => {
+              ).map(({ id, label, icon: Icon }) => {
                 const isAct = activeTab === id;
                 return (
                   <button
@@ -6227,21 +6222,19 @@ export function GameApp() {
                       setSubPage(null);
                     }}
                     className={`flex flex-col items-center justify-center py-1 rounded-xl transition ${
-                      isAct ? 'bg-white/15 text-white' : 'text-slate-200 hover:bg-white/10'
+                      isAct ? 'bg-white/15 text-white' : 'text-rose-100/80 hover:bg-white/10'
                     }`}
                   >
-                    <span className={`w-8 h-8 rounded-full flex items-center justify-center text-white shadow-xs ${isAct ? tint : 'bg-white/15'}`}>
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span className="text-[11px] font-medium mt-0.5 leading-none">{label}</span>
+                    <Icon className="w-4 h-4" />
+                    <span className="text-[10px] font-medium mt-0.5 leading-none">{label}</span>
                   </button>
                 );
               })}
             </nav>
           </div>
 
-          {/* Clean Horizontal Stat Bars */}
-          <div className="bg-white border-t border-stone-200 px-3 py-1.5 grid grid-cols-2 gap-x-3 gap-y-1">
+          {/* Slim Horizontal Stat Strip */}
+          <div className="bg-white px-3 py-1.5 grid grid-cols-2 gap-x-4 gap-y-1">
             {(
               [
                 { label: 'Happy', value: character.happiness, invert: false },
@@ -6264,16 +6257,16 @@ export function GameApp() {
                     : 'bg-rose-600';
               return (
                 <div key={s.label} className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-stone-700 w-11 shrink-0">{s.label}</span>
-                  <div className="flex-1 h-3 rounded-full bg-stone-200 overflow-hidden relative">
+                  <span className="text-[10px] font-medium text-stone-600 w-10 shrink-0">{s.label}</span>
+                  <div className="flex-1 h-1.5 rounded-full bg-stone-100 overflow-hidden">
                     <div
                       className={`h-full rounded-full transition-all duration-300 ${barColor}`}
                       style={{ width: `${v}%` }}
                     />
-                    <span className="absolute inset-0 flex items-center justify-end pr-1.5 text-[10px] font-medium text-stone-900 drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]">
-                      {v}%
-                    </span>
                   </div>
+                  <span className="text-[10px] font-semibold text-stone-800 w-6 text-right tabular-nums shrink-0">
+                    {v}
+                  </span>
                 </div>
               );
             })}
