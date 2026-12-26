@@ -494,7 +494,8 @@ export interface SocialFeedItem {
   comments: number;
   reposts: number;
   mood: 'viral' | 'good' | 'neutral' | 'backlash';
-  playerAction?: 'like' | 'quote' | 'repost';
+  voiceStyle?: 'anecdotal' | 'slang' | 'harsh' | 'formal';
+  playerAction?: 'like' | 'quote' | 'repost' | 'reply_warm' | 'reply_casual' | 'reply_calm' | 'reply_savage';
   playerReplySummary?: string;
 }
 

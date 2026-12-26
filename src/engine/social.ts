@@ -652,23 +652,85 @@ export function generateAnnualSocialFeed(
       reposts: rr(60, 340),
       mood: 'neutral',
     });
-  } else {
-    const mentions = char.reputation >= 55 || (char.socialMedia?.followers ?? 0) >= 500;
+  }
+
+  // 5. WARGANET VARIATIF (Anekdotal, Bahasa Gaul, & Bahasa Kasar/Nyinyir)
+  const mentionsNetizen = char.reputation >= 45 || (char.socialMedia?.followers ?? 0) >= 300;
+  const personaRoll = Math.random();
+  if (personaRoll < 0.34) {
+    // Gaya Anekdotal / Curhat
+    const anecdotalPosts = mentionsNetizen
+      ? [
+          `Kemarin pas lagi ngopi di warkop dekat rumah, bapak-bapak pada bahas ${handle}. Katanya dulu biasa aja, sekarang udah masuk lingkaran penting. Salut sih!`,
+          `Tetangga saya yang kerja di instansi cerita panjang lebar soal kiprah ${handle} tahun ini. Ternyata di balik layar kerjanya lumayan rapi ya.`,
+        ]
+      : [
+          `Tadi pagi naik angkutan ketemu ibu-ibu ngeluh harga beras naik lagi tahun ${year}. Semoga para pejabat beneran dengar suara warkop, bukan cuma rapat di hotel.`,
+        ];
     items.push({
       id: `feed_${rid()}`,
       year,
       actorType: 'netizen',
-      authorName: pick(['Rizky Pratama', 'Nabila Putri', 'Dimas Saputra', 'Sari Wulandari']),
-      handle: pick(['@rizky_warga', '@nabila_talks', '@dimas_kritis', '@sari_daily']),
-      roleBadge: 'Warganet',
-      mentionsPlayer: mentions,
-      content: mentions
-        ? `Jujur aku ikuti perjalanan ${handle} dari awal. Menurut kalian langkah kariernya tahun ini bakal makin naik atau malah kena drama?`
-        : `Harga kebutuhan makin terasa tahun ini, tapi lini masa tetap ramai bahas drama pejabat dan tren baru tiap hari.`,
-      likes: rr(25, 450),
-      comments: rr(8, 120),
-      reposts: rr(3, 85),
-      mood: 'neutral',
+      authorName: pick(['Pak Slamet', 'Bu Ratna', 'Bang Udin', 'Mbak Yanti']),
+      handle: pick(['@slamet_warkop', '@ratna_cerita', '@udin_lapangan', '@yanti_curhat']),
+      roleBadge: 'Warganet · Anekdotal',
+      mentionsPlayer: mentionsNetizen,
+      content: pick(anecdotalPosts),
+      likes: rr(30, 520),
+      comments: rr(12, 160),
+      reposts: rr(5, 95),
+      mood: mentionsNetizen ? 'good' : 'neutral',
+      voiceStyle: 'anecdotal',
+    });
+  } else if (personaRoll < 0.68) {
+    // Gaya Bahasa Gaul / Gen-Z
+    const slangPosts = mentionsNetizen
+      ? [
+          `Jujurly, sepak terjang ${handle} tahun ${year} menyala banget abangkuh! 🔥 Valid no debat, tinggal jaga biar gak blunder aja.`,
+          `Spill tipis-tipis dong ${handle}, kok bisa karier sama pamornya gacor parah? Fix masuk radar publik banget nih!`,
+        ]
+      : [
+          `Lini masa hari ini isinya drama pejabat lagi, skip dulu dah. Mending fokus cari cuan biar gak boncos di tahun ${year} 😭`,
+        ];
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'netizen',
+      authorName: pick(['Rizky Pratama', 'Nabila Putri', 'Kevin Wijaya', 'Caca Aurelia']),
+      handle: pick(['@rizky_vibes', '@nabila_spill', '@kevin_gacor', '@caca_daily']),
+      roleBadge: 'Warganet · Gaul',
+      mentionsPlayer: mentionsNetizen,
+      content: pick(slangPosts),
+      likes: rr(65, 980),
+      comments: rr(18, 240),
+      reposts: rr(12, 190),
+      mood: mentionsNetizen ? 'good' : 'neutral',
+      voiceStyle: 'slang',
+    });
+  } else {
+    // Gaya Bahasa Kasar / Nyinyir Pedas
+    const harshPosts = mentionsNetizen
+      ? [
+          `Halah, ${handle} cuma jago pencitraan doang di sosmed! Kerja nyata nol besar, muka tembok banget masih berani tampil!`,
+          `Muak lihat omong kosong ${handle}. Kalau cuma modal janji manis sama drama doang, mending minggir deh!`,
+        ]
+      : [
+          `Bikin emosi aja lihat kebijakan tahun ${year}. Yang atas makin enak, rakyat bawah disuruh sabar terus. Omong kosong semua!`,
+        ];
+    items.push({
+      id: `feed_${rid()}`,
+      year,
+      actorType: 'netizen',
+      authorName: pick(['Dimas Kritis', 'Budi Ceplas-Ceplos', 'Reno Garis Keras', 'Siska Pedas']),
+      handle: pick(['@dimas_kritis', '@budi_blakblakan', '@reno_keras', '@siska_nyinyir']),
+      roleBadge: 'Warganet · Pedas',
+      mentionsPlayer: mentionsNetizen,
+      content: pick(harshPosts),
+      likes: rr(80, 1400),
+      comments: rr(45, 480),
+      reposts: rr(25, 310),
+      mood: 'backlash',
+      voiceStyle: 'harsh',
     });
   }
 

@@ -310,6 +310,7 @@ export function GameApp() {
   const [activeNewsId, setActiveNewsId] = useState<string | null>(null);
   const [showElectionPicker, setShowElectionPicker] = useState(false);
   const [coalitionDraft, setCoalitionDraft] = useState<import('@/types/game').CoalitionDraft | null>(null);
+  const [openReplyFeedId, setOpenReplyFeedId] = useState<string | null>(null);
   const [subPage, setSubPage] = useState<string | null>(null);
   const [socialSubTab, setSocialSubTab] = useState<'feed' | 'inbox' | 'monetize'>('feed');
   const [careerSubTab, setCareerSubTab] = useState<'tasks' | 'policy' | 'intrigue'>('tasks');
@@ -2058,15 +2059,19 @@ export function GameApp() {
                                             <button
                                               type="button"
                                               disabled={isSelf || !!it.playerAction}
-                                              title="Balas Tajam"
-                                              aria-label="Balas Tajam"
-                                              onClick={() => setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'quote') : g))}
+                                              title="Balas"
+                                              aria-label="Balas"
+                                              onClick={() => setOpenReplyFeedId((cur) => (cur === it.id ? null : it.id))}
                                               className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] font-medium transition ${
-                                                it.playerAction === 'quote'
-                                                  ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                                                  : !isSelf && !it.playerAction
-                                                    ? 'text-rose-700 bg-rose-50/60 hover:bg-rose-100/80'
-                                                    : 'text-stone-500'
+                                                it.playerAction === 'quote' || it.playerAction === 'reply_warm' || it.playerAction === 'reply_casual' || it.playerAction === 'reply_calm' || it.playerAction === 'reply_savage'
+                                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                                  : openReplyFeedId === it.id
+                                                    ? 'bg-stone-900 text-white'
+                                                    : !isSelf && !it.playerAction
+                                                      ? it.mood === 'backlash' || Boolean(it.relatedRivalId)
+                                                        ? 'text-rose-700 bg-rose-50/60 hover:bg-rose-100/80'
+                                                        : 'text-stone-600 hover:bg-stone-100'
+                                                      : 'text-stone-500'
                                               }`}
                                             >
                                               <svg viewBox="0 0 20 20" className="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -2100,6 +2105,68 @@ export function GameApp() {
                                             </span>
                                           )}
                                         </div>
+
+                                        {openReplyFeedId === it.id && !isSelf && !it.playerAction && (
+                                          <div className="flex flex-wrap items-center gap-1.5 mt-1.5 pt-1.5 border-t border-stone-100">
+                                            {it.mood === 'backlash' || Boolean(it.relatedRivalId) ? (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'reply_calm') : g));
+                                                    setOpenReplyFeedId(null);
+                                                  }}
+                                                  className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold hover:bg-emerald-100"
+                                                >
+                                                  Elegan (Data)
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'quote') : g));
+                                                    setOpenReplyFeedId(null);
+                                                  }}
+                                                  className="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-semibold hover:bg-amber-100"
+                                                >
+                                                  Tajam (Skakmat)
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'reply_savage') : g));
+                                                    setOpenReplyFeedId(null);
+                                                  }}
+                                                  className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-semibold hover:bg-rose-700"
+                                                >
+                                                  Keras! (Heat+)
+                                                </button>
+                                              </>
+                                            ) : (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'reply_warm') : g));
+                                                    setOpenReplyFeedId(null);
+                                                  }}
+                                                  className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-semibold hover:bg-emerald-100"
+                                                >
+                                                  Balas Hangat
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => {
+                                                    setGame((g) => (g ? interactWithSocialFeed(g, it.id, 'reply_casual') : g));
+                                                    setOpenReplyFeedId(null);
+                                                  }}
+                                                  className="px-2 py-0.5 rounded-full bg-stone-100 border border-stone-200 text-stone-800 text-[10px] font-semibold hover:bg-stone-200"
+                                                >
+                                                  Santai / Gaul
+                                                </button>
+                                              </>
+                                            )}
+                                          </div>
+                                        )}
                                       </div>
                                     </div>
                                   </article>

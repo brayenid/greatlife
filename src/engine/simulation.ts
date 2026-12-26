@@ -5586,7 +5586,7 @@ export function postSocialContent(
 export function interactWithSocialFeed(
   state: GameState,
   itemId: string,
-  action: 'like' | 'quote' | 'repost'
+  action: 'like' | 'quote' | 'repost' | 'reply_warm' | 'reply_casual' | 'reply_calm' | 'reply_savage'
 ): GameState {
   if ((state.character.prisonYearsLeft ?? 0) > 0 && !state.character.prisonVipCell) {
     return { ...state, lastActionFeedback: 'Akses Sosial Media diblokir selama di penjara.' };
@@ -5612,7 +5612,67 @@ export function interactWithSocialFeed(
   let msg = '';
   let mood: TimelineEntry['mood'] = 'good';
 
-  if (action === 'like') {
+  if (action === 'reply_warm') {
+    item.playerAction = 'reply_warm';
+    item.comments += 1;
+    item.playerReplySummary = 'Dibalas Hangat';
+    const fGain = Math.max(8, Math.round(sm.followers * 0.03) + randRange(10, 45));
+    sm.followers += fGain;
+    sm.sentiment = clamp(sm.sentiment + 4, 0, 100);
+    sm.engagement = clamp(sm.engagement + 2, 0, 100);
+    char.reputation = clamp(char.reputation + 2, 0, 100);
+    char.stress = clamp(char.stress - 1, 0, 100);
+    if (item.relatedFriendId) {
+      const fIdx = char.friends.findIndex((f) => f.id === item.relatedFriendId);
+      if (fIdx !== -1) {
+        char.friends[fIdx] = { ...char.friends[fIdx], closeness: clamp(char.friends[fIdx].closeness + 5, 0, 100) };
+      }
+    }
+    statChanges.push({ label: `+${formatFollowers(fGain)} pengikut`, tone: 'pos' }, { label: 'Sentimen +4', tone: 'pos' }, { label: 'Rep +2', tone: 'pos' });
+    msg = `BALASAN HANGAT! Anda mengapresiasi unggahan ${item.authorName} dengan ramah (+${formatFollowers(fGain)} pengikut, Sentimen +4, Rep +2).`;
+  } else if (action === 'reply_casual') {
+    item.playerAction = 'reply_casual';
+    item.comments += 1;
+    item.playerReplySummary = 'Dibalas Santai/Gaul';
+    const fGain = Math.max(15, Math.round(sm.followers * 0.05) + randRange(25, 85));
+    sm.followers += fGain;
+    sm.sentiment = clamp(sm.sentiment + 2, 0, 100);
+    sm.engagement = clamp(sm.engagement + 5, 0, 100);
+    statChanges.push({ label: `+${formatFollowers(fGain)} pengikut`, tone: 'pos' }, { label: 'Eng +5', tone: 'pos' });
+    msg = `BALASAN SANTAI! Gaya akrab Anda membalas ${item.authorName} disukai anak muda (+${formatFollowers(fGain)} pengikut, Engagement +5).`;
+  } else if (action === 'reply_calm') {
+    item.playerAction = 'reply_calm';
+    item.comments += 1;
+    item.playerReplySummary = 'Dibalas Elegan';
+    const fGain = Math.max(12, Math.round(sm.followers * 0.04) + randRange(15, 65));
+    sm.followers += fGain;
+    sm.sentiment = clamp(sm.sentiment + 3, 0, 100);
+    sm.engagement = clamp(sm.engagement + 3, 0, 100);
+    char.reputation = clamp(char.reputation + 2, 0, 100);
+    char.stress = clamp(char.stress + 2, 0, 100);
+    statChanges.push({ label: `+${formatFollowers(fGain)} pengikut`, tone: 'pos' }, { label: 'Rep +2', tone: 'pos' }, { label: 'Sentimen +3', tone: 'pos' });
+    msg = `KLARIFIKASI ELEGAN! Jawaban berbasis data Anda meredam kritik ${item.authorName} dengan dingin (+${formatFollowers(fGain)} pengikut, Rep +2, tanpa Heat).`;
+  } else if (action === 'reply_savage') {
+    item.playerAction = 'reply_savage';
+    item.comments += 1;
+    item.playerReplySummary = 'Serang Balik Keras!';
+    const fGain = Math.max(40, Math.round(sm.followers * 0.11) + randRange(60, 260));
+    sm.followers += fGain;
+    sm.engagement = clamp(sm.engagement + 10, 0, 100);
+    sm.sentiment = clamp(sm.sentiment - 4, 0, 100);
+    char.heat = clamp(char.heat + 7, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 70) - 3, 0, 100);
+    char.stress = clamp(char.stress + 5, 0, 100);
+    if (item.relatedRivalId) {
+      const rIdx = char.activeRivals.findIndex((r) => r.id === item.relatedRivalId);
+      if (rIdx !== -1) {
+        char.activeRivals[rIdx] = { ...char.activeRivals[rIdx], hostility: clamp(char.activeRivals[rIdx].hostility + 12, 0, 100) };
+      }
+    }
+    mood = 'neutral';
+    statChanges.push({ label: `+${formatFollowers(fGain)} pengikut`, tone: 'pos' }, { label: 'Eng +10', tone: 'pos' }, { label: 'Heat +7', tone: 'neg' }, { label: 'Sentimen -4', tone: 'neg' });
+    msg = `SERANGAN BALIK KERAS! Adu mulut panas Anda dengan ${item.authorName} langsung trending (+${formatFollowers(fGain)} pengikut, Eng +10, tapi Sentimen -4 & Heat +7)!`;
+  } else if (action === 'like') {
     item.playerAction = 'like';
     item.likes += 1;
     sm.sentiment = clamp(sm.sentiment + 2, 0, 100);
