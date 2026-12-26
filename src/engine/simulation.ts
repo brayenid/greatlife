@@ -128,7 +128,9 @@ import {
   bailoutCountry,
   investPPPInfrastructure,
   lendToForeignCountry,
-  toggleWealthTax,
+  hasPhilanthropyTaxExemption,
+  lobbyWealthTaxHoliday,
+  toggleOffshoreTaxHaven,
 } from '@/engine/endgameEmpire';
 export {
   MEGAPROJECT_CATALOG,
@@ -143,7 +145,9 @@ export {
   bailoutCountry,
   investPPPInfrastructure,
   lendToForeignCountry,
-  toggleWealthTax,
+  hasPhilanthropyTaxExemption,
+  lobbyWealthTaxHoliday,
+  toggleOffshoreTaxHaven,
 };
 import {
   ActiveCrisis,

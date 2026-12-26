@@ -69,18 +69,69 @@ export function getEmpire(char: CharacterState): EndgameEmpireState {
   return char.endgameEmpire ?? defaultEndgameEmpire();
 }
 
-export function toggleWealthTax(state: GameState): GameState {
+export function hasPhilanthropyTaxExemption(char: CharacterState): boolean {
+  const hasBailout = (getEmpire(char).stateContracts ?? []).some((c) => c.kind === 'bailout');
+  const hasUniHospital = (char.ownedLifestyleAssets ?? []).some((a) => a.assetId === 'dynasty_university_hospital');
+  return hasBailout || hasUniHospital;
+}
+
+export function lobbyWealthTaxHoliday(state: GameState): GameState {
   const char = { ...state.character };
   const emp = { ...getEmpire(char) };
-  emp.wealthTaxDisabled = !emp.wealthTaxDisabled;
-  if (emp.wealthTaxDisabled) emp.wealthTaxPaidLastYear = 0;
+  const isHeadOfState = char.careerId === 'politician' && char.careerTier >= 9;
+  if (!isHeadOfState && emp.kingmakerYearsLeft <= 0) {
+    return { ...state, lastActionFeedback: 'Butuh status Kepala Negara atau Kingmaker aktif untuk melobi Tax Holiday.' };
+  }
+  if ((emp.taxHolidayYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: `Tax Holiday sudah aktif (${emp.taxHolidayYearsLeft} thn tersisa).` };
+  }
+  const cost = 35000000;
+  if (char.money < cost) {
+    return { ...state, lastActionFeedback: `Butuh $${cost.toLocaleString()} untuk biaya lobi Tax Holiday.` };
+  }
+  char.money -= cost;
+  char.reputation = clamp(char.reputation - 6, 0, 100);
+  char.heat = clamp(char.heat + 8, 0, 100);
+  emp.taxHolidayYearsLeft = 10;
+  emp.wealthTaxPaidLastYear = 0;
   char.endgameEmpire = emp;
+  const msg = 'Lobi Tax Holiday lolos (-$35M)! Bebas Wealth Tax 10 tahun (Reputasi -6, Heat +8).';
   return {
     ...state,
     character: char,
-    lastActionFeedback: emp.wealthTaxDisabled
-      ? 'Wealth Tax dimatikan. Kekayaan Anda tidak lagi dipotong pajak kekayaan tahunan.'
-      : 'Wealth Tax diaktifkan kembali (1.5%/thn di atas $100M).',
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Tax Holiday Miliarder Disahkan', detail: msg, mood: 'neutral' },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function toggleOffshoreTaxHaven(state: GameState): GameState {
+  const char = { ...state.character };
+  const emp = { ...getEmpire(char) };
+  if (emp.offshoreTaxHaven) {
+    emp.offshoreTaxHaven = false;
+    char.endgameEmpire = emp;
+    return { ...state, character: char, lastActionFeedback: 'Rekening Offshore ditutup. Risiko kebocoran Panama Papers hilang.' };
+  }
+  const setupCost = 15000000;
+  if (char.money < setupCost) {
+    return { ...state, lastActionFeedback: `Butuh $${setupCost.toLocaleString()} untuk membuka Trust Offshore.` };
+  }
+  char.money -= setupCost;
+  emp.offshoreTaxHaven = true;
+  emp.wealthTaxPaidLastYear = 0;
+  char.endgameEmpire = emp;
+  const msg = 'Trust Offshore aktif (-$15M)! Wealth Tax 0%, namun ada risiko 6%/thn bocor ("Panama Papers").';
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: 'Buka Rekening Offshore', detail: msg, mood: 'neutral' },
+      ...state.timeline,
+    ],
   };
 }
 
@@ -341,17 +392,40 @@ export function tickEndgameEmpireYearly(
     }
   }
 
-  // Billionaire Challenges: Wealth Tax (> $100M, optional toggle)
-  if (!emp.wealthTaxDisabled && approxNetWorth > 100000000) {
+  // Tax Holiday countdown
+  if ((emp.taxHolidayYearsLeft ?? 0) > 0) {
+    emp.taxHolidayYearsLeft = (emp.taxHolidayYearsLeft ?? 0) - 1;
+  }
+
+  // Billionaire Challenges: Wealth Tax (> $100M) with 3 strategic exemptions
+  const exemptPhilanthropy = hasPhilanthropyTaxExemption(char);
+  const exemptHoliday = (emp.taxHolidayYearsLeft ?? 0) > 0;
+  const exemptOffshore = Boolean(emp.offshoreTaxHaven);
+
+  if (approxNetWorth > 100000000 && !exemptPhilanthropy && !exemptHoliday && !exemptOffshore) {
     const rate = emp.kingmakerYearsLeft > 0 ? 0.0075 : 0.015;
     const tax = Math.round((approxNetWorth - 100000000) * rate);
     if (tax > 0) {
       netDelta -= tax;
       emp.wealthTaxPaidLastYear = tax;
-      notes.push(`Pajak Kekayaan Ekstrem (Wealth Tax): -$${tax.toLocaleString()}${emp.kingmakerYearsLeft > 0 ? ' (diskon 50% Kingmaker)' : ''}.`);
+      notes.push(`Wealth Tax: -$${tax.toLocaleString()}${emp.kingmakerYearsLeft > 0 ? ' (diskon 50% Kingmaker)' : ''}.`);
     }
   } else {
     emp.wealthTaxPaidLastYear = 0;
+  }
+
+  // Offshore Tax Haven leak risk ("Panama Papers")
+  if (exemptOffshore) {
+    const hasTaxAdv = (char.hiredAdvisors ?? []).includes('tax_advisor');
+    const leakChance = emp.ownsMediaEmpire || hasTaxAdv ? 0.03 : 0.06;
+    if (Math.random() < leakChance) {
+      const fine = Math.round(approxNetWorth * 0.06);
+      netDelta -= fine;
+      char.heat = clamp(char.heat + 25, 0, 100);
+      char.reputation = clamp(char.reputation - 8, 0, 100);
+      emp.offshoreTaxHaven = false;
+      notes.push(`BOCOR "PANAMA PAPERS"! Rekening Offshore terbongkar: denda -$${fine.toLocaleString()} & Heat +25!`);
+    }
   }
 
   // Antitrust Scrutiny (> $150M)

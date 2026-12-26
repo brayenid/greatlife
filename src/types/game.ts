@@ -1169,6 +1169,7 @@ export interface EndgameEmpireState {
   takeoversCompleted: number;
   antitrustScrutiny: number; // 0-100
   wealthTaxPaidLastYear?: number;
-  wealthTaxDisabled?: boolean;
+  taxHolidayYearsLeft?: number; // Jalur Politik: Lobi Tax Holiday (10 thn)
+  offshoreTaxHaven?: boolean; // Jalur Abu-Abu: Offshore Trust (risiko bocor)
 }
 

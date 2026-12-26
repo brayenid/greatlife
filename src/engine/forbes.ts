@@ -192,26 +192,30 @@ const SEED_DYNASTIES: Omit<TycoonDynasty, 'id' | 'peakNetWorth' | 'status' | 'hi
 ];
 
 export function initForbesDynasties(startYear: number): TycoonDynasty[] {
-  return SEED_DYNASTIES.map((d) => ({
-    ...d,
-    id: `tyc_${d.familyName.toLowerCase()}_${pid()}`,
-    peakNetWorth: d.netWorth,
-    status: 'stable',
-    history: [
-      {
-        year: startYear - rr(6, 18),
-        title: `Fondasi Dinasti ${d.familyName}`,
-        detail: d.originStory,
-        tone: 'pos',
-      },
-      {
-        year: startYear,
-        title: `Generasi ke-${d.generation} Memimpin`,
-        detail: `${d.currentLeader} memimpin ${d.companyName} (${d.sector}) dengan estimasi kekayaan $${(d.netWorth / 1000000).toFixed(1)}M.`,
-        tone: 'neutral',
-      },
-    ],
-  }));
+  return SEED_DYNASTIES.map((d) => {
+    const startWorth = Math.round(d.netWorth * 12);
+    return {
+      ...d,
+      id: `tyc_${d.familyName.toLowerCase()}_${pid()}`,
+      netWorth: startWorth,
+      peakNetWorth: startWorth,
+      status: 'stable',
+      history: [
+        {
+          year: startYear - rr(6, 18),
+          title: `Fondasi Dinasti ${d.familyName}`,
+          detail: d.originStory,
+          tone: 'pos',
+        },
+        {
+          year: startYear,
+          title: `Generasi ke-${d.generation} Memimpin`,
+          detail: `${d.currentLeader} memimpin ${d.companyName} (${d.sector}) dengan estimasi kekayaan $${(startWorth / 1000000).toFixed(1)}M.`,
+          tone: 'neutral',
+        },
+      ],
+    };
+  });
 }
 
 const FALL_SCENARIOS = [
@@ -278,9 +282,20 @@ export function tickForbesDynastiesYearly(
       });
     }
 
-    // 2. Annual wealth growth / fluctuation
-    const growthPct = (gdp * 0.022) + (Math.random() * 0.14 - 0.045) - Math.max(0, (infl - 5) * 0.015);
-    netWorth = Math.max(150000, Math.round(netWorth * (1 + growthPct)));
+    // 2. Annual wealth growth / fluctuation (competitive billionaire scaling + catch-up for older saves)
+    const catchUpBoost = netWorth < 250000000 ? 0.22 : netWorth < 800000000 ? 0.1 : 0.04;
+    let growthPct = (gdp * 0.028) + catchUpBoost + (Math.random() * 0.18 - 0.035) - Math.max(0, (infl - 5) * 0.012);
+    // 14% chance of a Mega-Boom / Global IPO / Acquisition windfall
+    if (Math.random() < 0.14) {
+      growthPct += 0.28 + Math.random() * 0.24;
+      history.unshift({
+        year,
+        title: 'Mega-Ekspansi & IPO Global',
+        detail: `${d.companyName} mencetak rekor ekspansi internasional & akuisisi strategis, mendongkrak kekayaan Dinasti ${d.familyName} secara drastis.`,
+        tone: 'pos',
+      });
+    }
+    netWorth = Math.max(1500000, Math.round(netWorth * (1 + growthPct)));
 
     // 3. Rare dynasty crisis or downfall (~3.5% base, higher in bad economy)
     const crisisChance = 0.032 + (infl >= 6 ? 0.025 : 0) + (gdp < 0.5 ? 0.025 : 0);

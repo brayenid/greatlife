@@ -203,7 +203,9 @@ import {
   bailoutCountry,
   investPPPInfrastructure,
   lendToForeignCountry,
-  toggleWealthTax,
+  hasPhilanthropyTaxExemption,
+  lobbyWealthTaxHoliday,
+  toggleOffshoreTaxHaven,
   networkVipColleague,
   initiateSecretAffair,
   secretAffairAction,
@@ -4662,135 +4664,143 @@ export function GameApp() {
                     takeoversCompleted: 0,
                     antitrustScrutiny: 0,
                   };
+                  const exemptPhilanthropy = hasPhilanthropyTaxExemption(character);
+                  const exemptHoliday = (emp.taxHolidayYearsLeft ?? 0) > 0;
+                  const exemptOffshore = Boolean(emp.offshoreTaxHaven);
+                  const isHeadOfState = character.careerId === 'politician' && character.careerTier >= 9;
+                  const taxStatusLabel = exemptPhilanthropy
+                    ? '✓ Bebas (Bantu Negara)'
+                    : exemptHoliday
+                      ? `✓ Tax Holiday (${emp.taxHolidayYearsLeft}th)`
+                      : exemptOffshore
+                        ? '⚠ Offshore (0%)'
+                        : emp.wealthTaxPaidLastYear
+                          ? `-${formatMoney(emp.wealthTaxPaidLastYear)}/th`
+                          : '1.5% (> $100M)';
                   return (
                     <div className="space-y-2">
-                      {/* Status Miliarder & Ujian Antimonopoli */}
-                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
-                            Status Imperium &amp; Ujian Miliarder
-                          </span>
-                          <span className="text-[10px] font-semibold text-amber-800 tabular-nums">
-                            Takeover: {emp.takeoversCompleted}
-                          </span>
+                      {/* 1. Status Imperium & Strategi Wealth Tax */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
+                        <div className="grid grid-cols-3 gap-1.5 text-center">
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 py-1.5 px-1">
+                            <div className="text-[9px] text-stone-500">Antimonopoli</div>
+                            <div className={`text-xs font-semibold tabular-nums ${emp.antitrustScrutiny >= 60 ? 'text-rose-700' : 'text-stone-900'}`}>
+                              {emp.antitrustScrutiny}%
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 py-1.5 px-1">
+                            <div className="text-[9px] text-stone-500">Wealth Tax</div>
+                            <div className={`text-[11px] font-semibold tabular-nums truncate ${exemptPhilanthropy || exemptHoliday ? 'text-emerald-700' : exemptOffshore ? 'text-amber-700' : 'text-stone-900'}`}>
+                              {taxStatusLabel}
+                            </div>
+                          </div>
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 py-1.5 px-1">
+                            <div className="text-[9px] text-stone-500">Takeover</div>
+                            <div className="text-xs font-semibold text-amber-800 tabular-nums">{emp.takeoversCompleted}×</div>
+                          </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 text-[11px]">
-                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
-                            <div className="text-[10px] text-stone-500">Sorotan Antimonopoli</div>
-                            <div className={`font-semibold tabular-nums ${emp.antitrustScrutiny >= 60 ? 'text-rose-700' : 'text-stone-900'}`}>
-                              {emp.antitrustScrutiny}% {emp.antitrustScrutiny >= 75 ? '· Rawan Denda!' : ''}
-                            </div>
-                          </div>
-                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                            <div className="min-w-0">
-                              <div className="text-[10px] text-stone-500">Wealth Tax</div>
-                              <div className="font-semibold text-stone-900 tabular-nums truncate">
-                                {emp.wealthTaxDisabled
-                                  ? 'Nonaktif'
-                                  : emp.wealthTaxPaidLastYear
-                                    ? `-${formatMoney(emp.wealthTaxPaidLastYear)}`
-                                    : '$0'}
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => setGame((g) => (g ? toggleWealthTax(g) : g))}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold shrink-0 border ${
-                                emp.wealthTaxDisabled
-                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                                  : 'bg-rose-50 border-rose-200 text-rose-800'
-                              }`}
-                            >
-                              {emp.wealthTaxDisabled ? 'Aktifkan' : 'Matikan'}
-                            </button>
-                          </div>
+
+                        {/* 3 Jalur Strategi Wealth Tax */}
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            disabled={exemptHoliday || (!isHeadOfState && emp.kingmakerYearsLeft <= 0) || character.money < 35000000}
+                            onClick={() => setGame((g) => (g ? lobbyWealthTaxHoliday(g) : g))}
+                            className="py-1.5 px-2 rounded-xl bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 tabular-nums"
+                          >
+                            {exemptHoliday ? `✓ Tax Holiday (${emp.taxHolidayYearsLeft}th)` : 'Lobi Tax Holiday ($35M)'}
+                          </button>
+                          <button
+                            disabled={!exemptOffshore && character.money < 15000000}
+                            onClick={() => setGame((g) => (g ? toggleOffshoreTaxHaven(g) : g))}
+                            className={`py-1.5 px-2 rounded-xl border text-[10px] font-semibold disabled:opacity-40 tabular-nums ${
+                              exemptOffshore
+                                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                                : 'bg-white border-stone-300 text-stone-800'
+                            }`}
+                          >
+                            {exemptOffshore ? 'Tutup Offshore (6% Bocor)' : 'Offshore Haven ($15M)'}
+                          </button>
                         </div>
                       </div>
 
-                      {/* 1. Konglomerasi Media & Kingmaker */}
+                      {/* 2. Shadow Oligarch */}
                       <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
-                          Shadow Oligarch: Media &amp; Kingmaker
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
+                          Shadow Oligarch
                         </div>
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold text-stone-900 truncate">Konglomerasi Media Nasional</div>
-                              <div className="text-[10px] text-stone-500 truncate">Bungkam Heat/Antimonopoli &amp; kendalikan opini publik</div>
-                            </div>
-                            {!emp.ownsMediaEmpire ? (
-                              <button
-                                disabled={character.money < MEDIA_EMPIRE_COST}
-                                onClick={() => setGame((g) => (g ? acquireMediaEmpire(g) : g))}
-                                className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
-                              >
-                                {formatMoney(MEDIA_EMPIRE_COST)}
-                              </button>
-                            ) : (
-                              <span className="text-[10px] font-semibold text-emerald-700 shrink-0">✓ Dimiliki</span>
-                            )}
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold text-stone-900 truncate">Konglomerasi Media</div>
+                            <div className="text-[10px] text-stone-500">Bungkam Heat &amp; Antimonopoli</div>
                           </div>
-                          {emp.ownsMediaEmpire && (
-                            <div className="grid grid-cols-2 gap-1.5">
+                          {!emp.ownsMediaEmpire ? (
+                            <button
+                              disabled={character.money < MEDIA_EMPIRE_COST}
+                              onClick={() => setGame((g) => (g ? acquireMediaEmpire(g) : g))}
+                              className="px-2.5 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                            >
+                              {formatMoney(MEDIA_EMPIRE_COST)}
+                            </button>
+                          ) : (
+                            <div className="flex gap-1 shrink-0">
                               <button
                                 onClick={() => setGame((g) => (g ? mediaEmpireAction(g, 'suppress_heat') : g))}
-                                className="py-1 px-2 rounded-lg bg-stone-900 text-white text-[10px] font-semibold"
+                                className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold"
                               >
-                                Bungkam Isu (-Heat &amp; Antimonopoli)
+                                -Heat
                               </button>
                               <button
                                 onClick={() => setGame((g) => (g ? mediaEmpireAction(g, 'shape_opinion') : g))}
-                                className="py-1 px-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
+                                className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
                               >
-                                Kampanye Citra (+8 Rep)
+                                +Rep
                               </button>
                             </div>
                           )}
                         </div>
 
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 flex items-center justify-between gap-2">
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
                           <div className="min-w-0">
                             <div className="text-xs font-semibold text-stone-900 truncate">
-                              Kingmaker Politik {emp.kingmakerYearsLeft > 0 ? `(${emp.kingmakerAllyName})` : ''}
+                              Kingmaker {emp.kingmakerYearsLeft > 0 ? `· ${emp.kingmakerAllyName}` : ''}
                             </div>
-                            <div className="text-[10px] text-stone-500 truncate">
-                              {emp.kingmakerYearsLeft > 0
-                                ? `Aktif ${emp.kingmakerYearsLeft} thn · Diskon Wealth Tax 50% & perisai Antimonopoli`
-                                : 'Danai kandidat elit (4 thn): potong Wealth Tax 50% & redam Antimonopoli'}
-                            </div>
+                            <div className="text-[10px] text-stone-500">Perisai Pajak &amp; Lobi (4 thn)</div>
                           </div>
                           <button
                             disabled={emp.kingmakerYearsLeft > 0 || character.money < KINGMAKER_COST}
                             onClick={() => setGame((g) => (g ? sponsorKingmakerCandidate(g) : g))}
-                            className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                            className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
                           >
                             {emp.kingmakerYearsLeft > 0 ? `${emp.kingmakerYearsLeft} thn` : formatMoney(KINGMAKER_COST)}
                           </button>
                         </div>
                       </div>
 
-                      {/* 2. Megaproyek Peradaban */}
+                      {/* 3. Megaproyek Peradaban */}
                       <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
-                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
-                          Megaproyek Peradaban (Diwariskan)
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
+                          Megaproyek Peradaban
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                           {MEGAPROJECT_CATALOG.map((mp) => {
                             const prog = emp.megaprojects.find((x) => x.id === mp.id);
                             return (
                               <div key={mp.id} className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
                                 <div className="min-w-0">
                                   <div className="text-xs font-semibold text-stone-900 truncate">{mp.name}</div>
-                                  <div className="text-[10px] text-stone-500 truncate">{mp.perkSummary}</div>
+                                  <div className="text-[10px] text-emerald-700 font-medium tabular-nums">
+                                    +{formatMoney(mp.annualPassiveIncome)}/thn · {mp.years} thn
+                                  </div>
                                 </div>
                                 {prog ? (
                                   <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-lg shrink-0 ${prog.completed ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
-                                    {prog.completed ? '✓ Beroperasi' : `Sisa ${prog.yearsRemaining} thn`}
+                                    {prog.completed ? '✓ Aktif' : `${prog.yearsRemaining} thn`}
                                   </span>
                                 ) : (
                                   <button
                                     disabled={character.money < mp.cost}
                                     onClick={() => setGame((g) => (g ? startMegaproject(g, mp.id) : g))}
-                                    className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                                    className="px-2.5 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
                                   >
                                     {formatMoney(mp.cost)}
                                   </button>
@@ -4801,63 +4811,58 @@ export function GameApp() {
                         </div>
                       </div>
 
-                      {/* 3. Kemitraan & Bantu Negara (Spend Money Produktif -> Tetap Jadi Uang) */}
-                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-2">
+                      {/* 4. Kemitraan & Bantu Negara (PPP) */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-2.5 space-y-1.5">
                         <div className="flex items-center justify-between">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
-                            Kemitraan &amp; Bantu Negara ({(emp.stateContracts ?? []).length}/6)
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-700">
+                            Kemitraan Negara ({(emp.stateContracts ?? []).length}/6)
                           </span>
-                          <span className="text-[10px] text-emerald-700 font-semibold">Bantu Negara · Tetap Cuan</span>
+                          <span className="text-[10px] text-emerald-700 font-semibold">Talangan = Bebas Tax</span>
                         </div>
 
                         {(emp.stateContracts ?? []).length > 0 && (
                           <div className="space-y-1">
                             {(emp.stateContracts ?? []).map((ct) => (
                               <div key={ct.id} className="rounded-lg bg-emerald-50/60 border border-emerald-200 px-2 py-1 flex items-center justify-between gap-2 text-[10px]">
-                                <div className="min-w-0">
-                                  <div className="font-semibold text-stone-900 truncate">{ct.title}</div>
-                                  <div className="text-stone-500 truncate">{ct.countryName} · sisa {ct.yearsLeft} thn</div>
-                                </div>
+                                <span className="font-semibold text-stone-900 truncate">
+                                  {ct.title} · {ct.yearsLeft}th
+                                </span>
                                 <span className="font-semibold text-emerald-800 shrink-0 tabular-nums">
-                                  +{formatMoney(ct.annualReturn)}/thn
+                                  +{formatMoney(ct.annualReturn)}/th
                                 </span>
                               </div>
                             ))}
                           </div>
                         )}
 
-                        {/* Dana Talangan / Obligasi Negara */}
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-stone-900">Dana Talangan {country.name}</span>
-                            <span className="text-[10px] text-stone-500">9%/thn · 5 thn · Pokok kembali</span>
-                          </div>
-                          <div className="grid grid-cols-3 gap-1">
-                            {[25000000, 100000000, 300000000].map((amt) => (
-                              <button
-                                key={amt}
-                                disabled={character.money < amt}
-                                onClick={() => setGame((g) => (g ? bailoutCountry(g, amt) : g))}
-                                className="py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 tabular-nums"
-                              >
-                                {formatMoney(amt)}
-                              </button>
-                            ))}
-                          </div>
+                        {/* Talangan Negara */}
+                        <div className="grid grid-cols-3 gap-1">
+                          {[25000000, 100000000, 300000000].map((amt) => (
+                            <button
+                              key={amt}
+                              disabled={character.money < amt}
+                              onClick={() => setGame((g) => (g ? bailoutCountry(g, amt) : g))}
+                              className="py-1.5 rounded-lg bg-stone-900 text-white text-[10px] font-semibold disabled:opacity-40 tabular-nums"
+                            >
+                              Talangan {formatMoney(amt)}
+                            </button>
+                          ))}
                         </div>
 
-                        {/* Proyek Infrastruktur KPBU (PPP) */}
+                        {/* Infrastruktur KPBU */}
                         <div className="space-y-1">
                           {PPP_INFRA_CATALOG.map((ppp) => (
-                            <div key={ppp.id} className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2 py-1.5 flex items-center justify-between gap-2">
+                            <div key={ppp.id} className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 flex items-center justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-xs font-semibold text-stone-900 truncate">{ppp.name}</div>
-                                <div className="text-[10px] text-stone-500 truncate">{ppp.perkSummary}</div>
+                                <div className="text-[10px] text-emerald-700 font-medium tabular-nums">
+                                  +{formatMoney(ppp.annualReturn)}/thn · {ppp.years} thn
+                                </div>
                               </div>
                               <button
                                 disabled={character.money < ppp.cost}
                                 onClick={() => setGame((g) => (g ? investPPPInfrastructure(g, ppp.id) : g))}
-                                className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
+                                className="px-2.5 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 shrink-0 tabular-nums"
                               >
                                 {formatMoney(ppp.cost)}
                               </button>
@@ -4866,26 +4871,21 @@ export function GameApp() {
                         </div>
 
                         {/* Pinjaman Antarnegara */}
-                        <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2 space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-semibold text-stone-900">Pinjaman Antarnegara ($100M)</span>
-                            <span className="text-[10px] text-stone-500">12%/thn · 5 thn</span>
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {Object.values(countries)
-                              .filter((c) => c.id !== country.id)
-                              .slice(0, 4)
-                              .map((tc) => (
-                                <button
-                                  key={tc.id}
-                                  disabled={character.money < 100000000}
-                                  onClick={() => setGame((g) => (g ? lendToForeignCountry(g, tc.id, 100000000) : g))}
-                                  className="px-2 py-1 rounded-lg bg-white border border-stone-300 hover:border-stone-800 text-stone-800 text-[10px] font-semibold disabled:opacity-40"
-                                >
-                                  {tc.flag} {tc.name}
-                                </button>
-                              ))}
-                          </div>
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                          <span className="text-[10px] text-stone-500 mr-1">Kredit $100M (12%):</span>
+                          {Object.values(countries)
+                            .filter((c) => c.id !== country.id)
+                            .slice(0, 4)
+                            .map((tc) => (
+                              <button
+                                key={tc.id}
+                                disabled={character.money < 100000000}
+                                onClick={() => setGame((g) => (g ? lendToForeignCountry(g, tc.id, 100000000) : g))}
+                                className="px-2 py-0.5 rounded-lg bg-[#FAF7F0] border border-stone-200 hover:border-stone-800 text-stone-800 text-[10px] font-semibold disabled:opacity-40"
+                              >
+                                {tc.flag} {tc.name}
+                              </button>
+                            ))}
                         </div>
                       </div>
                     </div>
