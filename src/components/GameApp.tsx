@@ -93,6 +93,7 @@ import {
   getAvailableTransitions,
   getCareerDef,
   getCurrentTier,
+  getEffectiveFertility,
   getNetWorth,
   getPartnerStatusHint,
   givePartnerGift,
@@ -1299,6 +1300,11 @@ export function GameApp() {
                         <StatGauge label="Setia" value={character.partner.loyalty} barColor="bg-emerald-600" />
                         <StatGauge label="Mood" value={character.partner.mood ?? 70} barColor="bg-amber-500" />
                         <StatGauge label="Terbuka (Intim)" value={character.partner.intimacyOpenness ?? 50} barColor="bg-pink-600" />
+                        <StatGauge
+                          label="Kesuburan"
+                          value={getEffectiveFertility(character.partner.age, character.partner.fertility ?? 78)}
+                          barColor="bg-teal-600"
+                        />
                       </div>
 
                       <p className="text-[11px] text-stone-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5 font-medium">
@@ -5109,6 +5115,7 @@ export function GameApp() {
                         { label: 'Happy', value: character.happiness, invert: false },
                         { label: 'Smarts', value: character.smarts, invert: false },
                         { label: 'Looks', value: character.looks ?? 60, invert: false },
+                        { label: 'Kesuburan', value: character.age < 18 ? (character.fertility ?? 78) : getEffectiveFertility(character.age, character.fertility ?? 78), invert: false },
                         { label: 'Reputasi', value: character.reputation, invert: false },
                         { label: 'Etika', value: character.publicEthics ?? 85, invert: false },
                         { label: 'Luck', value: character.luck ?? 50, invert: false },
@@ -5542,8 +5549,22 @@ export function GameApp() {
                   }}
                   className="w-full text-left p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-700 hover:bg-rose-100 transition"
                 >
-                  <div className="font-semibold text-sm text-rose-900">Tanpa Pengaman</div>
-                  <div className="text-[11px] text-rose-700 mt-0.5">Potensi kehamilan cukup tinggi (~32%) yang akan memicu keputusan besar!</div>
+                  {(() => {
+                    const p = character.partner;
+                    const fAge = character.gender === 'female' ? character.age : (p?.age ?? 25);
+                    const fBase = character.gender === 'female' ? (character.fertility ?? 78) : (p?.fertility ?? 78);
+                    const eff = getEffectiveFertility(fAge, fBase);
+                    const bonus = p?.status === 'married' ? 0.14 : 0;
+                    const pct = Math.round(Math.min(0.85, Math.max(0.1, (eff / 100) * 0.72 + bonus)) * 100);
+                    return (
+                      <>
+                        <div className="font-semibold text-sm text-rose-900">Tanpa Pengaman</div>
+                        <div className="text-[11px] text-rose-700 mt-0.5">
+                          Kesuburan efektif: <strong>{eff}%</strong> · Peluang hamil sekitar <strong>~{pct}%</strong>{p?.status === 'married' ? ' (bonus menikah)' : ''}.
+                        </div>
+                      </>
+                    );
+                  })()}
                 </button>
               </div>
             </div>

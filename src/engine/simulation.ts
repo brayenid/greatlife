@@ -191,10 +191,10 @@ const SAVE_KEY = 'grand_life_sim_save_v2';
 
 export function getEffectiveFertility(age: number, baseFertility = 78): number {
   if (age < 18) return 0;
-  if (age <= 30) return clamp(baseFertility, 20, 98);
-  if (age <= 38) return clamp(Math.round(baseFertility * (1 - (age - 30) * 0.045)), 12, 90);
-  if (age <= 46) return clamp(Math.round(baseFertility * (0.64 - (age - 38) * 0.068)), 4, 55);
-  return clamp(Math.round(baseFertility * 0.05), 1, 8);
+  if (age <= 32) return clamp(baseFertility, 25, 98);
+  if (age <= 39) return clamp(Math.round(baseFertility * (1 - (age - 32) * 0.035)), 18, 92);
+  if (age <= 46) return clamp(Math.round(baseFertility * (0.755 - (age - 39) * 0.06)), 8, 65);
+  return clamp(Math.round(baseFertility * 0.1), 2, 12);
 }
 
 export function clamp(val: number, min: number, max: number): number {
@@ -3621,10 +3621,11 @@ function partnerActionRaw(
     const femaleBaseFert = char.gender === 'female' ? (char.fertility ?? 78) : (p.fertility ?? 78);
     const effFert = getEffectiveFertility(femaleAge, femaleBaseFert);
     const livingKids = (char.children ?? []).filter((c) => c.isAlive).length;
+    const marriedBonus = p.status === 'married' ? 0.14 : 0;
     const pregnancyChance = isSafe
       ? clamp((effFert / 100) * 0.03, 0.005, 0.04)
-      : clamp((effFert / 100) * 0.48, 0.02, 0.55);
-    if (!p.isPregnant && livingKids < 4 && Math.random() < pregnancyChance) {
+      : clamp((effFert / 100) * 0.72 + marriedBonus, 0.1, 0.85);
+    if (!p.isPregnant && livingKids < 6 && Math.random() < pregnancyChance) {
       // Trigger Pregnancy Decision Modal (not instant birth!)
       const pregEvent: GameEvent = {
         id: `pregnancy_${uid()}`,
