@@ -1503,6 +1503,14 @@ export function GameApp() {
                                 🔥 Malam Liar ({formatMoney(af.isVip ? 6000 : 2500)})
                               </button>
                               <button
+                                disabled={af.lastLeverageYear === game.currentYear}
+                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'leverage_favor') : g))}
+                                className="px-2 py-1 rounded-lg bg-emerald-700 text-white text-[10px] font-semibold hover:bg-emerald-800 disabled:opacity-45"
+                                title="Minta suntikan dana, lobi kekuasaan/koalisi, atau bocoran aset sesuai jabatan pasangan gelap (1.5x jika Gairah ≥ 80%)"
+                              >
+                                💎 Manfaatkan{(af.passion ?? 60) >= 80 ? ' (1.5×)' : ''}
+                              </button>
+                              <button
                                 onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'hush_money') : g))}
                                 className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
                               >

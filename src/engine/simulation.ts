@@ -10834,7 +10834,7 @@ export function initiateSecretAffair(state: GameState, friendId: string): GameSt
 export function secretAffairAction(
   state: GameState,
   affairId: string,
-  action: 'rendezvous' | 'rendezvous_wild' | 'hush_money' | 'end'
+  action: 'rendezvous' | 'rendezvous_wild' | 'leverage_favor' | 'hush_money' | 'end'
 ): GameState {
   const char0 = state.character;
   const list = (char0.secretAffairs ?? []).map((a) => ({ ...a }));
@@ -10928,6 +10928,63 @@ export function secretAffairAction(
         ? `${pickedScene} (-$${cost.toLocaleString()} · Bahagia +22 · Gairah 🔥${af.passion}% · Risiko Skandal ${af.heatRisk}%)`
         : `${pickedScene} (-$${cost.toLocaleString()} · Bahagia +14 · Gairah 🔥${af.passion}% · Risiko Skandal ${af.heatRisk}%)`;
     }
+  } else if (action === 'leverage_favor') {
+    if (af.lastLeverageYear === state.currentYear) {
+      return { ...state, lastActionFeedback: `Anda sudah memanfaatkan koneksi ${af.name} tahun ini. Tunggu tahun depan.` };
+    }
+    af.lastLeverageYear = state.currentYear;
+    const passionMult = (af.passion ?? 60) >= 80 ? 1.5 : 1;
+    const role = af.roleLabel.toLowerCase();
+    const isTycoon = /forbes|konglomerat|pengusaha|bos|properti|energi/.test(role);
+    const isPolitician = /presiden|gubernur|menteri|wali kota|parlemen|dprd|jenderal|politisi|staf ahli|kepala/.test(role);
+    const isMedia = /media|artis|kreator|jurnalis/.test(role);
+
+    if (isTycoon) {
+      const cashGift = Math.round(randRange(18000, 45000) * passionMult);
+      char.money += cashGift;
+      if ((char.personalBusinesses ?? []).length > 0) {
+        char.personalBusinesses = (char.personalBusinesses ?? []).map((b) => ({
+          ...b,
+          valuation: Math.round(b.valuation * 1.06),
+        }));
+      }
+      af.heatRisk = clamp(af.heatRisk + 16, 0, 100);
+      msg = `${af.name} menyalurkan hadiah mewah & suntikan dana rahasia +$${cashGift.toLocaleString()}${passionMult > 1 ? ' (Bonus Gairah 1.5×!)' : ''}! Risiko Bocor kini ${af.heatRisk}%.`;
+    } else if (isPolitician) {
+      const perfGain = Math.round(12 * passionMult);
+      const partyGain = Math.round(10 * passionMult);
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) + perfGain, 0, 100);
+      char.partyInfluence = clamp((char.partyInfluence ?? 20) + partyGain, 0, 100);
+      if (char.activeCoalition) {
+        char.activeCoalition = {
+          ...char.activeCoalition,
+          satisfaction: clamp(char.activeCoalition.satisfaction + Math.round(10 * passionMult), 0, 100),
+        };
+      }
+      if (char.stateBudget) {
+        char.stateBudget = {
+          ...char.stateBudget,
+          auditRisk: clamp(char.stateBudget.auditRisk - 8, 5, 100),
+        };
+      }
+      af.heatRisk = clamp(af.heatRisk + 18, 0, 100);
+      msg = `Jalur orang dalam dari ${af.name} bekerja! Kinerja +${perfGain}, Pengaruh Partai +${partyGain}${char.activeCoalition ? ', Koalisi menguat' : ''}${passionMult > 1 ? ' (Bonus Gairah 1.5×!)' : ''}. Risiko Bocor ${af.heatRisk}%.`;
+    } else if (isMedia) {
+      const repGain = Math.round(6 * passionMult);
+      const presGain = Math.round(5 * passionMult);
+      char.reputation = clamp(char.reputation + repGain, 0, 100);
+      char.prestige = clamp((char.prestige ?? 10) + presGain, 0, 100);
+      af.heatRisk = clamp(af.heatRisk + 14, 0, 100);
+      msg = `${af.name} mendongkrak panggung & citra Anda di balik layar! Rep +${repGain}, Prestise +${presGain}${passionMult > 1 ? ' (1.5×)' : ''}. Risiko Bocor ${af.heatRisk}%.`;
+    } else {
+      const perfGain = Math.round(8 * passionMult);
+      const tipAsset = MARKETS_DATA[Math.floor(Math.random() * MARKETS_DATA.length)];
+      char.careerPerformance = clamp((char.careerPerformance ?? 50) + perfGain, 0, 100);
+      char.smarts = clamp(char.smarts + 2, 0, 100);
+      char.stress = clamp(char.stress - 10, 0, 100);
+      af.heatRisk = clamp(af.heatRisk + 10, 0, 100);
+      msg = `${af.name} memberi dukungan penuh & bocoran riset pasar (${tipAsset?.name ?? 'Saham'})! Kinerja +${perfGain}, Smarts +2, Stres -10. Risiko Bocor ${af.heatRisk}%.`;
+    }
   } else if (action === 'hush_money') {
     const cost = af.isVip ? 18000 : 8000;
     if (char.money < cost) {
@@ -10939,7 +10996,45 @@ export function secretAffairAction(
   } else {
     char.secretAffairs = list.filter((x) => x.id !== affairId);
     char.stress = clamp(char.stress + 3, 0, 100);
-    msg = `Anda mengakhiri hubungan rahasia dengan ${af.name}. Risiko skandal dari hubungan ini mereda.`;
+    // High-passion obsessive breakup risk (35% chance to leak scandal out of heartbreak!)
+    if ((af.passion ?? 60) >= 80 && Math.random() < 0.35 && !pendingScandal) {
+      pendingScandal = {
+        id: `brk_${uid()}`,
+        kind: 'hot_scandal_leak',
+        year: state.currentYear,
+        badge: 'Balas Dendam Sakit Hati!',
+        title: `${af.name} Murka Diputuskan & Membocorkan Bukti Hubungan Panas!`,
+        description: `Karena Gairah masih membara (${af.passion}%), ${af.name} (${af.roleLabel}) tidak terima diputuskan begitu saja dan langsung menyebarkan tangkapan layar chat mesra kalian ke media!`,
+        npcId: af.npcId,
+        npcName: af.name,
+        npcRole: af.roleLabel,
+        affairId: af.id,
+        isVip: af.isVip,
+        options: [
+          {
+            id: 'apologize_cut',
+            label: 'Minta Maaf Terbuka & Redam Isu',
+            hint: 'Rep -10, Etika -8, segera tutup lembaran lama',
+            tone: 'primary',
+          },
+          {
+            id: 'pr_spin',
+            label: 'Sewa Tim PR Krisis ($18K)',
+            hint: 'Redam pemberitaan media sebelum makin liar (Rep -6)',
+            tone: 'neutral',
+          },
+          {
+            id: 'brazen_embrace',
+            label: 'Abaikan & Tantang Balik di Media',
+            hint: 'Rep -18, Heat +14, risiko perceraian sangat tinggi!',
+            tone: 'danger',
+          },
+        ],
+      };
+      msg = `${af.name} sakit hati karena diputuskan saat Gairah tinggi dan langsung membocorkan skandal kalian!`;
+    } else {
+      msg = `Anda mengakhiri hubungan rahasia dengan ${af.name}. Risiko skandal dari hubungan ini mereda.`;
+    }
   }
 
   return {

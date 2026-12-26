@@ -732,6 +732,7 @@ export interface SecretAffair {
   passion?: number; // 0-100 tingkat gairah hubungan gelap
   heatRisk: number; // 0-100 risiko bocor jadi skandal panas
   hasSecretChild?: boolean;
+  lastLeverageYear?: number;
   startedYear: number;
   lastSeenYear: number;
   isVip?: boolean;
