@@ -10767,7 +10767,7 @@ export function initiateSecretAffair(state: GameState, friendId: string): GameSt
 export function secretAffairAction(
   state: GameState,
   affairId: string,
-  action: 'rendezvous' | 'hush_money' | 'end'
+  action: 'rendezvous' | 'rendezvous_wild' | 'hush_money' | 'end'
 ): GameState {
   const char0 = state.character;
   const list = (char0.secretAffairs ?? []).map((a) => ({ ...a }));
@@ -10777,19 +10777,70 @@ export function secretAffairAction(
   const af = list[idx];
   const char = { ...char0, secretAffairs: list };
   let msg = '';
+  let pendingScandal = state.pendingScandalEvent ?? null;
 
-  if (action === 'rendezvous') {
-    const cost = af.isVip ? 4500 : 1800;
+  if (action === 'rendezvous' || action === 'rendezvous_wild') {
+    const isWild = action === 'rendezvous_wild';
+    const cost = af.isVip ? (isWild ? 6000 : 4500) : (isWild ? 2500 : 1800);
     if (char.money < cost) {
       return { ...state, lastActionFeedback: `Dana kencan rahasia tidak cukup (butuh $${cost.toLocaleString()}).` };
     }
     char.money -= cost;
-    char.happiness = clamp(char.happiness + 12, 0, 100);
-    char.stress = clamp(char.stress - 8, 0, 100);
-    af.closeness = clamp(af.closeness + 10, 0, 100);
-    af.heatRisk = clamp(af.heatRisk + randRange(12, 20), 0, 100);
+    char.happiness = clamp(char.happiness + (isWild ? 22 : 14), 0, 100);
+    char.stress = clamp(char.stress - (isWild ? 15 : 10), 0, 100);
+    af.closeness = clamp(af.closeness + (isWild ? 14 : 10), 0, 100);
+    af.passion = clamp((af.passion ?? 60) + (isWild ? 24 : 14), 0, 100);
+    af.heatRisk = clamp(af.heatRisk + (isWild ? randRange(22, 32) : randRange(12, 18)), 0, 100);
     af.lastSeenYear = state.currentYear;
-    msg = `Kencan rahasia di suite pribadi bersama ${af.name} (-$${cost.toLocaleString()}). Bahagia +12, tapi Risiko Skandal kini ${af.heatRisk}%!`;
+
+    // Pregnancy roll (based on fertility & safe vs wild/unprotected)
+    const effFert = getEffectiveFertility(char.age, char.fertility ?? 78);
+    const pregChance = isWild
+      ? clamp((effFert / 100) * 0.48, 0.05, 0.52)
+      : clamp((effFert / 100) * 0.045, 0.01, 0.05);
+    const gotPregnant = Math.random() < pregChance;
+
+    if (gotPregnant) {
+      af.heatRisk = clamp(af.heatRisk + 20, 0, 100);
+      pendingScandal = {
+        id: `preg_${uid()}`,
+        kind: 'affair_pregnancy',
+        year: state.currentYear,
+        badge: 'Kehamilan Hubungan Gelap!',
+        title: `Gawat! Hubungan Panas dengan ${af.name} Berujung Kehamilan!`,
+        description: `Beberapa pekan setelah malam ${isWild ? 'liar tanpa pengaman' : 'panas'} di penthouse bersama ${af.name} (${af.roleLabel}), hasil tes menunjukkan positif hamil! ${char.partner ? `Jika ${char.partner.name} atau media mengetahui ini, rumah tangga dan reputasi Anda bisa hancur seketika.` : 'Kabar ini bisa meledak jadi skandal besar jika tidak segera diputuskan.'}`,
+        npcId: af.npcId,
+        npcName: af.name,
+        npcRole: af.roleLabel,
+        affairId: af.id,
+        isVip: af.isVip,
+        options: [
+          {
+            id: 'acknowledge_child',
+            label: 'Akui Anak & Tanggung Jawab Penuh ($15K)',
+            hint: 'Anak resmi masuk keluarga; jika punya pasangan/pejabat, langsung meledak jadi berita & risiko cerai!',
+            tone: 'primary',
+          },
+          {
+            id: 'secret_support',
+            label: 'Sembunyikan & Biayai Diam-Diam ($35K)',
+            hint: 'Anak tetap lahir & dirawat rahasia, tapi Risiko Skandal +30% (bom waktu pemerasan!)',
+            tone: 'neutral',
+          },
+          {
+            id: 'deny_cut',
+            label: 'Sangkal & Lepas Tanggung Jawab',
+            hint: 'Putus hubungan; Etika -18 & peluang 55% skandal tes DNA dibongkar ke media!',
+            tone: 'danger',
+          },
+        ],
+      };
+      msg = `Malam ${isWild ? 'liar' : 'panas'} bersama ${af.name} berujung KABAR KEHAMILAN! Segera ambil keputusan.`;
+    } else {
+      msg = isWild
+        ? `Malam liar tanpa pengaman di penthouse bersama ${af.name} (-$${cost.toLocaleString()})! Bahagia +22, Gairah ${af.passion}%, Risiko Skandal melonjak ke ${af.heatRisk}%!`
+        : `Malam panas di suite pribadi bersama ${af.name} (-$${cost.toLocaleString()}). Bahagia +14, Gairah ${af.passion}%, Risiko Skandal ${af.heatRisk}%.`;
+    }
   } else if (action === 'hush_money') {
     const cost = af.isVip ? 18000 : 8000;
     if (char.money < cost) {
@@ -10807,6 +10858,7 @@ export function secretAffairAction(
   return {
     ...state,
     character: char,
+    pendingScandalEvent: pendingScandal,
     lastActionFeedback: msg,
   };
 }
@@ -10939,6 +10991,45 @@ export function resolveScandalEvent(state: GameState, optionId: string): GameSta
       );
       msg = `Sikap tak peduli Anda memicu badai kritik publik dan media sosial!${extra}`;
       mood = 'bad';
+    }
+  } else if (ev.kind === 'affair_pregnancy') {
+    if (optionId === 'acknowledge_child') {
+      char.money -= 15000;
+      const newborn = createChildForCharacter(char, ev.npcName);
+      char.children = [...(char.children ?? []), newborn];
+      char.secretAffairs = char.secretAffairs.map((a) =>
+        a.id === ev.affairId ? { ...a, hasSecretChild: true, heatRisk: clamp(a.heatRisk + 15, 0, 100) } : a
+      );
+      const extra =
+        char.partner || char.reputation >= 50
+          ? triggerPublicExplosion(
+              `GEGER! ${char.name} Akui Anak Hasil Hubungan Gelap dengan ${ev.npcName}`,
+              Boolean(char.partner)
+            )
+          : '';
+      msg = `Anda mengakui anak hasil hubungan gelap bersama ${ev.npcName} — ${newborn.name} resmi masuk daftar anak Anda (-$15.000).${extra}`;
+      mood = char.partner ? 'bad' : 'neutral';
+    } else if (optionId === 'secret_support') {
+      char.money -= 35000;
+      const newborn = createChildForCharacter(char, ev.npcName);
+      char.children = [...(char.children ?? []), newborn];
+      char.secretAffairs = char.secretAffairs.map((a) =>
+        a.id === ev.affairId ? { ...a, hasSecretChild: true, heatRisk: clamp(a.heatRisk + 30, 0, 100) } : a
+      );
+      msg = `Anda membiayai persalinan & nafkah diam-diam (-$35.000). ${newborn.name} lahir secara rahasia, namun Risiko Skandal melonjak +30%!`;
+    } else {
+      char.secretAffairs = char.secretAffairs.filter((a) => a.id !== ev.affairId);
+      char.publicEthics = clamp((char.publicEthics ?? 75) - 18, 0, 100);
+      if (Math.random() < 0.55) {
+        const extra = triggerPublicExplosion(
+          `SKANDAL TES DNA! ${ev.npcName} Bongkar ${char.name} Lepas Tanggung Jawab Atas Kehamilan`,
+          true
+        );
+        msg = `${ev.npcName} murka dan membongkar bukti kehamilan serta tuntutan tes DNA ke media nasional!${extra}`;
+        mood = 'bad';
+      } else {
+        msg = `Anda menyangkal dan memutus kontak dengan ${ev.npcName} (Etika -18). Untuk sementara ia memilih bungkam.`;
+      }
     }
   }
 

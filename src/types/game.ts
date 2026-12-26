@@ -715,7 +715,9 @@ export interface SecretAffair {
   name: string;
   roleLabel: string;
   closeness: number; // 0-100
+  passion?: number; // 0-100 tingkat gairah hubungan gelap
   heatRisk: number; // 0-100 risiko bocor jadi skandal panas
+  hasSecretChild?: boolean;
   startedYear: number;
   lastSeenYear: number;
   isVip?: boolean;
@@ -723,7 +725,7 @@ export interface SecretAffair {
 
 export interface PendingScandalEvent {
   id: string;
-  kind: 'npc_advance' | 'hot_scandal_leak' | 'extortion';
+  kind: 'npc_advance' | 'hot_scandal_leak' | 'extortion' | 'affair_pregnancy';
   year: number;
   badge: string;
   title: string;

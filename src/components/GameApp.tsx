@@ -1469,10 +1469,13 @@ export function GameApp() {
                                   <span className="font-normal text-stone-500">· {af.roleLabel}</span>
                                 </div>
                                 <div className="text-[10px] text-stone-500 tabular-nums">
-                                  Kedekatan {af.closeness}% · Risiko Bocor{' '}
+                                  Gairah 🔥{af.passion ?? 65}% · Risiko Bocor{' '}
                                   <strong className={af.heatRisk >= 50 ? 'text-rose-700' : 'text-amber-700'}>
                                     {af.heatRisk}%
                                   </strong>
+                                  {af.hasSecretChild && (
+                                    <span className="ml-1 text-rose-700 font-semibold">· Ada Anak Rahasia</span>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -1481,7 +1484,14 @@ export function GameApp() {
                                 onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'rendezvous') : g))}
                                 className="px-2 py-1 rounded-lg bg-rose-700 text-white text-[10px] font-semibold hover:bg-rose-800"
                               >
-                                Kencan Rahasia ({formatMoney(af.isVip ? 4500 : 1800)})
+                                Malam Panas ({formatMoney(af.isVip ? 4500 : 1800)})
+                              </button>
+                              <button
+                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'rendezvous_wild') : g))}
+                                className="px-2 py-1 rounded-lg bg-rose-950 text-rose-100 text-[10px] font-semibold hover:bg-black"
+                                title="Gairah & Bahagia maksimal, tanpa pengaman — berpotensi hamil & skandal besar!"
+                              >
+                                🔥 Malam Liar ({formatMoney(af.isVip ? 6000 : 2500)})
                               </button>
                               <button
                                 onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'hush_money') : g))}
