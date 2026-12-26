@@ -6545,6 +6545,38 @@ export function resolveNewsDecision(state: GameState, articleId: string, optionI
     char.reputation = clamp(char.reputation - 2, 0, 100);
     msg = 'Anda memilih menahan diri dan menjauh dari sorotan sementara (Heat -6, Stres -5, Rep -2).';
     statChanges.push({ label: 'Heat -6', tone: 'pos' }, { label: 'Stres -5', tone: 'pos' }, { label: 'Rep -2', tone: 'neg' });
+  } else if (optionId === 'scandal_critique') {
+    char.reputation = clamp(char.reputation + 4, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 80) + 3, 0, 100);
+    char.heat = clamp(char.heat + 2, 0, 100);
+    if (char.socialMedia?.isActive) {
+      char.socialMedia.followers += Math.max(120, Math.round(char.socialMedia.followers * 0.06));
+    }
+    msg = 'Ulasan & kritik tajam Anda terhadap skandal tokoh tersebut ramai dikutip media dan warganet (Rep +4, Etika +3, Heat +2).';
+    mood = 'good';
+    statChanges.push({ label: 'Rep +4', tone: 'pos' }, { label: 'Etika +3', tone: 'pos' }, { label: 'Heat +2', tone: 'neg' });
+  } else if (optionId === 'scandal_sympathy') {
+    char.publicEthics = clamp((char.publicEthics ?? 80) + 4, 0, 100);
+    char.reputation = clamp(char.reputation + 2, 0, 100);
+    char.stress = clamp(char.stress - 2, 0, 100);
+    msg = 'Komentar bijak Anda yang menghormati proses hukum & privasi mendapat apresiasi luas (Etika +4, Rep +2, Stres -2).';
+    mood = 'good';
+    statChanges.push({ label: 'Etika +4', tone: 'pos' }, { label: 'Rep +2', tone: 'pos' });
+  } else if (optionId === 'scandal_exploit') {
+    char.reputation = clamp(char.reputation + 6, 0, 100);
+    char.careerPerformance = clamp((char.careerPerformance ?? 50) + 4, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 80) - 4, 0, 100);
+    char.heat = clamp(char.heat + 4, 0, 100);
+    if (char.careerId === 'politician' && char.approvalRating !== undefined) {
+      char.approvalRating = clamp(char.approvalRating + 3, 0, 100);
+    }
+    msg = 'Anda memanfaatkan momentum skandal tokoh tersebut untuk mencuri panggung publik (Rep +6, Kinerja +4, Etika -4, Heat +4).';
+    mood = 'neutral';
+    statChanges.push({ label: 'Rep +6', tone: 'pos' }, { label: 'Etika -4', tone: 'neg' }, { label: 'Heat +4', tone: 'neg' });
+  } else if (optionId === 'scandal_ignore') {
+    char.stress = clamp(char.stress - 3, 0, 100);
+    msg = 'Anda memilih menyimak berita skandal tersebut tanpa ikut berkomentar (Stres -3).';
+    statChanges.push({ label: 'Stres -3', tone: 'pos' });
   } else if (optionId === 'celebrate_inspire') {
     char.reputation = clamp(char.reputation + 5, 0, 100);
     char.happiness = clamp(char.happiness + 6, 0, 100);

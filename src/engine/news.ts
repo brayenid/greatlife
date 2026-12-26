@@ -569,6 +569,46 @@ export function generateAnnualNews(
     }
   }
 
+  // Skandal Tokoh Publik / NPC lain (35% peluang/thn agar dunia terasa hidup & bisa diulas pemain)
+  if (Math.random() < 0.35) {
+    const fl = getCountryFlavor(country.id);
+    const fn = fl.leaderFirstNames[Math.floor(Math.random() * fl.leaderFirstNames.length)];
+    const ln = fl.leaderLastNames[Math.floor(Math.random() * fl.leaderLastNames.length)];
+    const npcTarget = `${fn} ${ln}`;
+    const npcScandals = [
+      {
+        cat: 'politics' as const,
+        headline: `SKANDAL PANAS! Foto Mesra Pejabat Senior ${npcTarget} di Penthouse Bocor ke Publik`,
+        summary: `Beredar rekaman pertemuan rahasia ${npcTarget} bersama figur selebritas di hotel mewah. Netizen dan parlemen mendesak klarifikasi terbuka.`,
+      },
+      {
+        cat: 'politics' as const,
+        headline: `OTT & Suap! Dugaan Aliran Dana Gelap Seret Nama Tokoh ${npcTarget}`,
+        summary: `Penyidik mengendus transaksi mencurigakan terkait proyek infrastruktur yang melibatkan lingkaran dekat ${npcTarget}.`,
+      },
+      {
+        cat: 'public' as const,
+        headline: `Heboh Skandal Perselingkuhan & Tes DNA Konglomerat ${npcTarget}`,
+        summary: `Drama rumah tangga miliarder ${npcTarget} meledak di media sosial setelah muncul gugatan pengakuan anak rahasia.`,
+      },
+      {
+        cat: 'economy' as const,
+        headline: `Skandal Penggelapan Pajak Lintas Negara Mengguncang Gurita Bisnis ${npcTarget}`,
+        summary: `Dokumen bocoran mengungkap rekening cangkang milik ${npcTarget} yang memicu kemarahan publik dan anjloknya saham perusahaan terkait.`,
+      },
+    ];
+    const sc = npcScandals[Math.floor(Math.random() * npcScandals.length)];
+    articles.push({
+      id: `news_${nid()}`,
+      year,
+      kind: 'current',
+      category: sc.cat,
+      headline: sc.headline,
+      summary: sc.summary,
+      source: fl.newspaperTitle,
+    });
+  }
+
   return { articles, newScheduled };
 }
 
@@ -581,20 +621,24 @@ export function getNewsDecisionOptions(state: GameState, article: NewsArticle): 
   const opts: NewsDecisionOption[] = [];
 
   const text = `${article.headline} ${article.summary}`;
-  const isPlayerHeat = /sorotan publik mengarah|tingkat sorotan/i.test(text);
-  const isSpotlight = /olimpiade|medali|akademisi|karya|terlaris|pengikut|festival|radar tokoh/i.test(text);
+  const mentionsPlayer = text.toLowerCase().includes(char.name.toLowerCase());
+  const isScandalTopic = /skandal|foto mesra|tes dna|hubungan gelap|hubungan panas|perselingkuhan|dugaan pelanggaran|pemerasan|penggelapan|ott|suap/i.test(text);
+  const isPlayerScandal =
+    /sorotan publik mengarah|tingkat sorotan/i.test(text) || (mentionsPlayer && isScandalTopic);
+  const isOtherScandal = !mentionsPlayer && isScandalTopic;
+  const isSpotlight = !isPlayerScandal && !isOtherScandal && /olimpiade|medali|akademisi|karya|terlaris|pengikut|festival|radar tokoh/i.test(text);
   const isPoliticalTurmoil = /korupsi|stabilitas|unjuk rasa|parlemen|komite|politik/i.test(text);
 
-  if (isPlayerHeat) {
+  if (isPlayerScandal) {
     opts.push({
       id: 'pr_clarify',
-      label: 'Gelar Klarifikasi Terbuka & Buka Fakta',
+      label: 'Gelar Konferensi Pers & Klarifikasi Terbuka',
       hint: 'Heat -10, Rep +3, Stres +7',
     });
     if (isAdult) {
       opts.push({
         id: 'pr_agency',
-        label: 'Sewa Konsultan PR & Redam Media ($400)',
+        label: 'Sewa Tim PR Krisis & Redam Media ($400)',
         hint: 'Heat -16, Stres -3, biaya $400',
       });
     }
@@ -605,8 +649,31 @@ export function getNewsDecisionOptions(state: GameState, article: NewsArticle): 
     });
     opts.push({
       id: 'lay_low',
-      label: 'Tarik Diri & Tahan Diri Sementara',
+      label: 'Bungkam & Tarik Diri Sementara',
       hint: 'Heat -6, Stres -5, Rep -2',
+    });
+  } else if (isOtherScandal) {
+    opts.push({
+      id: 'scandal_critique',
+      label: 'Ulas & Kritik Keras di Media / Sosmed',
+      hint: 'Rep +4, Etika +3, Follower naik, Heat +2',
+    });
+    opts.push({
+      id: 'scandal_sympathy',
+      label: 'Beri Komentar Bijak & Jangan Menghakimi',
+      hint: 'Etika +4, Rep +2, Stres -2',
+    });
+    if (isAdult) {
+      opts.push({
+        id: 'scandal_exploit',
+        label: 'Manfaatkan Skandal Ini untuk Naikkan Panggung',
+        hint: 'Rep +6, Kinerja +4, tapi Etika -4 & Heat +4',
+      });
+    }
+    opts.push({
+      id: 'scandal_ignore',
+      label: 'Simak Saja & Fokus Urusan Sendiri',
+      hint: 'Stres -3, aman tanpa risiko',
     });
   } else if (isSpotlight) {
     opts.push({
