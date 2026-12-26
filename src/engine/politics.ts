@@ -330,10 +330,10 @@ export function getMinisterEligibility(
   const fit = getCabinetFitScore(char, country);
   const hasPostgrad = (char.degrees ?? []).some((d) => d.level === 'S2' || d.level === 'S3');
   const seniorTrack =
-    char.careerTier >= 5 ||
+    (char.careerId !== 'politician' && char.careerTier >= 3) ||
     (char.careerId === 'politician' && char.careerTier >= 4) ||
     char.isPoliticalElder ||
-    (hasPostgrad && char.reputation >= 78);
+    (hasPostgrad && char.reputation >= 82 && char.careerTier >= 2);
 
   const cooldownYearsLeft =
     char.lastMinisterRejectYear != null ? Math.max(0, char.lastMinisterRejectYear + 2 - currentYear) : 0;
@@ -343,7 +343,7 @@ export function getMinisterEligibility(
     { label: `Belum pernah menjabat Wapres/Presiden`, met: !reachedApex },
     { label: `Usia minimal 35 thn (kini ${char.age})`, met: char.age >= 35 },
     { label: `Heat ≤ 25 & catatan bersih (kini ${char.heat}%)`, met: char.heat <= 25 && !char.criminalRecord },
-    { label: `Rekam jejak senior (Tier 5+, Politisi Tier 4+, atau S2/S3 + Rep 78)`, met: seniorTrack },
+    { label: `Rekam jejak senior (Puncak Profesi Tier 3+, Politisi Tier 4+, atau S2/S3 + Rep 82)`, met: seniorTrack },
     { label: `Skor 3 Pilar Istana ≥ 58% (kini ${fit.score}%)`, met: fit.score >= 58 },
   ];
 
@@ -368,25 +368,37 @@ export function rollOrganicPoliticalOffer(
   const flavor = getCountryFlavor(country.id);
   const termLen = pres.termLength ?? flavor.termLength;
 
-  // 1. Tawaran Wakil Pemimpin menjelang akhir periode
-  if (char.age >= 35 && char.reputation >= 76 && pres.termYear >= termLen - 1) {
-    const vpChance = clamp(0.14 + (char.reputation - 76) * 0.015, 0.12, 0.42);
+  const isNationalFigure =
+    (char.careerId === 'politician' && char.careerTier >= 5) ||
+    (char.careerId !== 'politician' && char.careerTier >= 3 && char.reputation >= 85 && char.smarts >= 70) ||
+    (char.isPoliticalElder && (char.peakPoliticalTier ?? 0) >= 5 && char.reputation >= 82);
+
+  // 1. Tawaran Wakil Pemimpin menjelang akhir periode (khusus figur level nasional)
+  if (isNationalFigure && char.age >= 38 && char.reputation >= 82 && pres.termYear >= termLen - 1) {
+    const vpChance = clamp(0.08 + (char.reputation - 82) * 0.01, 0.08, 0.26);
     if (Math.random() < vpChance) {
       return {
         id: `offer_${pid()}`,
         kind: 'vp_running_mate',
         presidentName: pres.name,
         title: `Pinangan Politik: Tawaran Calon ${flavor.deputyLeaderTitle}!`,
-        description: `Menjelang ${flavor.contestLabel} di ${country.name}, elite politik terkesan dengan reputasi Anda (${char.reputation}%) dan meminang Anda maju sebagai Calon ${flavor.deputyLeaderTitle}!`,
+        description: `Menjelang ${flavor.contestLabel} di ${country.name}, elite politik terkesan dengan rekam jejak nasional & reputasi Anda (${char.reputation}%) lalu meminang Anda maju sebagai Calon ${flavor.deputyLeaderTitle}!`,
         coalitionBonus: 14,
       };
     }
   }
 
-  // 2. Tawaran Mendadak Jadi Menteri
+  // 2. Tawaran Mendadak Jadi Menteri (wajib memenuhi rekam jejak senior)
+  const hasPostgrad = (char.degrees ?? []).some((d) => d.level === 'S2' || d.level === 'S3');
+  const seniorTrack =
+    (char.careerId !== 'politician' && char.careerTier >= 3) ||
+    (char.careerId === 'politician' && char.careerTier >= 4) ||
+    char.isPoliticalElder ||
+    (hasPostgrad && char.reputation >= 84 && char.careerTier >= 2);
+
   const fit = getCabinetFitScore(char, country);
-  if (fit.score >= 66) {
-    const chance = clamp(0.08 + (fit.score - 66) * 0.008, 0.08, 0.34);
+  if (seniorTrack && fit.score >= 70) {
+    const chance = clamp(0.06 + (fit.score - 70) * 0.008, 0.06, 0.25);
     if (Math.random() < chance) {
       const portfolioTitle = getPortfolioTitleForCountry(country.id, pres.neededPortfolio);
       return {

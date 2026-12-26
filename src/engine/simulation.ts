@@ -6184,6 +6184,24 @@ export function startPoliticalElection(state: GameState, targetTierNum: number, 
       lastActionFeedback: 'Setelah pernah mencapai tingkat Gubernur/Menteri, jalur wajar Anda adalah jabatan setara atau lebih tinggi.',
     };
   }
+  if (targetTier.tier >= 9 && peakPol < 5) {
+    return {
+      ...state,
+      lastActionFeedback: 'Untuk maju sebagai Presiden, Anda harus pernah menjabat minimal tingkat Gubernur / Pimpinan Parlemen / Menteri (Tier 5+).',
+    };
+  }
+  if (targetTier.tier === 8 && peakPol < 4) {
+    return {
+      ...state,
+      lastActionFeedback: 'Untuk maju sebagai Wakil Presiden, Anda harus pernah menjabat minimal Kepala Daerah / Pimpinan Wilayah (Tier 4+).',
+    };
+  }
+  if (targetTier.tier >= 5 && targetTier.tier <= 6 && peakPol < 2) {
+    return {
+      ...state,
+      lastActionFeedback: 'Untuk maju ke tingkat Gubernur / Pimpinan Parlemen, Anda harus memiliki pengalaman jabatan publik minimal Anggota Dewan (Tier 2+) terlebih dahulu.',
+    };
+  }
 
   const country = state.countries[char.countryId];
   const flavor = getCountryFlavor(char.countryId);
