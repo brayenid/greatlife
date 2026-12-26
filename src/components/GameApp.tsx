@@ -3,6 +3,7 @@
 import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
 import { ActionIllustration, inferSceneFromText } from '@/components/ActionIllustration';
+import { BottomSheet } from '@/components/BottomSheet';
 import { SocialAvatar } from '@/components/SocialAvatar';
 import {
   BookOpen,
@@ -4388,8 +4389,7 @@ export function GameApp() {
           const ew = isElectionWindow(country);
           const pFlavor = getCountryFlavor(country.id);
           return (
-            <div className="fixed inset-0 z-[59] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-              <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl">
+            <BottomSheet onClose={() => setShowElectionPicker(false)} zIndexClass="z-[59]">
                 <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-3 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-widest text-amber-200">
                     Pilih Target {getCountryFlavor(character.countryId).contestLabel} (Bebas Melompat)
@@ -4489,8 +4489,7 @@ export function GameApp() {
                     );
                   })}
                 </div>
-              </div>
-            </div>
+            </BottomSheet>
           );
         })()}
 
@@ -4559,8 +4558,7 @@ export function GameApp() {
           if (!art) return null;
           const opts = getNewsDecisionOptions(game, art);
           return (
-            <div className="fixed inset-0 z-[58] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-              <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl">
+            <BottomSheet onClose={() => setActiveNewsId(null)} zIndexClass="z-[58]">
                 <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-2.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <NewsIcon className="w-4 h-4 text-amber-200 shrink-0" />
@@ -4661,8 +4659,7 @@ export function GameApp() {
                     </div>
                   )}
                 </div>
-              </div>
-            </div>
+            </BottomSheet>
           );
         })()}
 
@@ -4719,8 +4716,7 @@ export function GameApp() {
 
         {/* MILESTONE INFO MODAL */}
         {game.pendingMilestone && isAlive && (
-          <div className="fixed inset-0 z-[60] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <BottomSheet onClose={() => setGame((g) => (g ? { ...g, pendingMilestone: null } : g))} zIndexClass="z-[60]" sheetClassName="p-4 space-y-3">
               <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-widest text-amber-200">{game.pendingMilestone.badge}</span>
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-800 text-stone-200">Usia {game.character.age}</span>
@@ -4761,14 +4757,12 @@ export function GameApp() {
                   </button>
                 </div>
               </div>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* DECISION EVENT MODAL POPUP (MOBILE BOTTOM SHEET) */}
         {activeEvent && isAlive && !eventMinimized && (
-          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl">
+          <BottomSheet onClose={() => setEventMinimized(true)} zIndexClass="z-50">
               {/* Primary Red Game Header */}
               <div className="bg-[#B91C1C] text-white px-4 py-2.5 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold tracking-tight text-amber-50 truncate">
@@ -4839,8 +4833,7 @@ export function GameApp() {
                   })}
                 </div>
               </div>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* DYNAMIC ZOOM CRISIS MODAL POPUP (ELECTION / PARLIAMENT BILL) */}
@@ -5091,8 +5084,7 @@ export function GameApp() {
 
         {/* MODAL SEJARAH GENERASI / DINASTI */}
         {showHistoryModal && (
-          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-[#FAF7F0] rounded-3xl max-w-md w-full max-h-[88dvh] overflow-y-auto p-5 space-y-3.5 border border-stone-300 shadow-xl">
+          <BottomSheet onClose={() => setShowHistoryModal(false)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
               <div className="flex items-center justify-between gap-2 pb-2 border-b border-stone-300">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-800">
@@ -5159,8 +5151,7 @@ export function GameApp() {
                   ))}
                 </div>
               )}
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* MODAL UNDANGAN & SESI MEDIA (PODCAST / WAWANCARA TV / TALKSHOW) */}
@@ -5484,14 +5475,7 @@ export function GameApp() {
 
         {/* BIRO JODOH / DATING APP MODAL (18+) */}
         {datingAppCandidates && (
-          <div
-            className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-            onClick={() => setDatingAppCandidates(null)}
-          >
-            <div
-              className="bg-[#FAF7F0] rounded-3xl max-w-md w-full max-h-[85vh] overflow-y-auto p-5 space-y-4 border border-stone-300 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <BottomSheet onClose={() => setDatingAppCandidates(null)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-stone-300 pb-2.5">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-widest text-rose-700">
@@ -5601,20 +5585,12 @@ export function GameApp() {
               >
                 Cari Kandidat ({datingMinAge}–{Math.max(datingMinAge, datingMaxAge)} thn)
               </button>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* PARTNER GIFT MODAL */}
         {showGiftModal && character.partner && (
-          <div
-            className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-            onClick={() => setShowGiftModal(false)}
-          >
-            <div
-              className="bg-[#FAF7F0] rounded-3xl max-w-md w-full max-h-[85vh] overflow-y-auto p-5 space-y-3.5 border border-stone-300 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <BottomSheet onClose={() => setShowGiftModal(false)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-stone-300 pb-2.5">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-widest text-amber-800">
@@ -5657,8 +5633,7 @@ export function GameApp() {
                   );
                 })}
               </div>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* INTIMACY SAFE VS UNSAFE MODAL */}
@@ -5671,8 +5646,7 @@ export function GameApp() {
           const pubLocked = !!(selectedPub.minRep && character.reputation < selectedPub.minRep && !(selectedPub.allowPostgradBypass && hasPostgrad));
           const canAfford = character.money >= selectedPub.cost;
           return (
-            <div className="fixed inset-0 z-[57] bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-              <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl p-4 space-y-3">
+            <BottomSheet onClose={() => setShowBookModal(false)} zIndexClass="z-[57]" sheetClassName="p-4 space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-stone-900">Terbitkan Buku Baru</h2>
@@ -5783,20 +5757,12 @@ export function GameApp() {
                       ? `Dana Kurang (${formatMoney(selectedPub.cost)})`
                       : `Terbitkan Sekarang (${formatMoney(selectedPub.cost)})`}
                 </button>
-              </div>
-            </div>
+            </BottomSheet>
           );
         })()}
 
         {showIntimacyModal && character.partner && (
-          <div
-            className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-            onClick={() => setShowIntimacyModal(false)}
-          >
-            <div
-              className="bg-[#FAF7F0] rounded-3xl max-w-sm w-full p-5 space-y-3.5 border border-stone-300 shadow-xl"
-              onClick={(e) => e.stopPropagation()}
-            >
+          <BottomSheet onClose={() => setShowIntimacyModal(false)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
               <div className="flex items-center justify-between border-b border-stone-300 pb-2.5">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-widest text-pink-800">
@@ -5850,8 +5816,7 @@ export function GameApp() {
                   })()}
                 </button>
               </div>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* FRIEND INTERACTION MODAL */}
@@ -5860,14 +5825,7 @@ export function GameApp() {
           if (!fr) return null;
           const isOppositeGender = fr.gender !== character.gender;
           return (
-            <div
-              className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-              onClick={() => setSelectedFriendId(null)}
-            >
-              <div
-                className="bg-[#FAF7F0] rounded-3xl max-w-md w-full p-5 space-y-4 border border-stone-300 shadow-xl"
-                onClick={(e) => e.stopPropagation()}
-              >
+            <BottomSheet onClose={() => setSelectedFriendId(null)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
                 <div className="flex items-center justify-between border-b border-stone-300 pb-3">
                   <div className="flex items-center gap-3">
                     <LayeredPortrait
@@ -6094,8 +6052,7 @@ export function GameApp() {
                     </div>
                   );
                 })()}
-              </div>
-            </div>
+            </BottomSheet>
           );
         })()}
 
@@ -6104,14 +6061,7 @@ export function GameApp() {
           const fr = (character.friends ?? []).find((x) => x.id === friendIntimacyTargetId);
           if (!fr) return null;
           return (
-            <div
-              className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
-              onClick={() => setFriendIntimacyTargetId(null)}
-            >
-              <div
-                className="bg-[#FAF7F0] rounded-3xl max-w-sm w-full border border-stone-300 shadow-xl overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
-              >
+            <BottomSheet onClose={() => setFriendIntimacyTargetId(null)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
                 <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-3 flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase tracking-widest text-rose-300">
                     Konfirmasi Bermain
@@ -6155,15 +6105,13 @@ export function GameApp() {
                     </button>
                   </div>
                 </div>
-              </div>
-            </div>
+            </BottomSheet>
           );
         })()}
 
         {/* RESET CONFIRMATION MODAL */}
         {showResetConfirm && (
-          <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-stone-950/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-[#FAF7F0] rounded-3xl max-w-sm w-full p-6 space-y-4 border border-stone-300 shadow-xl">
+          <BottomSheet onClose={() => setShowResetConfirm(false)} zIndexClass="z-50" sheetClassName="p-4 space-y-3">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-widest text-rose-700">
                   Konfirmasi Reset
@@ -6192,8 +6140,7 @@ export function GameApp() {
                   Ya, Reset
                 </button>
               </div>
-            </div>
-          </div>
+          </BottomSheet>
         )}
 
         {/* BOTTOM GAME CONSOLE — COMPACT ERGONOMIC DOCK & SLIM STATS */}
