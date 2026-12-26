@@ -7937,38 +7937,188 @@ export function performRivalIntrigue(
   };
 }
 
-export function performActiveCrime(
-  state: GameState,
-  crimeKind: 'petty' | 'fraud' | 'launder' | 'bribe_scheme'
-): GameState {
-  if (state.character.age < 16) return { ...state, lastActionFeedback: 'Minimal usia 16 tahun.' };
+export type ActiveCrimeKind = 'petty' | 'fraud' | 'bribe_scheme' | 'launder';
+
+export interface CrimeEligibilityInfo {
+  id: ActiveCrimeKind;
+  level: number;
+  title: string;
+  desc: string;
+  payLabel: string;
+  heat: number;
+  baseRiskPct: number;
+  unlocked: boolean;
+  requirement: string;
+}
+
+export function getCrimeEligibility(state: GameState, crimeKind: ActiveCrimeKind): CrimeEligibilityInfo {
+  const char = state.character;
+  const cred = char.underworldCred ?? (char.careerId === 'criminal' ? 40 : 0);
+  const eliteFriends = (char.friends ?? []).filter(
+    (f) => f.careerId === 'politician' || f.careerId === 'entrepreneur' || f.careerId === 'judge' || f.careerId === 'prosecutor'
+  ).length;
+  const nw = getNetWorth(state);
+
+  if (crimeKind === 'petty') {
+    const unlocked = char.age >= 18 && (cred >= 10 || char.careerId === 'criminal');
+    return {
+      id: 'petty',
+      level: 1,
+      title: 'Pasar Gelap & Penadah',
+      desc: 'Perdagangan barang selundupan & penadahan skala jalanan.',
+      payLabel: '+$1.2K–$4.5K',
+      heat: 10,
+      baseRiskPct: 30,
+      unlocked,
+      requirement: 'Usia 18+ & Koneksi Bawah Tanah ≥ 10',
+    };
+  }
+  if (crimeKind === 'fraud') {
+    const hasJob = char.careerId !== 'unemployed' && char.careerTier >= 1 && char.yearsInCareer >= 1;
+    const unlocked = char.age >= 18 && hasJob;
+    return {
+      id: 'fraud',
+      level: 2,
+      title: 'Penggelapan Dana Kantor',
+      desc: 'Menggelapkan anggaran/kas dari tempat Anda bekerja (rawan PTDH jika ketahuan).',
+      payLabel: '+$8.5K–$32K',
+      heat: 16,
+      baseRiskPct: 36,
+      unlocked,
+      requirement: 'Punya pekerjaan aktif minimal 1 tahun',
+    };
+  }
+  if (crimeKind === 'bribe_scheme') {
+    const hasAccess =
+      (char.careerId === 'politician' && char.careerTier >= 2) ||
+      (char.careerId === 'entrepreneur' && char.careerTier >= 2) ||
+      eliteFriends >= 2;
+    const unlocked = char.age >= 18 && hasAccess && cred >= 25;
+    return {
+      id: 'bribe_scheme',
+      level: 3,
+      title: 'Makelar & Pengaturan Proyek',
+      desc: 'Mengatur komisi tender dan proyek gelap lewat jejaring pejabat/pengusaha.',
+      payLabel: '+$16K–$58K',
+      heat: 19,
+      baseRiskPct: 38,
+      unlocked,
+      requirement: 'Politisi/Pengusaha Tier 2+ (atau ≥2 teman elit) & Koneksi ≥ 25',
+    };
+  }
+  const hasBigFlow =
+    nw >= 50000 ||
+    (char.careerId === 'politician' && char.careerTier >= 4) ||
+    (char.careerId === 'entrepreneur' && char.careerTier >= 3);
+  const unlocked = char.age >= 18 && hasBigFlow && cred >= 45;
+  return {
+    id: 'launder',
+    level: 4,
+    title: 'Sindikat Pencucian Uang',
+    desc: 'Mengalirkan dana ilegal skala besar lewat aset & rekening berlapis.',
+    payLabel: '+$28K–$95K',
+    heat: 24,
+    baseRiskPct: 42,
+    unlocked,
+    requirement: 'Net Worth ≥ $50K (atau Pejabat Tier 4+ / Pengusaha Tier 3+) & Koneksi ≥ 45',
+  };
+}
+
+export function buildUnderworldContact(state: GameState): GameState {
+  if (state.character.age < 18) {
+    return { ...state, lastActionFeedback: 'Minimal usia 18 tahun untuk masuk jaringan Dunia Gelap.' };
+  }
   if ((state.character.prisonYearsLeft ?? 0) > 0) {
     return { ...state, lastActionFeedback: `Anda sedang di penjara (sisa ${state.character.prisonYearsLeft} thn).` };
   }
-  return guardedAction(state, `crime:${crimeKind}`, 1, 'Aksi Kriminal', () => {
+  return guardedAction(state, 'crime:contact', 1, 'Cari Kontak Bawah Tanah', () => {
     const char = { ...state.character };
+    const gain = randRange(12, 18);
+    char.underworldCred = clamp((char.underworldCred ?? 0) + gain, 0, 100);
+    char.heat = clamp(char.heat + 3, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 80) - 4, 0, 100);
+    char.stress = clamp(char.stress + 3, 0, 100);
+    const msg = `Anda menjalin kontak dengan perantara dunia bawah (+${gain} Koneksi Bawah Tanah, kini ${char.underworldCred}/100 · Heat +3, Etika -4).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'career',
+          title: 'Jejaring Dunia Gelap',
+          detail: msg,
+          mood: 'neutral',
+          statChanges: [{ label: `Koneksi +${gain}`, tone: 'pos' }, { label: 'Heat +3', tone: 'neg' }],
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+export function performActiveCrime(
+  state: GameState,
+  crimeKind: ActiveCrimeKind,
+  useMiddleman = false
+): GameState {
+  if (state.character.age < 18) return { ...state, lastActionFeedback: 'Minimal usia 18 tahun.' };
+  if ((state.character.prisonYearsLeft ?? 0) > 0) {
+    return { ...state, lastActionFeedback: `Anda sedang di penjara (sisa ${state.character.prisonYearsLeft} thn).` };
+  }
+  const elig = getCrimeEligibility(state, crimeKind);
+  if (!elig.unlocked) {
+    return { ...state, lastActionFeedback: `Terkunci! Syarat ${elig.title}: ${elig.requirement}.` };
+  }
+  return guardedAction(state, `crime:${crimeKind}`, 1, elig.title, () => {
+    const char = {
+      ...state.character,
+      socialMedia: state.character.socialMedia ? { ...state.character.socialMedia } : undefined,
+    };
     const country = state.countries[char.countryId];
     const cfg = {
-      petty: { label: 'Pencurian & Pasar Gelap', pay: [1200, 4500] as [number, number], risk: 0.34, heat: 10 },
-      fraud: { label: 'Penipuan Investasi & Penggelapan', pay: [8500, 32000] as [number, number], risk: 0.38, heat: 16 },
-      launder: { label: 'Sindikat Pencucian Uang', pay: [28000, 95000] as [number, number], risk: 0.44, heat: 24 },
-      bribe_scheme: { label: 'Makelar & Pengaturan Proyek Gelap', pay: [16000, 58000] as [number, number], risk: 0.4, heat: 19 },
+      petty: { label: 'Pasar Gelap & Penadah', pay: [1200, 4500] as [number, number], risk: 0.30, heat: 10, credGain: 6 },
+      fraud: { label: 'Penggelapan Dana Kantor', pay: [8500, 32000] as [number, number], risk: 0.36, heat: 16, credGain: 7 },
+      bribe_scheme: { label: 'Makelar & Pengaturan Proyek', pay: [16000, 58000] as [number, number], risk: 0.38, heat: 19, credGain: 8 },
+      launder: { label: 'Sindikat Pencucian Uang', pay: [28000, 95000] as [number, number], risk: 0.42, heat: 24, credGain: 10 },
     }[crimeKind];
 
-    const caughtChance = clamp(cfg.risk + country.politics.ruleOfLaw * 0.002 - char.smarts * 0.0015, 0.15, 0.78);
-    if (Math.random() > caughtChance) {
-      const gain = randRange(cfg.pay[0], cfg.pay[1]);
+    const riskMult = useMiddleman ? 0.65 : 1.0;
+    const caughtChance = clamp((cfg.risk + country.politics.ruleOfLaw * 0.002 - char.smarts * 0.0015) * riskMult, 0.12, 0.78);
+    const betrayed = useMiddleman && Math.random() < 0.09;
+
+    if (!betrayed && Math.random() > caughtChance) {
+      const rawGain = randRange(cfg.pay[0], cfg.pay[1]);
+      const gain = useMiddleman ? Math.round(rawGain * 0.75) : rawGain;
+      const heatGain = useMiddleman ? Math.max(4, Math.round(cfg.heat * 0.6)) : cfg.heat;
       char.money += gain;
-      char.heat = clamp(char.heat + cfg.heat, 0, 100);
-      char.stress = clamp(char.stress + 6, 0, 100);
-      char.publicEthics = clamp((char.publicEthics ?? 75) - 12, 0, 100);
-      const msg = `${cfg.label} berhasil! Anda meraup +$${gain.toLocaleString()} (Heat +${cfg.heat}).`;
+      char.heat = clamp(char.heat + heatGain, 0, 100);
+      char.underworldCred = clamp((char.underworldCred ?? 0) + cfg.credGain, 0, 100);
+      char.stress = clamp(char.stress + 5, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 75) - 10, 0, 100);
+      const viaNote = useMiddleman ? ' (lewat perantara -25% potongan)' : ' (eksekusi langsung)';
+      const msg = `${cfg.label} berhasil${viaNote}! Anda meraup +$${gain.toLocaleString()} (Heat +${heatGain}, Koneksi +${cfg.credGain}).`;
       return {
         ...state,
         character: char,
         lastActionFeedback: msg,
         timeline: [
-          { id: uid(), year: state.currentYear, age: char.age, type: 'career', title: `Aksi Kriminal: ${cfg.label}`, detail: msg, mood: 'neutral', statChanges: [{ label: `+$${gain.toLocaleString()}`, tone: 'pos' }, { label: `Heat +${cfg.heat}`, tone: 'neg' }] },
+          {
+            id: uid(),
+            year: state.currentYear,
+            age: char.age,
+            type: 'career',
+            title: `Dunia Gelap: ${cfg.label}`,
+            detail: msg,
+            mood: 'neutral',
+            statChanges: [
+              { label: `+$${gain.toLocaleString()}`, tone: 'pos' },
+              { label: `Heat +${heatGain}`, tone: 'neg' },
+            ],
+          },
           ...state.timeline,
         ],
       };
@@ -7977,13 +8127,16 @@ export function performActiveCrime(
     // Caught -> Tiered Justice based on social status!
     const jTier = getJusticeTier(char);
     char.heat = clamp(char.heat + 22, 0, 100);
+    const betrayNote = betrayed ? ' Perantara yang Anda pakai ternyata membocorkan jejak Anda ke aparat!' : '';
+    let nextNews = state.news ?? [];
+
     if (jTier === 'high_official') {
-      const intervensiOk = country.politics.ruleOfLaw < 58 && Math.random() < 0.55;
+      const intervensiOk = country.politics.ruleOfLaw < 58 && Math.random() < 0.52;
       if (intervensiOk) {
         const fine = Math.min(char.money, randRange(15000, 45000));
         char.money -= fine;
         char.approvalRating = clamp((char.approvalRating ?? 55) - 15, 0, 100);
-        const msg = `IMUNITAS & INTERVENSI! Kasus ${cfg.label} Anda sempat diusut KPK, namun berhasil diredam lewat lobi kekuasaan (-$${fine.toLocaleString()}, Acceptance -15).`;
+        const msg = `IMUNITAS & INTERVENSI!${betrayNote} Kasus ${cfg.label} Anda sempat diusut KPK, namun berhasil diredam lewat lobi kekuasaan (-$${fine.toLocaleString()}, Acceptance -15).`;
         return {
           ...state,
           character: char,
@@ -7999,10 +8152,25 @@ export function performActiveCrime(
       char.criminalRecord = true;
       char.politicalRightsRevoked = true;
       char.prisonYearsLeft = randRange(3, 7);
-      const msg = `OTT & PEMAKZULAN! Sebagai pejabat tinggi, Anda gagal membendung penyidikan ${cfg.label}. Harta disita -$${forfeit.toLocaleString()}, dicopot dari jabatan & dipenjara ${char.prisonYearsLeft} thn!`;
+      const headline = `OTT & PEMAKZULAN! Pejabat ${char.name} Ditangkap dalam Kasus ${cfg.label}`;
+      nextNews = [
+        {
+          id: `news_${uid()}`,
+          year: state.currentYear,
+          kind: 'current' as const,
+          category: 'politics' as const,
+          headline,
+          summary: `Aparat menyita aset -$${forfeit.toLocaleString()} dan menjatuhkan vonis ${char.prisonYearsLeft} tahun penjara.`,
+          source: getCountryFlavor(country.id).newspaperTitle,
+        },
+        ...nextNews,
+      ].slice(0, 16);
+      const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, false);
+      const msg = `OTT & PEMAKZULAN!${betrayNote} Sebagai pejabat tinggi, Anda gagal membendung penyidikan ${cfg.label}. Harta disita -$${forfeit.toLocaleString()}, dicopot dari jabatan & dipenjara ${char.prisonYearsLeft} thn!${spill.note}`;
       return {
         ...state,
         character: char,
+        news: nextNews,
         lastActionFeedback: msg,
         timeline: [{ id: uid(), year: state.currentYear, age: char.age, type: 'politics', title: 'Pejabat Tinggi Ditangkap!', detail: msg, mood: 'bad' }, ...state.timeline],
       };
@@ -8012,7 +8180,11 @@ export function performActiveCrime(
       const lawyerFee = Math.min(char.money, randRange(18000, 55000));
       char.money -= lawyerFee;
       char.reputation = clamp(char.reputation - 10, 0, 100);
-      const msg = `PENGACARA ELIT & JAMINAN! Anda tertangkap dalam kasus ${cfg.label}, tetapi tim pengacara mahal berhasil membebaskan Anda dengan denda/jaminan -$${lawyerFee.toLocaleString()} (tanpa penjara, Rep -10).`;
+      if (crimeKind === 'fraud') {
+        char.careerId = 'unemployed';
+        char.careerTier = 0;
+      }
+      const msg = `PENGACARA ELIT & JAMINAN!${betrayNote} Anda tertangkap dalam kasus ${cfg.label}, tetapi tim pengacara mahal membebaskan Anda dengan jaminan -$${lawyerFee.toLocaleString()} (tanpa penjara, Rep -10${crimeKind === 'fraud' ? ', dipecat dari pekerjaan' : ''}).`;
       return {
         ...state,
         character: char,
@@ -8027,7 +8199,7 @@ export function performActiveCrime(
     char.careerId = 'unemployed';
     char.careerTier = 0;
     char.reputation = clamp(char.reputation - 16, 0, 100);
-    const msg = `DITANGKAP & DIPENJARA! Sebagai warga biasa, Anda langsung divonis ${char.prisonYearsLeft} tahun penjara akibat ${cfg.label} (catatan kriminal tercatat).`;
+    const msg = `DITANGKAP & DIPENJARA!${betrayNote} Sebagai warga biasa, Anda langsung divonis ${char.prisonYearsLeft} tahun penjara akibat ${cfg.label} (dipecat & catatan kriminal tercatat).`;
     return {
       ...state,
       character: char,

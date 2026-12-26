@@ -603,6 +603,7 @@ export interface CharacterState {
   activeCollaborations?: ActiveCollaboration[];
   dynastyStigma?: string;
   politicalRightsRevoked?: boolean;
+  underworldCred?: number; // 0-100 koneksi dunia bawah tanah
 }
 
 export interface ActiveCollaboration {

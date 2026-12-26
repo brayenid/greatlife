@@ -91,8 +91,10 @@ import {
   friendAction,
   generateDatingCandidates,
   getAvailableTransitions,
+  buildUnderworldContact,
   getCareerActionMeta,
   getCareerDef,
+  getCrimeEligibility,
   getCurrentTier,
   getEffectiveFertility,
   getNetWorth,
@@ -932,6 +934,16 @@ export function GameApp() {
                         sub: currentTier ? currentTier.title : 'Belum punya pekerjaan utama',
                         icon: CareerIcon,
                         color: 'bg-stone-200/80 text-stone-900',
+                      },
+                      {
+                        id: 'underworld',
+                        title: 'Dunia Gelap',
+                        sub:
+                          character.age < 18
+                            ? 'Terbuka mulai usia 18 tahun'
+                            : `Koneksi ${character.underworldCred ?? 0}/100 · Heat ${character.heat}%`,
+                        icon: Flame,
+                        color: 'bg-stone-900 text-rose-400',
                       },
                     ].map((item) => {
                       const Icon = item.icon;
@@ -2363,6 +2375,131 @@ export function GameApp() {
               )}
 
               {/* 12 CAREERS SUB-PAGE */}
+              {subPage === 'underworld' && (() => {
+                const cred = character.underworldCred ?? (character.careerId === 'criminal' ? 40 : 0);
+                const jTier = getJusticeTier(character);
+                const contactSt = getActionStatus(game, 'crime:contact', 1);
+                const crimes = (['petty', 'fraud', 'bribe_scheme', 'launder'] as const).map((k) =>
+                  getCrimeEligibility(game, k)
+                );
+                return (
+                  <div className="space-y-3">
+                    {character.age < 18 ? (
+                      <div className="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-stone-700">
+                        Halaman <strong>Dunia Gelap</strong> terbuka mulai usia <strong>18 tahun</strong>.
+                      </div>
+                    ) : (
+                      <>
+                        <div className="bg-stone-900 text-[#FAF7F0] rounded-2xl p-4 space-y-3 border border-stone-800">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="text-[10px] font-semibold uppercase tracking-widest text-rose-400">
+                                Jaringan Bawah Tanah
+                              </span>
+                              <h2 className="text-base font-semibold">Dunia Gelap & Status Hukum</h2>
+                            </div>
+                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-800 text-amber-200 border border-stone-700 whitespace-nowrap shrink-0">
+                              {jTier === 'high_official'
+                                ? 'Pejabat Tinggi'
+                                : jTier === 'wealthy'
+                                  ? 'Kelas Atas'
+                                  : 'Warga Biasa'}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-stone-300 leading-relaxed">
+                            {jTier === 'high_official'
+                              ? 'Status Pejabat Tinggi memberi peluang lobi kekuasaan jika tertangkap, tetapi kegagalan berujung OTT, pemakzulan & skandal nasional.'
+                              : jTier === 'wealthy'
+                                ? 'Status Kelas Atas memungkinkan menyewa pengacara elit untuk menghindari penjara dengan biaya jaminan besar.'
+                                : 'Sebagai Warga Biasa, tertangkap aparat langsung berujung vonis penjara penuh & catatan kriminal.'}
+                          </p>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="text-stone-300">Koneksi Bawah Tanah</span>
+                              <span className="font-semibold text-amber-300">{cred}/100 · Heat {character.heat}%</span>
+                            </div>
+                            <div className="h-2 rounded-full bg-stone-800 overflow-hidden">
+                              <div className="h-full bg-rose-500 transition-all" style={{ width: `${cred}%` }} />
+                            </div>
+                          </div>
+                          <button
+                            disabled={contactSt.blocked || (character.prisonYearsLeft ?? 0) > 0}
+                            onClick={() => setGame((g) => (g ? buildUnderworldContact(g) : g))}
+                            className="w-full py-2 px-3 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold disabled:opacity-45 transition"
+                          >
+                            {contactSt.blocked
+                              ? `Cari Kontak Bawah Tanah · Jeda (${contactSt.availableLabel})`
+                              : 'Cari Kontak Bawah Tanah (+12–18 Koneksi · Heat +3, Etika -4)'}
+                          </button>
+                        </div>
+
+                        <div className="space-y-2">
+                          {crimes.map((cr) => {
+                            const actSt = getActionStatus(game, `crime:${cr.id}`, 1);
+                            const disabled = !cr.unlocked || actSt.blocked || (character.prisonYearsLeft ?? 0) > 0;
+                            return (
+                              <div
+                                key={cr.id}
+                                className={`rounded-2xl border p-3 space-y-2 ${
+                                  cr.unlocked
+                                    ? 'bg-white border-stone-200'
+                                    : 'bg-stone-100/80 border-stone-200 opacity-80'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <div className="flex items-center gap-1.5">
+                                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-900 text-white whitespace-nowrap">
+                                        Lv.{cr.level}
+                                      </span>
+                                      <h3 className="text-xs font-semibold text-stone-900">{cr.title}</h3>
+                                    </div>
+                                    <p className="text-[11px] text-stone-600 mt-0.5">{cr.desc}</p>
+                                  </div>
+                                  <span className="text-[11px] font-semibold text-emerald-800 whitespace-nowrap shrink-0">
+                                    {cr.payLabel}
+                                  </span>
+                                </div>
+
+                                {!cr.unlocked ? (
+                                  <div className="text-[11px] font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
+                                    Terkunci · Syarat: {cr.requirement}
+                                  </div>
+                                ) : (
+                                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                                    <button
+                                      disabled={disabled}
+                                      onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id, false) : g))}
+                                      className="p-2 rounded-xl bg-rose-50 border border-rose-300 hover:border-rose-700 text-left disabled:opacity-45 transition"
+                                    >
+                                      <div className="text-[11px] font-semibold text-rose-900">Main Sendiri</div>
+                                      <div className="text-[10px] text-rose-700">100% hasil · Heat +{cr.heat}</div>
+                                    </button>
+                                    <button
+                                      disabled={disabled}
+                                      onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id, true) : g))}
+                                      className="p-2 rounded-xl bg-[#FAF7F0] border border-stone-300 hover:border-stone-800 text-left disabled:opacity-45 transition"
+                                    >
+                                      <div className="text-[11px] font-semibold text-stone-900">Pakai Perantara</div>
+                                      <div className="text-[10px] text-stone-600">-25% hasil · Risiko & Heat turun</div>
+                                    </button>
+                                  </div>
+                                )}
+                                {actSt.blocked && cr.unlocked && (
+                                  <div className="text-[10px] font-semibold text-stone-500">
+                                    Jeda · tersedia {actSt.availableLabel}
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+
               {subPage === 'careers' && (
                 <div className="space-y-3.5">
                   {/* PRISON MODE DASHBOARD */}
@@ -3107,39 +3244,17 @@ export function GameApp() {
                     </div>
                   )}
 
-                  {/* PHASE 3B: ACTIVE CRIMINALITY & TIERED JUSTICE */}
-                  {careerSubTab === 'intrigue' && character.age >= 16 && (
-                    <details className="rounded-2xl border border-stone-300 bg-[#FAF7F0] p-3">
-                      <summary className="text-[11px] font-semibold uppercase tracking-wider text-stone-800 cursor-pointer select-none flex items-center justify-between">
-                        <span>Jalur Kriminal Aktif & Status Hukum</span>
-                        <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-stone-200 text-stone-700">
-                          {getJusticeTier(character) === 'high_official'
-                            ? 'Pejabat Tinggi (KPK & Pemakzulan)'
-                            : getJusticeTier(character) === 'wealthy'
-                              ? 'Kelas Atas (Pengacara Elit)'
-                              : 'Warga Biasa'}
-                        </span>
-                      </summary>
-                      <div className="grid grid-cols-2 gap-1.5 mt-2.5">
-                        {(
-                          [
-                            { id: 'petty', t: 'Pasar Gelap', d: '+$1.2K–$4.5K · Heat +10' },
-                            { id: 'fraud', t: 'Penggelapan Dana', d: '+$8.5K–$32K · Heat +16' },
-                            { id: 'bribe_scheme', t: 'Makelar Proyek', d: '+$16K–$58K · Heat +19' },
-                            { id: 'launder', t: 'Pencucian Uang', d: '+$28K–$95K · Heat +24' },
-                          ] as const
-                        ).map((cr) => (
-                          <button
-                            key={cr.id}
-                            onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id) : g))}
-                            className="p-2 rounded-xl bg-white border border-rose-300 hover:border-rose-600 text-left"
-                          >
-                            <div className="text-[11px] font-medium text-rose-900">{cr.t}</div>
-                            <div className="text-[10px] text-stone-600">{cr.d}</div>
-                          </button>
-                        ))}
-                      </div>
-                    </details>
+                  {careerSubTab === 'intrigue' && (character.activeRivals ?? []).filter((r) => r.isAlive).length === 0 && (
+                    <div className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-3 text-xs text-stone-600 flex items-center justify-between gap-2">
+                      <span>Belum ada rival karier aktif saat ini. Jalur kriminal kini tersedia terpisah di menu <strong>Dunia Gelap</strong>.</span>
+                      <button
+                        type="button"
+                        onClick={() => setSubPage('underworld')}
+                        className="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-[11px] font-semibold whitespace-nowrap shrink-0"
+                      >
+                        Buka →
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
