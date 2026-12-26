@@ -20,6 +20,11 @@ import {
   calculatePlayerNetWorth,
   getForbesRankings,
 } from '@/engine/forbes';
+import {
+  ADVISOR_CATALOG,
+  DEFAULT_AUTOPILOT,
+  getMarketSignals,
+} from '@/engine/wealthManagement';
 
 import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
@@ -190,6 +195,11 @@ import {
   forbesInteract,
   forbesEliteAction,
   hirePersonalAide,
+  configureWealthAutopilot,
+  togglePersonalAdvisor,
+  investAngelStartup,
+  bankLoanAction,
+  signPrenupAgreement,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -4262,6 +4272,17 @@ export function GameApp() {
                           icon: NationIcon,
                           color: 'bg-stone-900 text-amber-200',
                         },
+                        {
+                          id: 'wealth_mgmt',
+                          title: 'Autopilot & Penasehat Aset',
+                          sub: (() => {
+                            const ap = character.wealthAutopilot ?? DEFAULT_AUTOPILOT;
+                            const advCount = (character.hiredAdvisors ?? []).length;
+                            return `Autopilot: ${ap.enabled ? ap.strategy.toUpperCase() : 'Off'} · ${advCount} Penasehat · Startup & Kredit`;
+                          })(),
+                          icon: AssetsIcon,
+                          color: 'bg-emerald-50 text-emerald-800',
+                        },
                       ].map((item) => {
                         const Icon = item.icon;
                         return (
@@ -4286,6 +4307,216 @@ export function GameApp() {
                     </div>
                   </div>
                 )}
+
+                {subPage === 'wealth_mgmt' && (() => {
+                  const ap = character.wealthAutopilot ?? DEFAULT_AUTOPILOT;
+                  const hired = character.hiredAdvisors ?? [];
+                  const nw = calculatePlayerNetWorth(game);
+                  const isFamilyOffice = nw >= 2000000;
+                  return (
+                    <div className="space-y-2.5">
+                      {/* 1. Manajer Investasi (Autopilot) */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-semibold uppercase tracking-wider text-stone-800">
+                              Manajer Investasi {isFamilyOffice ? '· Family Office' : '(Autopilot)'}
+                            </div>
+                            <div className="text-[10px] text-stone-500">
+                              Auto-invest surplus kas &amp; take-profit otomatis tiap tahun
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => setGame((g) => (g ? configureWealthAutopilot(g, { enabled: !ap.enabled }) : g))}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition ${
+                              ap.enabled
+                                ? 'bg-emerald-700 text-white'
+                                : 'bg-stone-100 text-stone-700 border border-stone-300'
+                            }`}
+                          >
+                            {ap.enabled ? '✓ Aktif' : 'Nonaktif'}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-1">
+                          {(
+                            [
+                              { id: 'conservative', label: 'Konservatif', hint: 'Obligasi & Emas' },
+                              { id: 'balanced', label: 'Seimbang', hint: 'ETF & Properti' },
+                              { id: 'aggressive', label: 'Agresif', hint: 'Tech & Kripto' },
+                            ] as const
+                          ).map((st) => (
+                            <button
+                              key={st.id}
+                              onClick={() => setGame((g) => (g ? configureWealthAutopilot(g, { strategy: st.id }) : g))}
+                              className={`p-1.5 rounded-lg border text-left transition ${
+                                ap.strategy === st.id
+                                  ? 'bg-stone-900 text-white border-stone-900'
+                                  : 'bg-[#FAF7F0] text-stone-800 border-stone-200'
+                              }`}
+                            >
+                              <div className="text-[10px] font-semibold">{st.label}</div>
+                              <div className={`text-[9px] ${ap.strategy === st.id ? 'text-stone-300' : 'text-stone-500'}`}>
+                                {st.hint}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] pt-0.5">
+                          <div className="flex items-center gap-1">
+                            <span className="text-stone-500">Dana Darurat:</span>
+                            {[25000, 50000, 150000].map((amt) => (
+                              <button
+                                key={amt}
+                                onClick={() => setGame((g) => (g ? configureWealthAutopilot(g, { reserveCash: amt }) : g))}
+                                className={`px-1.5 py-0.5 rounded border tabular-nums font-semibold ${
+                                  ap.reserveCash === amt
+                                    ? 'bg-stone-900 text-white border-stone-900'
+                                    : 'bg-white text-stone-700 border-stone-200'
+                                }`}
+                              >
+                                {formatMoney(amt)}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => setGame((g) => (g ? configureWealthAutopilot(g, { autoTakeProfit: !ap.autoTakeProfit }) : g))}
+                            className={`px-2 py-0.5 rounded border font-semibold ${
+                              ap.autoTakeProfit
+                                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                : 'bg-stone-50 border-stone-200 text-stone-500'
+                            }`}
+                          >
+                            {ap.autoTakeProfit ? '✓ Take-Profit >40%' : 'Take-Profit Off'}
+                          </button>
+                        </div>
+
+                        {ap.lastSummary && (
+                          <div className="text-[10px] text-emerald-800 bg-emerald-50/70 border border-emerald-200 rounded-lg px-2 py-1">
+                            {ap.lastSummary}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 2. Penasehat Pribadi */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-stone-800">
+                          Penasehat Pribadi ({hired.length}/3)
+                        </div>
+                        <div className="space-y-1.5">
+                          {ADVISOR_CATALOG.map((adv) => {
+                            const active = hired.includes(adv.id);
+                            return (
+                              <div
+                                key={adv.id}
+                                className={`rounded-xl border p-2 flex items-center justify-between gap-2 ${
+                                  active ? 'bg-emerald-50/50 border-emerald-200' : 'bg-[#FAF7F0] border-stone-200'
+                                }`}
+                              >
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-stone-900 truncate">{adv.title}</div>
+                                  <div className="text-[10px] text-stone-600 leading-snug">{adv.perkShort}</div>
+                                </div>
+                                <button
+                                  onClick={() => setGame((g) => (g ? togglePersonalAdvisor(g, adv.id) : g))}
+                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-semibold shrink-0 tabular-nums ${
+                                    active
+                                      ? 'bg-rose-50 border border-rose-200 text-rose-800'
+                                      : 'bg-stone-900 text-white hover:bg-stone-800'
+                                  }`}
+                                >
+                                  {active ? 'Berhentikan' : `Sewa (${formatMoney(adv.annualFee)}/thn)`}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {hired.includes('legal_counsel') && (
+                          <div className="flex items-center justify-between gap-2 rounded-xl bg-amber-50/70 border border-amber-200 px-2.5 py-1.5">
+                            <span className="text-[10px] text-amber-950 font-medium">
+                              {character.hasPrenup
+                                ? '✓ Perjanjian Pra-Nikah (Prenup) aktif — aset bebas gono-gini'
+                                : 'Susun Perjanjian Pra-Nikah (Prenup) untuk lindungi aset dari gono-gini'}
+                            </span>
+                            {!character.hasPrenup && (
+                              <button
+                                onClick={() => setGame((g) => (g ? signPrenupAgreement(g) : g))}
+                                className="px-2 py-0.5 rounded-lg bg-stone-900 text-white text-[10px] font-semibold shrink-0"
+                              >
+                                Sahkan Prenup
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. Angel Investing (Startup) & Kredit Bank */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                              Angel Investing ({(character.angelInvestments ?? []).length}/3)
+                            </span>
+                            <span className="text-[10px] text-stone-500">IPO 3.5–7.5× / Gagal</span>
+                          </div>
+                          {(character.angelInvestments ?? []).map((inv) => (
+                            <div key={inv.id} className="text-[10px] bg-[#FAF7F0] border border-stone-200 rounded-lg px-2 py-1 flex justify-between">
+                              <span className="font-medium text-stone-800">{inv.startupName} ({inv.sector})</span>
+                              <span className="text-stone-600 tabular-nums">{formatMoney(inv.invested)} · {inv.yearsLeft} thn</span>
+                            </div>
+                          ))}
+                          <div className="grid grid-cols-3 gap-1">
+                            {[15000, 50000, 100000].map((amt) => (
+                              <button
+                                key={amt}
+                                disabled={character.money < amt || (character.angelInvestments ?? []).length >= 3}
+                                onClick={() => setGame((g) => (g ? investAngelStartup(g, amt) : g))}
+                                className="py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold disabled:opacity-40 tabular-nums"
+                              >
+                                +{formatMoney(amt)}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                              Kredit Bank (8%/thn)
+                            </span>
+                            <span className="text-[11px] font-semibold text-rose-700 tabular-nums">
+                              Utang: {formatMoney(character.bankLoan?.principal ?? 0)}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {[25000, 100000].map((amt) => (
+                              <button
+                                key={amt}
+                                onClick={() => setGame((g) => (g ? bankLoanAction(g, 'borrow', amt) : g))}
+                                className="flex-1 py-1 px-2 rounded-lg bg-stone-900 text-white text-[10px] font-semibold tabular-nums"
+                              >
+                                Pinjam {formatMoney(amt)}
+                              </button>
+                            ))}
+                            {(character.bankLoan?.principal ?? 0) > 0 && (
+                              <button
+                                onClick={() =>
+                                  setGame((g) =>
+                                    g ? bankLoanAction(g, 'repay', character.bankLoan?.principal ?? 0) : g
+                                  )
+                                }
+                                className="w-full py-1 px-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 text-[10px] font-semibold tabular-nums"
+                              >
+                                Lunasi Semua ({formatMoney(character.bankLoan?.principal ?? 0)})
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
 
                 {subPage === 'forbes' && (() => {
                   const rankData = getForbesRankings(game, forbesScope);
@@ -5099,8 +5330,27 @@ export function GameApp() {
                           </div>
 
                           <div className="flex items-center justify-between text-xs text-stone-600">
-                            <span>
-                              Punya: <strong>{Number((holding?.units ?? 0).toFixed(2))}</strong> unit
+                            <span className="flex items-center gap-1.5">
+                              <span>
+                                Punya: <strong>{Number((holding?.units ?? 0).toFixed(2))}</strong> unit
+                              </span>
+                              {(() => {
+                                const sig = getMarketSignals(game)[asset.id];
+                                if (!sig) return null;
+                                return (
+                                  <span
+                                    className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${
+                                      sig === 'BELI'
+                                        ? 'bg-emerald-100 text-emerald-800'
+                                        : sig === 'JUAL'
+                                          ? 'bg-rose-100 text-rose-800'
+                                          : 'bg-stone-100 text-stone-600'
+                                    }`}
+                                  >
+                                    Analis: {sig}
+                                  </span>
+                                );
+                              })()}
                             </span>
                             {asset.annualYield > 0 && (
                               <span className="text-[11px] text-emerald-700 font-semibold">

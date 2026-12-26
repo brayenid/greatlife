@@ -699,6 +699,37 @@ export interface CharacterState {
   // Generational Vendetta / Blood Feud (bounded by generationsLeft)
   killedByRivalName?: string;
   legacyVendettas?: LegacyVendetta[];
+  // Wealth Autopilot, Personal Advisors, Angel Investing & Bank Loan
+  wealthAutopilot?: WealthAutopilotConfig;
+  hiredAdvisors?: PersonalAdvisorId[];
+  angelInvestments?: AngelInvestment[];
+  bankLoan?: BankLoan | null;
+  hasPrenup?: boolean;
+}
+
+export type PersonalAdvisorId = 'market_strategist' | 'tax_advisor' | 'legal_counsel';
+
+export interface WealthAutopilotConfig {
+  enabled: boolean;
+  strategy: 'conservative' | 'balanced' | 'aggressive';
+  reserveCash: number;
+  autoTakeProfit: boolean;
+  lastSummary?: string;
+}
+
+export interface AngelInvestment {
+  id: string;
+  startupName: string;
+  sector: string;
+  invested: number;
+  yearsLeft: number;
+  startedYear: number;
+}
+
+export interface BankLoan {
+  principal: number;
+  annualRate: number;
+  takenYear: number;
 }
 
 export interface LegacyVendetta {
@@ -980,6 +1011,7 @@ export interface ScheduledWorldEvent {
   accuracy: number; // 0-1 peluang terwujud sesuai prediksi
   assetId?: string;
   assetDeltaPct?: number; // misal +0.25 atau -0.25
+  marketShockPct?: number; // sentimen pasar umum (+14 / -12)
   taxDelta?: number;
   stabilityDelta?: number;
   corruptionDelta?: number;

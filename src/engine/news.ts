@@ -609,6 +609,69 @@ export function generateAnnualNews(
     });
   }
 
+  // Berita Investasi & Pasar Variatif (45% peluang/thn)
+  if (Math.random() < 0.45) {
+    const fl = getCountryFlavor(country.id);
+    const invStories = [
+      {
+        headline: 'Reli AI & Semikonduktor Dorong Saham Teknologi ke Rekor Tertinggi!',
+        summary: 'Lonjakan permintaan pusat data dan chip kecerdasan buatan memicu aliran dana global masuk ke emiten teknologi. Analis memproyeksikan momentum berlanjut.',
+        shock: 14,
+      },
+      {
+        headline: 'Bank Sentral Isyaratkan Kenaikan Suku Bunga Acuan Demi Redam Inflasi',
+        summary: 'Imbal hasil obligasi pemerintah diprediksi menguat, sementara sektor properti dan aset kripto berisiko mengalami tekanan jangka pendek.',
+        shock: -9,
+      },
+      {
+        headline: 'Proyek Infrastruktur & Kawasan Bisnis Baru Picu Booming Properti Sewa',
+        summary: 'Pengembangan jalur transportasi cepat mendongkrak harga tanah dan tingkat hunian apartemen perkotaan hingga dua digit.',
+        shock: 11,
+      },
+      {
+        headline: 'Euforia Halving & Arus ETF Picu Volatilitas Ekstrem di Pasar Kripto',
+        summary: 'Aset kripto kembali jadi rebutan investor institusi, namun regulator mengingatkan risiko koreksi tajam sewaktu-waktu.',
+        shock: Math.random() < 0.55 ? 22 : -18,
+      },
+      {
+        headline: 'Ketegangan Geopolitik Global Angkat Harga Emas & Komoditas Energi',
+        summary: 'Investor berbondong-bondong mengamankan dana ke aset safe-haven seperti emas dan energi di tengah ketidakpastian pasokan global.',
+        shock: 12,
+      },
+      {
+        headline: 'Skandal Laporan Keuangan Emiten Besar Guncang Bursa — Peluang Buy the Dip?',
+        summary: 'Aksi jual panik membuat valuasi sejumlah saham unggulan terdiskon dalam. Manajer investasi melihat peluang akumulasi jangka panjang.',
+        shock: -12,
+      },
+      {
+        headline: 'Rumor IPO Unicorn Nasional Memanaskan Bursa & Pasar Angel Investing',
+        summary: 'Sejumlah startup teknologi lokal dikabarkan segera melantai di bursa dengan valuasi ratusan juta, memicu minat pemodal ventura.',
+        shock: 10,
+      },
+    ];
+    const picked = invStories[Math.floor(Math.random() * invStories.length)];
+    const schedId = `sched_inv_${nid()}`;
+    newScheduled.push({
+      id: schedId,
+      triggerYear: year + 1,
+      category: 'market',
+      headline: picked.headline,
+      accuracy: (char.hiredAdvisors ?? []).includes('market_strategist') ? 0.9 : 0.72,
+      marketShockPct: picked.shock,
+      willHappen: true,
+    });
+    articles.push({
+      id: `news_${nid()}`,
+      year,
+      kind: 'current',
+      category: 'market',
+      headline: picked.headline,
+      summary: picked.summary,
+      source: fl.newsSources[1] ?? fl.newspaperTitle,
+      scheduledEventId: schedId,
+    });
+  }
+
   return { articles, newScheduled };
 }
 

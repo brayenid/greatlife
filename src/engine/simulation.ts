@@ -105,6 +105,12 @@ import {
   tickForbesDynastiesYearly,
 } from '@/engine/forbes';
 import {
+  ADVISOR_CATALOG,
+  createAngelInvestment,
+  DEFAULT_AUTOPILOT,
+  tickWealthManagementYearly,
+} from '@/engine/wealthManagement';
+import {
   ActiveCrisis,
   ActiveResearchGrant,
   BookGenre,
@@ -112,9 +118,11 @@ import {
   CampaignPromiseKey,
   CareerAction,
   CareerDefinition,
+  PersonalAdvisorId,
   PersonalBusiness,
   StateBudget,
   TycoonDynasty,
+  WealthAutopilotConfig,
   CareerId,
   CareerTransitionRule,
   CoalitionDraft,
@@ -1590,6 +1598,33 @@ export function advanceTime(state: GameState): GameState {
         source: 'Apex Wealth / Forbes',
       }));
       nextState = { ...nextState, news: [...fNews, ...(nextState.news ?? [])].slice(0, 16) };
+    }
+
+    // Wealth Management Autopilot, Personal Advisors, Angel Exits & Loan Interest
+    const wmTick = tickWealthManagementYearly(
+      nextState.character,
+      nextState.portfolio,
+      nextState.marketPrices,
+      taxPaid,
+      nextYear
+    );
+    nextState = { ...nextState, portfolio: wmTick.portfolio };
+    if (wmTick.notes.length > 0) {
+      nextState = {
+        ...nextState,
+        timeline: [
+          {
+            id: uid(),
+            year: nextYear,
+            age: nextState.character.age,
+            type: 'finance',
+            title: 'Manajer Investasi & Penasehat Aset',
+            detail: wmTick.notes.join(' '),
+            mood: wmTick.notes.some((n) => n.includes('IPO JACKPOT')) ? 'good' : 'neutral',
+          },
+          ...nextState.timeline,
+        ],
+      };
     }
   }
 
@@ -4609,18 +4644,21 @@ function partnerActionRaw(
   // breakup / divorce
   const wasMarried = p.status === 'married';
   const partnerCheated = Boolean(p.cheatedOnPlayer);
+  const prenupProtected = Boolean(char.hasPrenup);
   const endedBadly = wasMarried || p.affection < 45;
   char.exPartners.push({ name: p.name, job: p.job, endedBadly });
   char.partner = null;
   char.flags = char.flags.filter((f) => f !== 'is_married');
-  if (wasMarried && !partnerCheated) char.money = Math.round(char.money * 0.75);
+  if (wasMarried && !partnerCheated && !prenupProtected) char.money = Math.round(char.money * 0.75);
   const { sanctionNote } = wasMarried && !partnerCheated
     ? applyEthicsCareerSanction(char, 12, 'perceraian penuh konflik')
     : { sanctionNote: '' };
   const endMsg = wasMarried
     ? partnerCheated
       ? `Kamu resmi menggugat cerai ${p.name} dengan bukti perselingkuhan — TANPA pembagian harta gono-gini!`
-      : `Kamu resmi bercerai dari ${p.name} (pembagian harta gono-gini 25%).${sanctionNote}`
+      : prenupProtected
+        ? `Kamu resmi bercerai dari ${p.name} — harta terlindungi 100% oleh Perjanjian Pra-Nikah (Prenup)!${sanctionNote}`
+        : `Kamu resmi bercerai dari ${p.name} (pembagian harta gono-gini 25%).${sanctionNote}`
     : `Kamu mengakhiri hubungan dengan ${p.name}.`;
   return {
     ...state,
@@ -11660,6 +11698,146 @@ export function hirePersonalAide(state: GameState): GameState {
     ...state,
     character: char,
     lastActionFeedback: msg,
+  };
+}
+
+// ===== WEALTH AUTOPILOT, PERSONAL ADVISORS, ANGEL INVESTING & BANK LOANS =====
+
+export function configureWealthAutopilot(
+  state: GameState,
+  patch: Partial<WealthAutopilotConfig>
+): GameState {
+  const cur = state.character.wealthAutopilot ?? DEFAULT_AUTOPILOT;
+  const next: WealthAutopilotConfig = { ...cur, ...patch };
+  return {
+    ...state,
+    character: { ...state.character, wealthAutopilot: next },
+    lastActionFeedback: next.enabled
+      ? `Autopilot Investasi AKTIF (${next.strategy.toUpperCase()} · Dana Darurat $${next.reserveCash.toLocaleString()}).`
+      : 'Autopilot Investasi dinonaktifkan.',
+  };
+}
+
+export function togglePersonalAdvisor(
+  state: GameState,
+  advisorId: PersonalAdvisorId
+): GameState {
+  const char0 = state.character;
+  const def = ADVISOR_CATALOG.find((a) => a.id === advisorId);
+  if (!def) return state;
+  const cur = [...(char0.hiredAdvisors ?? [])];
+  const exists = cur.includes(advisorId);
+  if (exists) {
+    return {
+      ...state,
+      character: { ...char0, hiredAdvisors: cur.filter((x) => x !== advisorId) },
+      lastActionFeedback: `Kontrak ${def.title} dihentikan.`,
+    };
+  }
+  if (char0.money < def.annualFee) {
+    return { ...state, lastActionFeedback: `Dana retainer tahun pertama kurang (butuh $${def.annualFee.toLocaleString()}).` };
+  }
+  return {
+    ...state,
+    character: {
+      ...char0,
+      money: char0.money - def.annualFee,
+      hiredAdvisors: [...cur, advisorId],
+    },
+    lastActionFeedback: `${def.title} resmi aktif (-$${def.annualFee.toLocaleString()}/thn)! ${def.perkShort}.`,
+  };
+}
+
+export function investAngelStartup(state: GameState, amount: number): GameState {
+  const char0 = state.character;
+  if (char0.age < 18) return { ...state, lastActionFeedback: 'Minimal usia 18 tahun untuk Angel Investing.' };
+  const list = char0.angelInvestments ?? [];
+  if (list.length >= 3) return { ...state, lastActionFeedback: 'Maksimal 3 investasi startup aktif bersamaan.' };
+  if (char0.money < amount) return { ...state, lastActionFeedback: `Dana tidak cukup (butuh $${amount.toLocaleString()}).` };
+
+  const inv = createAngelInvestment(amount, state.currentYear);
+  const char = {
+    ...char0,
+    money: char0.money - amount,
+    angelInvestments: [inv, ...list],
+  };
+  const msg = `Angel Investing: Menanam $${amount.toLocaleString()} di startup ${inv.startupName} (${inv.sector}). Hasil IPO/Exit dalam ${inv.yearsLeft} tahun!`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: `Angel Investing: ${inv.startupName}`, detail: msg, mood: 'neutral' },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function bankLoanAction(
+  state: GameState,
+  action: 'borrow' | 'repay',
+  amount: number
+): GameState {
+  const char0 = state.character;
+  const curLoan = char0.bankLoan ?? null;
+
+  if (action === 'borrow') {
+    const netWorth = calculatePlayerNetWorth(state);
+    const maxLoan = Math.max(25000, Math.round(netWorth * 0.6));
+    const currentDebt = curLoan?.principal ?? 0;
+    if (currentDebt + amount > maxLoan) {
+      return { ...state, lastActionFeedback: `Plafon kredit maksimal Anda $${maxLoan.toLocaleString()} (sisa plafon $${Math.max(0, maxLoan - currentDebt).toLocaleString()}).` };
+    }
+    const char = {
+      ...char0,
+      money: char0.money + amount,
+      bankLoan: {
+        principal: currentDebt + amount,
+        annualRate: 0.08,
+        takenYear: curLoan?.takenYear ?? state.currentYear,
+      },
+    };
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: `Kredit Bank cair +$${amount.toLocaleString()} (bunga 8%/thn · total pinjaman $${char.bankLoan.principal.toLocaleString()}).`,
+    };
+  }
+
+  if (!curLoan || curLoan.principal <= 0) {
+    return { ...state, lastActionFeedback: 'Anda tidak memiliki pinjaman bank aktif.' };
+  }
+  const pay = Math.min(amount, curLoan.principal);
+  if (char0.money < pay) {
+    return { ...state, lastActionFeedback: `Kas tidak cukup untuk melunasi $${pay.toLocaleString()}.` };
+  }
+  const left = curLoan.principal - pay;
+  return {
+    ...state,
+    character: {
+      ...char0,
+      money: char0.money - pay,
+      bankLoan: left > 0 ? { ...curLoan, principal: left } : null,
+    },
+    lastActionFeedback:
+      left > 0
+        ? `Cicilan pinjaman -$${pay.toLocaleString()} (sisa pokok $${left.toLocaleString()}).`
+        : `Pinjaman Bank LUNAS (-$${pay.toLocaleString()})!`,
+  };
+}
+
+export function signPrenupAgreement(state: GameState): GameState {
+  const char0 = state.character;
+  if (!(char0.hiredAdvisors ?? []).includes('legal_counsel')) {
+    return { ...state, lastActionFeedback: 'Sewa Pengacara Aset (Legal Counsel) terlebih dahulu untuk menyusun Prenup.' };
+  }
+  if (char0.hasPrenup) {
+    return { ...state, lastActionFeedback: 'Perjanjian Pra-Nikah (Prenup) sudah aktif melindungi aset Anda.' };
+  }
+  return {
+    ...state,
+    character: { ...char0, hasPrenup: true },
+    lastActionFeedback: 'Perjanjian Pra-Nikah (Prenup) resmi disahkan! Aset Anda kini terlindungi dari pembagian gono-gini.',
   };
 }
 
