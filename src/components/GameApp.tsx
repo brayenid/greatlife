@@ -683,7 +683,13 @@ export function GameApp() {
           >
             <div className="bg-[#1C1917] text-[#FAF7F0] border-2 border-amber-400/70 rounded-2xl px-3 py-2.5 shadow-[0_6px_20px_rgba(28,25,23,0.35)] flex items-center justify-between gap-2.5">
               <ActionIllustration
-                scene={inferSceneFromText(game.lastActionFeedback, character.careerId)}
+                scene={inferSceneFromText(
+                  game.lastActionFeedback,
+                  character.careerId,
+                  game.timeline[0]?.type === 'career' || game.timeline[0]?.type === 'politics'
+                    ? game.timeline[0].type
+                    : 'life'
+                )}
                 compact
                 className="w-12 h-9 shrink-0 rounded-lg overflow-hidden bg-[#FAF7F0]"
               />
@@ -2590,7 +2596,7 @@ export function GameApp() {
                             <div className="space-y-2">
                               <div className="w-full h-24 rounded-xl bg-white border border-stone-200 flex items-center justify-center overflow-hidden">
                                 <ActionIllustration
-                                  scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id)}
+                                  scene={inferSceneFromText(`${ac.title} ${ac.description}`, currentCareerDef.id, 'career')}
                                   className="h-22 w-auto"
                                 />
                               </div>
@@ -4416,7 +4422,7 @@ export function GameApp() {
                 <div className="bg-white rounded-2xl p-3.5 border border-stone-200 space-y-2.5">
                   <div className="w-full h-28 rounded-xl bg-[#FAF7F0] border border-stone-200 flex items-center justify-center overflow-hidden">
                     <ActionIllustration
-                      scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId)}
+                      scene={inferSceneFromText(`${activeEvent.title} ${activeEvent.description}`, character.careerId, activeEvent.category)}
                       className="h-24 w-auto"
                     />
                   </div>

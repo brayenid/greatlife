@@ -14,7 +14,15 @@ export type IllustrationScene =
   | 'crime'
   | 'promotion'
   | 'family'
-  | 'education';
+  | 'education'
+  | 'protest'
+  | 'wellness'
+  | 'romance'
+  | 'youth_rebel'
+  | 'military_ops'
+  | 'market_trade'
+  | 'entertainment'
+  | 'civic_social';
 
 const SCENE_LABELS: Record<IllustrationScene, string> = {
   policy: 'Kebijakan dan regulasi',
@@ -29,14 +37,48 @@ const SCENE_LABELS: Record<IllustrationScene, string> = {
   promotion: 'Promosi dan pencapaian karier',
   family: 'Keluarga, pasangan, dan hubungan pribadi',
   education: 'Pendidikan, sekolah, dan kampus',
+  protest: 'Aksi massa dan unjuk rasa',
+  wellness: 'Kebugaran, olahraga, dan istirahat',
+  romance: 'Asmara, kencan, dan hubungan romantis',
+  youth_rebel: 'Kenakalan remaja dan aksi nekat',
+  military_ops: 'Operasi militer dan keamanan taktis',
+  market_trade: 'Investasi, saham, dan perdagangan pasar',
+  entertainment: 'Hiburan, media, dan panggung publik',
+  civic_social: 'Komunitas, sosial, dan kegiatan relawan',
 };
 
-export function inferSceneFromText(text: string, careerId?: string): IllustrationScene {
+export function inferSceneFromText(
+  text: string,
+  careerId?: string,
+  categoryHint?: string
+): IllustrationScene {
   const normalized = text.toLowerCase();
 
-  // Order matters so specific phrases match before broader terms.
+  // Priority-ordered Indonesian regexes so specific phrases match before broader terms.
   if (
-    /membangun keluarga|ahli waris|orang tua|penerus nama|\b(keluarga|pasangan|menikah|nikah|pacar|berpacaran|melamar|anak|keturunan|hamil|asmara|cinta|sahabat|teman|reuni|selingkuh|cerai|hadiah|kencan)\b/.test(
+    /aksi massa|unjuk rasa|protes nasional|gas air mata|\b(demo|demonstrasi)\b/.test(normalized)
+  ) {
+    return 'protest';
+  }
+
+  if (
+    /balapan liar|coret tembok|diganggu kakak kelas|diganggu senior|pesta liar|\b(bolos|vandalisme|rokok|vape|tawuran)\b/.test(
+      normalized
+    )
+  ) {
+    return 'youth_rebel';
+  }
+
+  if (
+    /biro jodoh|hadiah pasangan|\b(kencan|melamar|flirt|pacaran|berpacaran|pacar|jadian|romantis|selingkuh|intim|asmara)\b/.test(
+      normalized
+    )
+  ) {
+    return 'romance';
+  }
+
+  if (
+    /membangun keluarga|ahli waris|orang tua|penerus nama|\b(menikah|nikah|anak|keturunan|hamil|cerai|keluarga|cucu)\b/.test(
       normalized
     )
   ) {
@@ -44,7 +86,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /\b(sekolah|kuliah|kampus|beasiswa|belajar|ujian|guru|dosen|skripsi|mahasiswa|pelajar|sd|smp|sma|jurusan|akademik)\b/.test(
+    /\b(sekolah|kuliah|kampus|beasiswa|belajar|ujian|guru|dosen|skripsi|mahasiswa|pelajar|sd|smp|sma|jurusan|akademik|paper|jurnal|seminar|bem|olimpiade)\b/.test(
       normalized
     )
   ) {
@@ -52,7 +94,39 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /\b(kriminal|penjara|ditangkap|ott|tersangka|terdakwa|ilegal)\b|pasar gelap|penggelapan|pencucian uang/.test(
+    /\b(gym|fitness|olahraga|kebugaran|tidur|istirahat|gizi|diet|vitamin|liburan|nongkrong|santai|meditasi|lari)\b/.test(
+      normalized
+    )
+  ) {
+    return 'wellness';
+  }
+
+  if (
+    /\b(podcast|wawancara|talkshow|konser|album|film|festival|bertanding|atlet|selebriti|artis|karya)\b/.test(
+      normalized
+    )
+  ) {
+    return 'entertainment';
+  }
+
+  if (
+    /insider tip|beli unit|jual unit|\b(trading|saham|kripto|obligasi|portofolio|bursa|dividen)\b/.test(
+      normalized
+    )
+  ) {
+    return 'market_trade';
+  }
+
+  if (
+    /latihan gabungan|pangkat polisi|\b(militer|patroli|penggerebekan|perbatasan|bersenjata|batalyon|panglima)\b/.test(
+      normalized
+    )
+  ) {
+    return 'military_ops';
+  }
+
+  if (
+    /pasar gelap|penggelapan|pencucian uang|makelar proyek|\b(kriminal|penjara|ditangkap|ott|tersangka|terdakwa|ilegal)\b/.test(
       normalized
     )
   ) {
@@ -60,7 +134,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /\b(rival|eliminasi|pembunuhan|intrik|pengawal|paspampres|sabotase|konspirasi)\b|black campaign/.test(
+    /black campaign|tekan sponsor|\b(rival|eliminasi|pembunuhan|intrik|pengawal|paspampres|sabotase|konspirasi|rekonsiliasi)\b/.test(
       normalized
     )
   ) {
@@ -76,7 +150,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /rumah sakit|\b(medical|operasi|pasien|dokter|klinik|wabah|sehat|medis|vaksin)\b/.test(
+    /rumah sakit|check-?up|\b(medical|operasi|pasien|dokter|klinik|wabah|sehat|medis|vaksin|penyakit)\b/.test(
       normalized
     )
   ) {
@@ -84,15 +158,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /naik pangkat|\b(promosi|dilantik|pelantikan|karier|jabatan|gelar|lulus|wisuda)\b/.test(
-      normalized
-    )
-  ) {
-    return 'promotion';
-  }
-
-  if (
-    /membeli aset|menjual aset|\b(prestise|mansion|villa|supercar|rumah|mobil|jet|properti|yacht)\b/.test(
+    /membeli aset|menjual aset|jam tangan|\b(prestise|mansion|villa|supercar|rumah|mobil|jet|properti|yacht|lukisan)\b/.test(
       normalized
     )
   ) {
@@ -100,7 +166,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /live stream|\b(sosmed|follower|viral|konten|endorse|klarifikasi|netizen|trending)\b/.test(
+    /live stream|\b(sosmed|follower|viral|konten|endorse|klarifikasi|netizen|trending|utas)\b/.test(
       normalized
     )
   ) {
@@ -108,7 +174,7 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /mark-?up|\b(anggaran|apbn|apbd|korupsi|bansos|kickback|suap|pajak|tender|bisnis)\b/.test(
+    /mark-?up|anggaran siluman|uang jajan|\b(anggaran|apbn|apbd|korupsi|bansos|kickback|suap|pajak|tender|bisnis|utang|hadiah)\b/.test(
       normalized
     )
   ) {
@@ -116,37 +182,69 @@ export function inferSceneFromText(text: string, careerId?: string): Illustratio
   }
 
   if (
-    /\b(kampanye|pidato|debat|podcast|wawancara|podium|blusukan|raker|orasi)\b/.test(normalized)
+    /naik pangkat|terbit buku|\b(promosi|dilantik|pelantikan|gelar|lulus|wisuda)\b/.test(
+      normalized
+    )
   ) {
-    return 'podium';
+    return 'promotion';
   }
 
   if (
-    /undang-undang|\b(amandemen|konstitusi|uu|perppu|perda|permen|kebijakan|sidang|vonis)\b/.test(
+    /undang-undang|\b(amandemen|konstitusi|perppu|perda|permen|kebijakan|sidang|vonis|uu|parlemen|dpr|kabinet|hukum)\b/.test(
       normalized
     )
   ) {
     return 'policy';
   }
 
-  switch (careerId) {
-    case 'doctor':
-      return 'medical';
-    case 'politician':
-      return 'podium';
-    case 'entrepreneur':
-      return 'budget';
-    case 'police':
-    case 'prosecutor':
-    case 'judge':
-    case 'military':
-    case 'journalist':
-      return 'investigation';
-    case 'artist':
-      return 'social';
-    default:
-      return 'policy';
+  if (
+    /\bmencalon|\b(kampanye|pidato|debat|podium|blusukan|raker|pemilu|partai|osis|orasi)\b/.test(
+      normalized
+    )
+  ) {
+    return 'podium';
   }
+
+  if (
+    /bakti sosial|\b(relawan|pramuka|reuni|komunitas|lingkungan|teman|sahabat|donasi)\b/.test(
+      normalized
+    )
+  ) {
+    return 'civic_social';
+  }
+
+  // Never fall back to careerId for life-category actions.
+  if (categoryHint === 'life') {
+    return 'civic_social';
+  }
+
+  const allowCareerFallback =
+    !categoryHint || categoryHint === 'career' || categoryHint === 'politics';
+
+  if (allowCareerFallback && careerId) {
+    switch (careerId) {
+      case 'doctor':
+        return 'medical';
+      case 'politician':
+        return 'podium';
+      case 'entrepreneur':
+        return 'budget';
+      case 'military':
+        return 'military_ops';
+      case 'police':
+      case 'prosecutor':
+      case 'judge':
+      case 'journalist':
+        return 'investigation';
+      case 'artist':
+      case 'athlete':
+        return 'entertainment';
+      default:
+        break;
+    }
+  }
+
+  return 'civic_social';
 }
 
 export interface ActionIllustrationProps {
@@ -179,6 +277,14 @@ export function ActionIllustration({ scene, className, compact }: ActionIllustra
       {scene === 'promotion' && <PromotionScene />}
       {scene === 'family' && <FamilyScene />}
       {scene === 'education' && <EducationScene />}
+      {scene === 'protest' && <ProtestScene />}
+      {scene === 'wellness' && <WellnessScene />}
+      {scene === 'romance' && <RomanceScene />}
+      {scene === 'youth_rebel' && <YouthRebelScene />}
+      {scene === 'military_ops' && <MilitaryOpsScene />}
+      {scene === 'market_trade' && <MarketTradeScene />}
+      {scene === 'entertainment' && <EntertainmentScene />}
+      {scene === 'civic_social' && <CivicSocialScene />}
     </svg>
   );
 }
@@ -704,6 +810,437 @@ function EducationScene() {
 
       {/* Ground line */}
       <line x1="18" y1="74" x2="102" y2="74" stroke="#57534E" strokeWidth="1.5" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function ProtestScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Warm amber sky glow */}
+      <ellipse cx="60" cy="30" rx="46" ry="22" fill="#FEF3C7" opacity="0.7" />
+
+      {/* City & government dome skyline */}
+      <rect x="10" y="34" width="14" height="38" rx="1.5" fill="#E7DDD0" />
+      <rect x="27" y="42" width="13" height="30" rx="1.5" fill="#E7DDD0" />
+      <path d="M46 42 C46 31, 74 31, 74 42 Z" fill="#D6CFC2" />
+      <rect x="44" y="42" width="32" height="30" rx="1.5" fill="#E7DDD0" />
+      <line x1="60" y1="27" x2="60" y2="33" stroke="#A8A29E" strokeWidth="1.5" strokeLinecap="round" />
+      <rect x="81" y="38" width="14" height="34" rx="1.5" fill="#E7DDD0" />
+      <rect x="98" y="30" width="12" height="42" rx="1.5" fill="#D6CFC2" />
+
+      {/* Raised placards & crimson banner */}
+      <line x1="25" y1="26" x2="25" y2="54" stroke="#57534E" strokeWidth="2" strokeLinecap="round" />
+      <rect x="12" y="13" width="26" height="15" rx="2.5" fill="#D97706" stroke="#1C1917" strokeWidth="1.4" />
+      <line x1="17" y1="19" x2="33" y2="19" stroke="#FAF7F0" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="17" y1="23.5" x2="28" y2="23.5" stroke="#FEF3C7" strokeWidth="1.5" strokeLinecap="round" />
+
+      <line x1="60" y1="24" x2="60" y2="52" stroke="#1C1917" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="43" y="9" width="34" height="16" rx="2.5" fill="#B91C1C" stroke="#1C1917" strokeWidth="1.5" />
+      <line x1="49" y1="15" x2="71" y2="15" stroke="#FAF7F0" strokeWidth="2" strokeLinecap="round" />
+      <line x1="52" y1="20" x2="68" y2="20" stroke="#FEF3C7" strokeWidth="1.6" strokeLinecap="round" />
+
+      <line x1="95" y1="28" x2="95" y2="54" stroke="#57534E" strokeWidth="2" strokeLinecap="round" />
+      <rect x="83" y="15" width="24" height="14" rx="2.5" fill="#FAF7F0" stroke="#B91C1C" strokeWidth="1.5" />
+      <line x1="88" y1="20.5" x2="102" y2="20.5" stroke="#B91C1C" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="88" y1="24.5" x2="98" y2="24.5" stroke="#57534E" strokeWidth="1.4" strokeLinecap="round" />
+
+      {/* Left faceless demonstrator */}
+      <ellipse cx="32" cy="48" rx="5.2" ry="6.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.4" />
+      <path d="M19 78 L22 59 C23 55, 27 54, 32 54 C37 54, 41 55, 42 59 L44 78 Z" fill="#57534E" />
+      <path d="M25 57 L25 44" stroke="#57534E" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Right faceless demonstrator */}
+      <ellipse cx="88" cy="48" rx="5.2" ry="6.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.4" />
+      <path d="M76 78 L78 59 C79 55, 83 54, 88 54 C93 54, 97 55, 98 59 L101 78 Z" fill="#44403C" />
+      <path d="M95 57 L95 44" stroke="#44403C" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Center faceless lead demonstrator */}
+      <ellipse cx="60" cy="44" rx="5.8" ry="7.2" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M45 78 L48 56 C49 52, 54 50, 60 50 C66 50, 71 52, 72 56 L75 78 Z" fill="#1C1917" />
+      <path d="M56 51 L60 58 L64 51" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M68 56 L77 45" stroke="#1C1917" strokeWidth="4.4" strokeLinecap="round" />
+      <circle cx="78.5" cy="43.5" r="2.5" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.2" />
+
+      {/* Ground line */}
+      <line x1="12" y1="78" x2="108" y2="78" stroke="#1C1917" strokeWidth="1.6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function WellnessScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Soft emerald & cream organic backdrop */}
+      <ellipse cx="62" cy="46" rx="40" ry="26" fill="#D1FAE5" opacity="0.6" />
+
+      {/* Warm morning sun */}
+      <circle cx="24" cy="21" r="8.5" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.4" />
+      <path
+        d="M24 9 V11 M24 31 V33 M12 21 H14 M34 21 H36 M15.5 12.5 L17 14 M31 28 L32.5 29.5 M32.5 12.5 L31 14 M17 28 L15.5 29.5"
+        stroke="#D97706"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+
+      {/* Botanical leaf accent */}
+      <path d="M96 58 C94 46, 102 38, 109 36 C108 46, 102 54, 96 58 Z" fill="#047857" opacity="0.85" />
+      <path d="M96 58 C99 51, 103 45, 107 39" stroke="#FAF7F0" strokeWidth="1.2" strokeLinecap="round" />
+      <path d="M95 58 C88 53, 84 48, 84 43 C90 45, 94 50, 95 58 Z" fill="#059669" opacity="0.65" />
+
+      {/* Vitality heart & pulse arc */}
+      <path
+        d="M78 18 C78 18, 72.5 14.2, 72.5 11 C72.5 9.3, 73.9 8, 75.5 8 C76.6 8, 77.5 8.6, 78 9.5 C78.5 8.6, 79.4 8, 80.5 8 C82.1 8, 83.5 9.3, 83.5 11 C83.5 14.2, 78 18, 78 18 Z"
+        fill="#B91C1C"
+      />
+      <path
+        d="M66 25 H74 L77 19 L80.5 29 L84 22 L87 25 H106"
+        stroke="#047857"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+
+      {/* Faceless active jogging figure */}
+      <ellipse cx="56" cy="24" rx="5.8" ry="7" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      {/* Athletic torso leaning slightly forward */}
+      <path
+        d="M47 34 C51 32, 58 32, 62 35 L58 53 L44 51 Z"
+        fill="#047857"
+        stroke="#1C1917"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+      {/* Forward & back pumping arms */}
+      <path d="M58 37 L69 41 L75 35" stroke="#1C1917" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="76" cy="34" r="2.3" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+      <path d="M48 37 L38 44 L34 40" stroke="#1C1917" strokeWidth="4.2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="33.5" cy="39" r="2.3" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Striding legs */}
+      <path d="M54 52 L64 62 L72 71" stroke="#1C1917" strokeWidth="4.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M47 51 L40 62 L30 67" stroke="#292524" strokeWidth="4.8" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Running shoe accents */}
+      <path d="M70 71 H78" stroke="#D97706" strokeWidth="3" strokeLinecap="round" />
+      <path d="M26 68 L31 66" stroke="#D97706" strokeWidth="3" strokeLinecap="round" />
+
+      {/* Ground track */}
+      <line x1="16" y1="74" x2="104" y2="74" stroke="#047857" strokeWidth="1.6" strokeLinecap="round" opacity="0.6" />
+    </g>
+  );
+}
+
+function RomanceScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Warm twilight heart glow */}
+      <circle cx="60" cy="34" r="26" fill="#FEE2E2" opacity="0.55" />
+      <circle cx="60" cy="34" r="16" fill="#FEF3C7" opacity="0.7" />
+
+      {/* Golden crescent moon */}
+      <path
+        d="M95 13 C90 14, 87 18.5, 88 23.5 C89 28.5, 94 31, 99 30 C95 29.2, 92.5 25.8, 92.5 21.5 C92.5 17.8, 94 14.8, 95 13 Z"
+        fill="#D97706"
+      />
+      <circle cx="23" cy="18" r="1.8" fill="#D97706" opacity="0.7" />
+      <circle cx="31" cy="13" r="1.3" fill="#B91C1C" opacity="0.5" />
+
+      {/* Floating crimson heart above café table */}
+      <path
+        d="M60 29 C60 29, 53 24.2, 53 20.2 C53 18, 54.8 16.5, 56.8 16.5 C58.2 16.5, 59.4 17.3, 60 18.5 C60.6 17.3, 61.8 16.5, 63.2 16.5 C65.2 16.5, 67 18, 67 20.2 C67 24.2, 60 29, 60 29 Z"
+        fill="#B91C1C"
+      />
+
+      {/* Left faceless figure seated at café */}
+      <ellipse cx="32" cy="34" rx="5.6" ry="6.8" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M18 76 L21 50 C22 45, 26 42, 32 42 C38 42, 42 45, 43 50 L44 76 Z" fill="#1C1917" />
+      <path d="M38 51 L51 56" stroke="#1C1917" strokeWidth="4.2" strokeLinecap="round" />
+
+      {/* Right faceless figure seated at café */}
+      <ellipse cx="88" cy="35" rx="5.4" ry="6.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M76 76 L77 51 C78 46, 82 43, 88 43 C94 43, 98 46, 99 51 L102 76 Z" fill="#B91C1C" />
+      <path d="M82 52 L69 56" stroke="#B91C1C" strokeWidth="4.2" strokeLinecap="round" />
+
+      {/* Hands meeting over table */}
+      <circle cx="57" cy="56" r="2.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+      <circle cx="63" cy="56" r="2.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Café bistro table */}
+      <rect x="40" y="57" width="40" height="4.5" rx="2" fill="#292524" />
+      <rect x="58" y="61.5" width="4" height="14.5" fill="#57534E" />
+      <rect x="49" y="74" width="22" height="3" rx="1.5" fill="#292524" />
+
+      {/* Two coffee cups & small candle */}
+      <rect x="45" y="51" width="6.5" height="6" rx="1.2" fill="#FAF7F0" stroke="#1C1917" strokeWidth="1.2" />
+      <rect x="68.5" y="51" width="6.5" height="6" rx="1.2" fill="#FAF7F0" stroke="#1C1917" strokeWidth="1.2" />
+      <rect x="58.5" y="48.5" width="3" height="5" rx="0.8" fill="#FAF7F0" stroke="#D97706" strokeWidth="1" />
+      <path d="M60 44.5 C61.4 46.2, 61.4 47.8, 60 48.5 C58.6 47.8, 58.6 46.2, 60 44.5 Z" fill="#D97706" />
+    </g>
+  );
+}
+
+function YouthRebelScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#F5EFE4" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Brick wall backdrop on right */}
+      <rect x="54" y="10" width="58" height="66" rx="4" fill="#E7DDD0" />
+      <g stroke="#FAF7F0" strokeWidth="1.3">
+        <line x1="54" y1="23" x2="112" y2="23" />
+        <line x1="54" y1="36" x2="112" y2="36" />
+        <line x1="54" y1="49" x2="112" y2="49" />
+        <line x1="54" y1="62" x2="112" y2="62" />
+        <line x1="72" y1="10" x2="72" y2="23" />
+        <line x1="94" y1="10" x2="94" y2="23" />
+        <line x1="64" y1="23" x2="64" y2="36" />
+        <line x1="86" y1="23" x2="86" y2="36" />
+        <line x1="76" y1="36" x2="76" y2="49" />
+        <line x1="98" y1="36" x2="98" y2="49" />
+        <line x1="66" y1="49" x2="66" y2="62" />
+        <line x1="88" y1="49" x2="88" y2="62" />
+      </g>
+
+      {/* Spray paint abstract swoosh on wall */}
+      <path
+        d="M64 46 C72 34, 84 52, 96 34 C100 28, 105 32, 103 40"
+        stroke="#B91C1C"
+        strokeWidth="4.2"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+      <circle cx="71" cy="28" r="2.2" fill="#D97706" />
+      <circle cx="101" cy="48" r="1.8" fill="#B91C1C" />
+
+      {/* Bold warning lightning bolt */}
+      <path
+        d="M93 11 L83 25 H90 L86 36 L99 21 H92 Z"
+        fill="#D97706"
+        stroke="#1C1917"
+        strokeWidth="1.4"
+        strokeLinejoin="round"
+      />
+
+      {/* Faceless rebellious figure in hoodie & cap */}
+      <path
+        d="M23 32 C23 19, 29 14, 38 14 C47 14, 52 19, 52 32 L54 76 L19 76 Z"
+        fill="#292524"
+        stroke="#1C1917"
+        strokeWidth="1.5"
+      />
+      {/* Cap brim & faceless head */}
+      <ellipse cx="38" cy="27" rx="5.8" ry="6.8" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M31 23 C32 18, 43 18, 45 23 Z" fill="#B91C1C" stroke="#1C1917" strokeWidth="1.3" />
+      <path d="M31 23 L24 24.5" stroke="#1C1917" strokeWidth="2.2" strokeLinecap="round" />
+
+      {/* Hoodie drawstrings & crimson stripe */}
+      <line x1="34" y1="36" x2="34" y2="46" stroke="#FAF7F0" strokeWidth="1.4" strokeLinecap="round" />
+      <line x1="41" y1="36" x2="41" y2="45" stroke="#FAF7F0" strokeWidth="1.4" strokeLinecap="round" />
+      <rect x="21" y="54" width="31" height="4" fill="#B91C1C" />
+
+      {/* Extended arm holding spray can */}
+      <path d="M48 45 L62 42" stroke="#292524" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="63.5" cy="42" r="2.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.2" />
+      <rect x="65" y="36" width="6" height="11" rx="1.5" fill="#D97706" stroke="#1C1917" strokeWidth="1.3" />
+      <rect x="66.5" y="33.5" width="3" height="2.5" fill="#1C1917" />
+
+      {/* Ground line */}
+      <line x1="12" y1="76" x2="108" y2="76" stroke="#1C1917" strokeWidth="1.6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function MilitaryOpsScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#F5EFE4" stroke="#D6CFC2" strokeWidth="1.5" />
+      {/* Tactical radar arcs on right */}
+      <circle cx="86" cy="42" r="24" fill="#E7DDD0" opacity="0.45" />
+      <circle cx="86" cy="42" r="22" stroke="#57534E" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.65" />
+      <circle cx="86" cy="42" r="14" stroke="#047857" strokeWidth="1.3" opacity="0.7" />
+      <circle cx="86" cy="42" r="6" stroke="#047857" strokeWidth="1.2" opacity="0.8" />
+      <line x1="64" y1="42" x2="108" y2="42" stroke="#57534E" strokeWidth="1" opacity="0.4" />
+      <line x1="86" y1="20" x2="86" y2="64" stroke="#57534E" strokeWidth="1" opacity="0.4" />
+      {/* Radar sweep wedge */}
+      <path d="M86 42 L102 27 A22 22 0 0 1 108 42 Z" fill="#047857" opacity="0.22" />
+      <circle cx="97" cy="34" r="2.2" fill="#B91C1C" />
+
+      {/* Tactical shield badge */}
+      <path
+        d="M86 48 L97 52 V61 C97 67, 92 71, 86 73.5 C80 71, 75 67, 75 61 V52 Z"
+        fill="#292524"
+        stroke="#1C1917"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M81 58 L86 55 L91 58 M81 63 L86 60 L91 63" stroke="#D97706" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="86" cy="67.5" r="2" fill="#B91C1C" />
+
+      {/* Faceless tactical / uniformed officer */}
+      <ellipse cx="40" cy="27" rx="6" ry="7.2" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      {/* Tactical helmet */}
+      <path
+        d="M32 25 C32 16, 48 16, 48 25 L50 26.5 H30 Z"
+        fill="#3F4E3A"
+        stroke="#1C1917"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <line x1="34" y1="23" x2="46" y2="23" stroke="#57534E" strokeWidth="1.5" />
+
+      {/* Neck & olive tactical uniform */}
+      <rect x="37.5" y="33.5" width="5" height="4" fill="#E7D8C9" />
+      <path
+        d="M20 76 L24 44 C25 38, 31 36, 40 36 C49 36, 55 38, 56 44 L60 76 Z"
+        fill="#3F4E3A"
+        stroke="#1C1917"
+        strokeWidth="1.5"
+      />
+      {/* Tactical vest & crimson/gold rank tabs */}
+      <rect x="29" y="42" width="22" height="24" rx="2.5" fill="#292524" />
+      <rect x="26" y="37" width="6" height="3" rx="1" fill="#D97706" />
+      <rect x="48" y="37" width="6" height="3" rx="1" fill="#D97706" />
+      <rect x="33" y="47" width="7" height="3" rx="0.8" fill="#B91C1C" />
+      <line x1="33" y1="54" x2="47" y2="54" stroke="#57534E" strokeWidth="1.8" strokeLinecap="round" />
+      <line x1="33" y1="59" x2="47" y2="59" stroke="#57534E" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function MarketTradeScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+
+      {/* Crisp trading screen */}
+      <rect x="48" y="12" width="62" height="46" rx="5" fill="#292524" stroke="#1C1917" strokeWidth="1.6" />
+      <rect x="74" y="58" width="10" height="7" fill="#57534E" />
+      <rect x="66" y="65" width="26" height="3.5" rx="1.5" fill="#1C1917" />
+
+      {/* Subtle chart gridlines */}
+      <line x1="54" y1="24" x2="104" y2="24" stroke="#44403C" strokeWidth="0.9" />
+      <line x1="54" y1="36" x2="104" y2="36" stroke="#44403C" strokeWidth="0.9" />
+      <line x1="54" y1="48" x2="104" y2="48" stroke="#44403C" strokeWidth="0.9" />
+
+      {/* Candlesticks */}
+      <line x1="60" y1="37" x2="60" y2="51" stroke="#047857" strokeWidth="1.4" />
+      <rect x="57.5" y="41" width="5" height="7" rx="1" fill="#10B981" />
+
+      <line x1="70" y1="33" x2="70" y2="48" stroke="#B91C1C" strokeWidth="1.4" />
+      <rect x="67.5" y="36" width="5" height="8" rx="1" fill="#EF4444" />
+
+      <line x1="80" y1="26" x2="80" y2="44" stroke="#047857" strokeWidth="1.4" />
+      <rect x="77.5" y="30" width="5" height="10" rx="1" fill="#10B981" />
+
+      <line x1="90" y1="22" x2="90" y2="38" stroke="#047857" strokeWidth="1.4" />
+      <rect x="87.5" y="25" width="5" height="9" rx="1" fill="#10B981" />
+
+      <line x1="100" y1="16" x2="100" y2="32" stroke="#D97706" strokeWidth="1.4" />
+      <rect x="97.5" y="19" width="5" height="9" rx="1" fill="#F59E0B" />
+
+      {/* Upward gold trend line & arrow */}
+      <path
+        d="M56 46 L70 39 L80 33 L90 27 L101 18"
+        stroke="#F59E0B"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M96 18 H101 V23" stroke="#F59E0B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Faceless investor silhouette */}
+      <ellipse cx="27" cy="26" rx="6" ry="7.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <rect x="24.5" y="33" width="5" height="4" fill="#E7D8C9" />
+      <path d="M12 76 L15 44 C16 38, 21 36, 27 36 C33 36, 38 38, 39 44 L42 76 Z" fill="#1C1917" />
+      <path d="M23.5 36.5 L27 44 L30.5 36.5 Z" fill="#FAF7F0" />
+      <path d="M27 41.5 L25.8 52 L27 54.5 L28.2 52 Z" fill="#D97706" />
+
+      {/* Arm pointing at chart */}
+      <path d="M36 45 L51 37" stroke="#1C1917" strokeWidth="4.8" strokeLinecap="round" />
+      <circle cx="52.5" cy="36.2" r="2.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.2" />
+    </g>
+  );
+}
+
+function EntertainmentScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Warm studio spotlight glow */}
+      <circle cx="54" cy="42" r="28" fill="#FEF3C7" opacity="0.65" />
+
+      {/* Radiating warm soundwave rings */}
+      <path d="M84 26 A16 16 0 0 1 84 52" stroke="#D97706" strokeWidth="2" strokeLinecap="round" />
+      <path d="M91 20 A24 24 0 0 1 91 58" stroke="#B91C1C" strokeWidth="1.8" strokeLinecap="round" opacity="0.8" />
+      <path d="M98 15 A31 31 0 0 1 98 63" stroke="#D97706" strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
+
+      {/* ON AIR indicator pill */}
+      <rect x="12" y="11" width="24" height="10" rx="5" fill="#B91C1C" />
+      <circle cx="18" cy="16" r="2.2" fill="#FEF3C7" />
+      <line x1="23" y1="16" x2="31" y2="16" stroke="#FAF7F0" strokeWidth="1.6" strokeLinecap="round" />
+
+      {/* Faceless host / performer with studio headphones */}
+      <ellipse cx="42" cy="30" rx="6.2" ry="7.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      {/* Headphones band & earcups */}
+      <path d="M34 30 C34 19, 50 19, 50 30" stroke="#1C1917" strokeWidth="2.4" strokeLinecap="round" />
+      <rect x="32" y="27" width="4" height="8" rx="2" fill="#D97706" stroke="#1C1917" strokeWidth="1.2" />
+      <rect x="48" y="27" width="4" height="8" rx="2" fill="#D97706" stroke="#1C1917" strokeWidth="1.2" />
+
+      <rect x="39.5" y="37" width="5" height="4" fill="#E7D8C9" />
+      <path d="M24 76 L28 47 C29 41, 34 39, 42 39 C50 39, 55 41, 56 47 L60 76 Z" fill="#1C1917" />
+      <path d="M37 40 L42 48 L47 40" stroke="#B91C1C" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Articulated studio boom mic */}
+      <path d="M94 76 L84 52 L66 43" stroke="#57534E" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="84" cy="52" r="2.4" fill="#1C1917" />
+      <rect x="57" y="36" width="11" height="6.5" rx="3.2" transform="rotate(-15 57 36)" fill="#292524" stroke="#1C1917" strokeWidth="1.4" />
+      <line x1="60" y1="37" x2="61" y2="41.5" stroke="#D97706" strokeWidth="1.2" />
+      <line x1="63.5" y1="36.2" x2="64.5" y2="40.7" stroke="#D97706" strokeWidth="1.2" />
+
+      {/* Studio desk */}
+      <rect x="12" y="68" width="96" height="9" rx="3" fill="#44403C" />
+      <rect x="12" y="68" width="96" height="3" rx="1.5" fill="#292524" />
+    </g>
+  );
+}
+
+function CivicSocialScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Soft warm parchment & emerald community arc */}
+      <ellipse cx="60" cy="46" rx="44" ry="28" fill="#F5EFE4" />
+      <path d="M26 52 A34 34 0 0 1 94 52" stroke="#047857" strokeWidth="1.6" strokeDasharray="3 4" opacity="0.45" />
+
+      {/* Community sapling / globe motif at top center */}
+      <circle cx="60" cy="21" r="10.5" fill="#D1FAE5" stroke="#047857" strokeWidth="1.4" />
+      <path d="M60 28 V19" stroke="#57534E" strokeWidth="1.8" strokeLinecap="round" />
+      <path d="M60 22 C55 21, 53 17.5, 55 15 C58 15.5, 60 18, 60 22 Z" fill="#047857" />
+      <path d="M60 21 C65 20, 67 16.5, 65 14 C62 14.5, 60 17, 60 21 Z" fill="#059669" />
+
+      {/* Left faceless community member */}
+      <ellipse cx="32" cy="41" rx="5.4" ry="6.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.4" />
+      <path d="M19 76 L22 54 C23 49, 27 47, 32 47 C37 47, 41 49, 42 54 L44 76 Z" fill="#047857" />
+      <path d="M39 56 L49 58" stroke="#047857" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Right faceless community member */}
+      <ellipse cx="88" cy="41" rx="5.4" ry="6.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.4" />
+      <path d="M76 76 L78 54 C79 49, 83 47, 88 47 C93 47, 97 49, 98 54 L101 76 Z" fill="#D97706" />
+      <path d="M81 56 L71 58" stroke="#D97706" strokeWidth="4" strokeLinecap="round" />
+
+      {/* Center faceless community member */}
+      <ellipse cx="60" cy="39" rx="5.8" ry="7" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <path d="M46 76 L49 53 C50 48, 54 46, 60 46 C66 46, 70 48, 71 53 L74 76 Z" fill="#1C1917" />
+      <path d="M55 47 L60 54 L65 47" stroke="#FAF7F0" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Collaborative clasp / shared golden emblem */}
+      <circle cx="60" cy="61" r="4.2" fill="#FEF3C7" stroke="#D97706" strokeWidth="1.4" />
+      <circle cx="60" cy="61" r="1.6" fill="#047857" />
+
+      {/* Ground line */}
+      <line x1="16" y1="76" x2="104" y2="76" stroke="#57534E" strokeWidth="1.5" strokeLinecap="round" />
     </g>
   );
 }
