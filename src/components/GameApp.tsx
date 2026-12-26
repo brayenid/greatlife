@@ -4216,107 +4216,195 @@ export function GameApp() {
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">
                       {{
                         cashflow: 'Arus Kas',
+                        businesses: 'Bisnis Pribadi',
                         portfolio: 'Portofolio',
                         market: 'Pasar Investasi',
                         lifestyle_assets: 'Aset & Prestise',
+                        forbes: 'Forbes & Dunia Elit',
+                        wealth_mgmt: 'Autopilot & Penasehat',
                       }[subPage] ?? subPage}
                     </span>
                   </div>
                 )}
 
-                {!subPage && (
-                  <div className="space-y-1.5">
-                    <h2 className="text-[11px] font-semibold uppercase tracking-wider text-stone-500">Menu Aset</h2>
-                    <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden">
-                      {[
-                        {
-                          id: 'cashflow',
-                          title: 'Gaya Hidup & Arus Kas',
-                          sub: game.lastCashFlow
-                            ? `Arus kas bersih: ${game.lastCashFlow.netCashFlow >= 0 ? '+' : '-'}${formatMoney(Math.abs(game.lastCashFlow.netCashFlow))}`
-                            : `Gaya hidup: ${character.lifestyle}`,
-                          icon: HustleIcon,
-                          color: 'bg-amber-50 text-amber-800',
-                        },
-                        {
-                          id: 'businesses',
-                          title: 'Bisnis Pribadi',
-                          sub:
-                            character.age < 18
-                              ? 'Terbuka mulai usia 18 thn (di luar pekerjaan utama)'
-                              : `${(character.personalBusinesses ?? []).length}/3 unit aktif · Valuasi ${formatMoney((character.personalBusinesses ?? []).reduce((s, b) => s + b.valuation, 0))}`,
-                          icon: AssetsIcon,
-                          color: 'bg-emerald-50 text-emerald-800',
-                        },
-                        {
-                          id: 'portfolio',
-                          title: 'Portofolio Saya',
-                          sub: `Nilai ${formatMoney(Math.round(totalPortfolioValue))} · P/L ${totalPL >= 0 ? '+' : ''}${totalPLPct.toFixed(1)}%`,
-                          icon: AssetsIcon,
-                          color: 'bg-emerald-50 text-emerald-800',
-                        },
-                        {
-                          id: 'market',
-                          title: 'Pasar Investasi & Trading',
-                          sub: character.age < 17 ? 'Terbuka mulai usia 17 thn' : '6 instrumen saham, obligasi, properti & kripto',
-                          icon: NationIcon,
-                          color: 'bg-sky-50 text-sky-800',
-                        },
-                        {
-                          id: 'lifestyle_assets',
-                          title: 'Prestise & Aset Gaya Hidup',
-                          sub: (() => {
-                            const prof = getPrestigeProfile(character);
-                            return `Prestise ${prof.prestige}% · ${prof.lifestyleLabel} · ${(character.ownedLifestyleAssets ?? []).length} aset`;
-                          })(),
-                          icon: AssetsIcon,
-                          color: 'bg-rose-50 text-rose-700',
-                        },
-                        {
-                          id: 'forbes',
-                          title: 'Forbes & Dunia Elit',
-                          sub: (() => {
-                            const r = getForbesRankings(game, 'national');
-                            return `Net Worth ${formatMoney(r.playerNetWorth)} · #${r.playerRank} Nasional`;
-                          })(),
-                          icon: NationIcon,
-                          color: 'bg-stone-900 text-amber-200',
-                        },
-                        {
-                          id: 'wealth_mgmt',
-                          title: 'Autopilot & Penasehat Aset',
-                          sub: (() => {
-                            const ap = character.wealthAutopilot ?? DEFAULT_AUTOPILOT;
-                            const advCount = (character.hiredAdvisors ?? []).length;
-                            return `Autopilot: ${ap.enabled ? ap.strategy.toUpperCase() : 'Off'} · ${advCount} Penasehat · Startup & Kredit`;
-                          })(),
-                          icon: AssetsIcon,
-                          color: 'bg-emerald-50 text-emerald-800',
-                        },
-                      ].map((item) => {
-                        const Icon = item.icon;
-                        return (
+                {!subPage && (() => {
+                  const netWorth = calculatePlayerNetWorth(game);
+                  const bizVal = (character.personalBusinesses ?? []).reduce((s, b) => s + b.valuation, 0);
+                  const lifeVal = (character.ownedLifestyleAssets ?? []).reduce((s, a) => s + a.currentValue, 0);
+                  const forbesRank = getForbesRankings(game, 'national');
+                  const ap = character.wealthAutopilot ?? DEFAULT_AUTOPILOT;
+                  const prof = getPrestigeProfile(character);
+
+                  const assetCards: {
+                    id: string;
+                    title: string;
+                    metric: string;
+                    badge?: string;
+                    accent: string;
+                    svg: React.ReactNode;
+                  }[] = [
+                    {
+                      id: 'cashflow',
+                      title: 'Arus Kas',
+                      metric: game.lastCashFlow
+                        ? `${game.lastCashFlow.netCashFlow >= 0 ? '+' : '-'}${formatMoney(Math.abs(game.lastCashFlow.netCashFlow))}`
+                        : character.lifestyle,
+                      badge: 'Riwayat',
+                      accent: 'bg-amber-50 text-amber-800 border-amber-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="2" y="5" width="20" height="14" rx="2.5" />
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M6 12h.01M18 12h.01" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'businesses',
+                      title: 'Bisnis Pribadi',
+                      metric: character.age < 18 ? 'Usia 18+' : `${(character.personalBusinesses ?? []).length}/3 · ${formatMoney(bizVal)}`,
+                      badge: 'Warisan',
+                      accent: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
+                          <path d="M9 9v.01M9 12v.01M9 15v.01" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'portfolio',
+                      title: 'Portofolio',
+                      metric: `${formatMoney(Math.round(totalPortfolioValue))}`,
+                      badge: `${totalPL >= 0 ? '+' : ''}${totalPLPct.toFixed(0)}%`,
+                      accent: 'bg-teal-50 text-teal-800 border-teal-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M21 12A9 9 0 1 1 12 3v9z" />
+                          <path d="M21 12a9 9 0 0 0-9-9v9h9z" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'market',
+                      title: 'Pasar Trading',
+                      metric: character.age < 17 ? 'Usia 17+' : '6 Instrumen',
+                      badge: (character.hiredAdvisors ?? []).includes('market_strategist') ? 'Sinyal' : undefined,
+                      accent: 'bg-sky-50 text-sky-800 border-sky-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M3 17l6-6 4 4 8-8" />
+                          <path d="M17 7h4v4" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'lifestyle_assets',
+                      title: 'Gaya Hidup',
+                      metric: `${(character.ownedLifestyleAssets ?? []).length} aset · ${prof.prestige}%`,
+                      badge: 'Prestise',
+                      accent: 'bg-rose-50 text-rose-800 border-rose-200',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M6 3h12l4 6-10 12L2 9z" />
+                          <path d="M2 9h20M12 21L8 9l4-6 4 6-4 12z" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'forbes',
+                      title: 'Forbes & Elit',
+                      metric: `#${forbesRank.playerRank} Nasional`,
+                      badge: 'Dinasti',
+                      accent: 'bg-amber-50 text-amber-900 border-amber-300',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M2 18h20L19 7l-4 5-3-7-3 7-4-5z" />
+                        </svg>
+                      ),
+                    },
+                    {
+                      id: 'wealth_mgmt',
+                      title: 'Autopilot & Tim',
+                      metric: ap.enabled ? `${ap.strategy.toUpperCase()} · ${(character.hiredAdvisors ?? []).length} tim` : `${(character.hiredAdvisors ?? []).length} penasehat`,
+                      badge: ap.enabled ? 'Aktif' : 'Off',
+                      accent: 'bg-stone-100 text-stone-800 border-stone-300',
+                      svg: (
+                        <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                          <circle cx="12" cy="12" r="3" />
+                          <path d="M12 2v3M12 19v3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M2 12h3M19 12h3M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" />
+                        </svg>
+                      ),
+                    },
+                  ];
+
+                  return (
+                    <div className="space-y-2.5">
+                      {/* Compact Net Worth Overview Banner */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span className="w-9 h-9 rounded-xl bg-[#FAF7F0] border border-stone-200 text-emerald-800 flex items-center justify-center shrink-0">
+                              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 10h18M5 6l7-3 7 3M4 10v8M9 10v8M15 10v8M20 10v8M2 18h20" />
+                              </svg>
+                            </span>
+                            <div>
+                              <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                                Total Kekayaan Bersih
+                              </div>
+                              <div className="text-lg font-semibold text-stone-900 leading-tight tabular-nums">
+                                {formatMoney(netWorth)}
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 shrink-0">
+                            Dapat Diwariskan
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1 text-center">
+                          {[
+                            { l: 'Kas', v: formatMoney(character.money) },
+                            { l: 'Pasar', v: formatMoney(Math.round(totalPortfolioValue)) },
+                            { l: 'Bisnis', v: formatMoney(bizVal) },
+                            { l: 'Aset', v: formatMoney(lifeVal) },
+                          ].map((s) => (
+                            <div key={s.l} className="rounded-lg bg-[#FAF7F0] border border-stone-200/80 py-1 px-1">
+                              <div className="text-[9px] text-stone-500">{s.l}</div>
+                              <div className="text-[10px] font-semibold text-stone-900 tabular-nums truncate">{s.v}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* 2-Column Illustrated Asset Grid (Compact, Airy, No Cramped Text) */}
+                      <div className="grid grid-cols-2 gap-2">
+                        {assetCards.map((item) => (
                           <button
                             key={item.id}
                             onClick={() => setSubPage(item.id)}
-                            className="w-full text-left px-3 py-2.5 hover:bg-[#FAF7F0] active:bg-stone-100 flex items-center justify-between gap-2.5 transition"
+                            className="bg-white border border-stone-200 hover:border-stone-500 active:bg-[#FAF7F0] rounded-2xl p-3 text-left space-y-2 transition"
                           >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${item.color}`}>
-                                <Icon className="w-4 h-4" />
+                            <div className="flex items-center justify-between gap-2">
+                              <span className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${item.accent}`}>
+                                {item.svg}
                               </span>
-                              <div className="min-w-0">
-                                <div className="text-[13px] font-semibold text-stone-900 leading-tight">{item.title}</div>
-                                <div className="text-[11px] text-stone-500 truncate mt-0.5">{item.sub}</div>
-                              </div>
+                              {item.badge && (
+                                <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded-md bg-stone-100 text-stone-600 shrink-0">
+                                  {item.badge}
+                                </span>
+                              )}
                             </div>
-                            <span className="text-stone-400 text-xs font-semibold shrink-0">→</span>
+                            <div>
+                              <div className="text-xs font-semibold text-stone-900 leading-tight">{item.title}</div>
+                              <div className="text-[11px] text-stone-500 tabular-nums mt-0.5 truncate">{item.metric}</div>
+                            </div>
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
 
                 {subPage === 'wealth_mgmt' && (() => {
                   const ap = character.wealthAutopilot ?? DEFAULT_AUTOPILOT;

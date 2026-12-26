@@ -3505,11 +3505,28 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
     }
   );
 
-  // Inherit lifestyle assets (property, vehicles, luxury) like portfolio
+  // Inherit lifestyle assets, personal business network, angel stakes & wealth autopilot across generations
   const inheritedLifestyleAssets = (state.character.ownedLifestyleAssets ?? []).map((a) => ({ ...a }));
   if (inheritedLifestyleAssets.length > 0) {
     nextState.character.ownedLifestyleAssets = inheritedLifestyleAssets;
     nextState.character.prestige = getPrestigeProfile(nextState.character).prestige;
+  }
+  const inheritedBusinesses = (state.character.personalBusinesses ?? []).map((b) => ({
+    ...b,
+    managedByPro: true, // otomatis dikelola manajer sementara saat estafet generasi
+  }));
+  if (inheritedBusinesses.length > 0) {
+    nextState.character.personalBusinesses = inheritedBusinesses;
+  }
+  const inheritedAngels = (state.character.angelInvestments ?? []).map((a) => ({ ...a }));
+  if (inheritedAngels.length > 0) {
+    nextState.character.angelInvestments = inheritedAngels;
+  }
+  if (state.character.wealthAutopilot) {
+    nextState.character.wealthAutopilot = { ...state.character.wealthAutopilot };
+  }
+  if ((state.character.hiredAdvisors ?? []).length > 0) {
+    nextState.character.hiredAdvisors = [...(state.character.hiredAdvisors ?? [])];
   }
 
   // Inherit generational stigma & vendetta rival from previous generation's dark deeds
