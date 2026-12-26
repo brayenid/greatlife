@@ -346,19 +346,19 @@ export function tickScandalsYearly(
     }
   }
 
-  // 2. Organic NPC-Initiated Romance Advance (considering close contacts & VIP colleagues)
+  // 2. Organic NPC-Initiated Romance Advance (rarer so it doesn't spam every year)
   const affairNpcIds = new Set(affairs.map((a) => a.npcId).filter(Boolean));
   const candidateFriends = (char.friends ?? []).filter(
-    (f) => f.age >= 18 && !affairNpcIds.has(f.id) && (f.closeness >= 42 || f.attraction >= 48 || f.isVipColleague)
+    (f) => f.age >= 18 && !affairNpcIds.has(f.id) && (f.closeness >= 48 || f.attraction >= 55 || f.isVipColleague)
   );
   const advanceChance = clamp(
-    0.12 +
-      (char.looks >= 65 ? 0.08 : 0) +
-      (char.reputation >= 55 ? 0.07 : 0) +
-      (char.partner && char.partner.affection < 55 ? 0.1 : 0) +
-      (candidateFriends.length > 0 ? 0.06 : 0),
-    0.1,
-    0.36
+    0.04 +
+      (char.looks >= 70 ? 0.025 : 0) +
+      (char.reputation >= 60 ? 0.02 : 0) +
+      (char.partner && char.partner.affection < 50 ? 0.035 : 0) +
+      (candidateFriends.length > 0 ? 0.015 : 0),
+    0.04,
+    0.11
   );
 
   if (affairs.length < 2 && Math.random() < advanceChance) {
@@ -373,18 +373,26 @@ export function tickScandalsYearly(
 
     const contextLine = pickedFriend
       ? `Orang dekat Anda sendiri—${npcName} (${npcRole})—`
-      : `${npcName} (${npcRole}) yang baru dekat dengan Anda `;
+      : `${npcName} (${npcRole}) `;
     const partnerWarning = char.partner
       ? ` Padahal Anda sedang bersama ${char.partner.name}.`
       : '';
+
+    const boldMessages = [
+      `${contextLine}mengirim chat jam 1 malam: "Lagi sendirian di penthouse nih, aku nggak pakai apa-apa selain kemeja tipis. Mampir dong, jangan b***g kalau takut ketahuan."${partnerWarning}`,
+      `${contextLine}berbisik panas tepat di telingamu usai acara: "Kamar 3802. Kuncinya udah aku selipin di jasmu. Malam ini kita lupakan aturan—cuma kita berdua sampai pagi."${partnerWarning}`,
+      `${contextLine}mengirim foto siluet nakal dari kamar mandi hotel dengan pesan singkat: "Bosan sama acara formal. Aku butuh sesuatu yang lebih b*** dan liar malam ini. Berani datang?"${partnerWarning}`,
+      `${contextLine}menarik tanganmu ke lorong sepi sambil tersenyum nakal: "Dari tadi aku nggak bisa fokus lihat kamu. Yuk kabur ke vila pribadiku sekarang, hp matiin semua."${partnerWarning}`,
+      `${contextLine}mengirim voice note berbisik larut malam: "Sumpah aku kepikiran kamu terus... kalau kamu datang ke apartemenku malam ini, aku jamin kamu nggak bakal nyesel."${partnerWarning}`,
+    ];
 
     const event: PendingScandalEvent = {
       id: `adv_${pid()}`,
       kind: 'npc_advance',
       year: currentYear,
       badge: isVip ? 'Godaan Tokoh Elit' : 'Godaan Romans Rahasia',
-      title: `${npcName} Mengajak Pertemuan Intim Rahasia`,
-      description: `${contextLine}mengirim pesan larut malam bernada sangat menggoda dan mengajak bertemu diam-diam di suite pribadi.${partnerWarning} Jika diterima, ini bisa menjadi hubungan panas penuh risiko skandal.`,
+      title: `${npcName} Mengajak Pertemuan Panas Rahasia`,
+      description: pick(boldMessages),
       npcId: pickedFriend?.id,
       npcName,
       npcRole,

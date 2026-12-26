@@ -16,6 +16,10 @@ import {
   PERSONAL_BUSINESS_CATALOG,
   canNetworkVipColleague,
 } from '@/engine/businessAndScandal';
+import {
+  calculatePlayerNetWorth,
+  getForbesRankings,
+} from '@/engine/forbes';
 
 import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
@@ -183,6 +187,8 @@ import {
   secretAffairAction,
   resolveScandalEvent,
   executeLegacyVendetta,
+  forbesInteract,
+  forbesEliteAction,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -357,6 +363,8 @@ export function GameApp() {
   const [showGiftModal, setShowGiftModal] = useState(false);
   const [showIntimacyModal, setShowIntimacyModal] = useState(false);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
+  const [forbesScope, setForbesScope] = useState<'national' | 'global'>('national');
+  const [selectedTycoonId, setSelectedTycoonId] = useState<string | null>(null);
   const [showFriendGiftMenu, setShowFriendGiftMenu] = useState(false);
   const [eventMinimized, setEventMinimized] = useState(false);
   const [showPartyPicker, setShowPartyPicker] = useState(false);
@@ -4217,6 +4225,16 @@ export function GameApp() {
                           icon: AssetsIcon,
                           color: 'bg-rose-50 text-rose-700',
                         },
+                        {
+                          id: 'forbes',
+                          title: 'Forbes & Dunia Elit',
+                          sub: (() => {
+                            const r = getForbesRankings(game, 'national');
+                            return `Net Worth ${formatMoney(r.playerNetWorth)} · #${r.playerRank} Nasional`;
+                          })(),
+                          icon: NationIcon,
+                          color: 'bg-stone-900 text-amber-200',
+                        },
                       ].map((item) => {
                         const Icon = item.icon;
                         return (
@@ -4241,6 +4259,258 @@ export function GameApp() {
                     </div>
                   </div>
                 )}
+
+                {subPage === 'forbes' && (() => {
+                  const rankData = getForbesRankings(game, forbesScope);
+                  const globalData = forbesScope === 'global' ? rankData : getForbesRankings(game, 'global');
+                  const allDynasties = game.forbesDynasties ?? [];
+                  const selectedDyn = selectedTycoonId ? allDynasties.find((d) => d.id === selectedTycoonId) ?? null : null;
+                  return (
+                    <div className="space-y-2.5">
+                      {/* Kartu Net Worth & Peringkat Anda */}
+                      <div className="bg-stone-900 text-[#FAF7F0] rounded-2xl p-3.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                            Apex / Forbes Wealth Index
+                          </span>
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-amber-200 tabular-nums">
+                            #{rankData.playerRank} {forbesScope === 'national' ? 'Nasional' : 'Global'} · #{globalData.playerRank} Dunia
+                          </span>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div>
+                            <div className="text-[10px] text-stone-400">Total Net Worth Anda</div>
+                            <div className="text-xl font-semibold text-white tabular-nums">
+                              {formatMoney(rankData.playerNetWorth)}
+                            </div>
+                          </div>
+                          {rankData.gapToNext !== null ? (
+                            <div className="text-right text-[10px] text-stone-300 tabular-nums">
+                              <div>Ke Peringkat #{rankData.playerRank - 1}</div>
+                              <div className="font-semibold text-amber-300">+{formatMoney(rankData.gapToNext)}</div>
+                            </div>
+                          ) : (
+                            <span className="text-[11px] font-semibold text-amber-300">👑 #1 Terkaya!</span>
+                          )}
+                        </div>
+                        {/* Aksi Dunia Elit */}
+                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                          <button
+                            onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'global_forum') : g))}
+                            className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-center transition"
+                          >
+                            Forum Global ($15K)
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'philanthropy') : g))}
+                            className="px-2 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-700 text-[10px] font-semibold text-center transition"
+                          >
+                            Filantropi (-Heat)
+                          </button>
+                          <button
+                            onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'political_patron') : g))}
+                            className="px-2 py-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-600 text-[10px] font-semibold text-center transition"
+                          >
+                            Patron Politik ($40K)
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Leaderboard Dinasti Orang Terkaya */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-stone-800">
+                            Daftar Dinasti Terkaya
+                          </span>
+                          <div className="flex rounded-lg bg-stone-100 p-0.5 text-[10px] font-semibold">
+                            <button
+                              onClick={() => setForbesScope('national')}
+                              className={`px-2 py-0.5 rounded-md transition ${forbesScope === 'national' ? 'bg-stone-900 text-white' : 'text-stone-600'}`}
+                            >
+                              Nasional
+                            </button>
+                            <button
+                              onClick={() => setForbesScope('global')}
+                              className={`px-2 py-0.5 rounded-md transition ${forbesScope === 'global' ? 'bg-stone-900 text-white' : 'text-stone-600'}`}
+                            >
+                              Global
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="divide-y divide-stone-100">
+                          {rankData.entries.map((entry, idx) => (
+                            <button
+                              key={entry.id}
+                              disabled={entry.isPlayer}
+                              onClick={() => entry.dynasty && setSelectedTycoonId(entry.dynasty.id)}
+                              className={`w-full text-left py-2 flex items-center justify-between gap-2 transition ${
+                                entry.isPlayer
+                                  ? 'bg-amber-50/70 -mx-2 px-2 rounded-lg'
+                                  : 'hover:bg-stone-50'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`w-5 text-[11px] font-bold tabular-nums shrink-0 ${
+                                    idx === 0 ? 'text-amber-600' : idx <= 2 ? 'text-stone-900' : 'text-stone-400'
+                                  }`}
+                                >
+                                  #{idx + 1}
+                                </span>
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-stone-900 truncate flex items-center gap-1">
+                                    <span className="truncate">{entry.leaderName}</span>
+                                    <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-stone-100 text-stone-600 shrink-0">
+                                      Gen {entry.generation}
+                                    </span>
+                                    {entry.isPlayer && (
+                                      <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-amber-200 text-amber-950 shrink-0">
+                                        Anda
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-stone-500 truncate">
+                                    {entry.companyName} · {entry.sector}
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="text-right shrink-0">
+                                <div className="text-xs font-semibold text-emerald-800 tabular-nums">
+                                  {formatMoney(entry.netWorth)}
+                                </div>
+                                {!entry.isPlayer && (
+                                  <div className="text-[9px] text-stone-400">
+                                    {entry.status === 'rising' ? '▲ Naik' : entry.status === 'strained' ? '▼ Tertekan' : '● Stabil'} · Histori →
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Arsip Dinasti yang Tumbang (Fallen Tycoons) */}
+                      {rankData.fallen.length > 0 && (
+                        <details className="bg-rose-50/60 border border-rose-200 rounded-2xl p-3">
+                          <summary className="text-[11px] font-semibold uppercase tracking-wider text-rose-900 cursor-pointer select-none">
+                            Arsip Dinasti yang Tumbang ({rankData.fallen.length})
+                          </summary>
+                          <div className="mt-2 space-y-1.5">
+                            {rankData.fallen.map((fd) => (
+                              <button
+                                key={fd.id}
+                                onClick={() => setSelectedTycoonId(fd.id)}
+                                className="w-full text-left rounded-xl bg-white border border-rose-200 p-2 space-y-0.5 hover:border-rose-500"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-xs font-semibold text-stone-900">
+                                    Dinasti {fd.familyName} ({fd.companyName})
+                                  </span>
+                                  <span className="text-[10px] text-rose-700 font-semibold tabular-nums">
+                                    Tumbang {fd.fallenYear ?? '—'}
+                                  </span>
+                                </div>
+                                <div className="text-[10px] text-rose-800 leading-snug">
+                                  {fd.fallReason}
+                                </div>
+                              </button>
+                            ))}
+                          </div>
+                        </details>
+                      )}
+
+                      {/* Modal Profil & History Kekayaan Dinasti */}
+                      {selectedDyn && (
+                        <BottomSheet
+                          onClose={() => setSelectedTycoonId(null)}
+                          zIndexClass="z-[60]"
+                          sheetClassName="p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-800">
+                                Dinasti {selectedDyn.familyName} · Generasi ke-{selectedDyn.generation}
+                              </div>
+                              <h3 className="text-base font-semibold text-stone-900">
+                                {selectedDyn.currentLeader} ({selectedDyn.age} thn)
+                              </h3>
+                              <div className="text-xs text-stone-600">
+                                {selectedDyn.companyName} · {selectedDyn.sector}
+                              </div>
+                            </div>
+                            <div className="text-right shrink-0">
+                              <div className="text-sm font-bold text-emerald-800 tabular-nums">
+                                {formatMoney(selectedDyn.netWorth)}
+                              </div>
+                              <div className="text-[10px] text-stone-500 tabular-nums">
+                                Puncak: {formatMoney(selectedDyn.peakNetWorth)}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 p-2.5 text-[11px] text-stone-700 leading-relaxed">
+                            <strong>Asal-Usul Kekayaan:</strong> {selectedDyn.originStory}
+                          </div>
+
+                          {selectedDyn.status === 'fallen' && selectedDyn.fallReason && (
+                            <div className="rounded-xl bg-rose-50 border border-rose-200 p-2.5 text-[11px] text-rose-900">
+                              <strong>Penyebab Kejatuhan ({selectedDyn.fallenYear}):</strong> {selectedDyn.fallReason}
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                              Sejarah &amp; Jejak Kekayaan
+                            </div>
+                            <div className="space-y-1 max-h-44 overflow-y-auto pr-1">
+                              {selectedDyn.history.map((h, i) => (
+                                <div
+                                  key={`${h.year}_${i}`}
+                                  className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                                    h.tone === 'neg'
+                                      ? 'bg-rose-50/70 border-rose-200 text-rose-950'
+                                      : h.tone === 'pos'
+                                        ? 'bg-emerald-50/60 border-emerald-200 text-emerald-950'
+                                        : 'bg-white border-stone-200 text-stone-700'
+                                  }`}
+                                >
+                                  <div className="font-semibold">
+                                    {h.year} · {h.title}
+                                  </div>
+                                  <div className="text-[10px] leading-snug opacity-90">{h.detail}</div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {selectedDyn.status !== 'fallen' && (
+                            <div className="grid grid-cols-2 gap-2 pt-1">
+                              <button
+                                onClick={() => {
+                                  setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'joint_venture') : g));
+                                  setSelectedTycoonId(null);
+                                }}
+                                className="py-2 px-3 rounded-xl bg-stone-900 text-white text-xs font-semibold hover:bg-stone-800"
+                              >
+                                Ajak Patungan ($35K)
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setGame((g) => (g ? forbesInteract(g, selectedDyn.id, 'vip_connect') : g));
+                                  setSelectedTycoonId(null);
+                                }}
+                                className="py-2 px-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs font-semibold"
+                              >
+                                + Kolega VIP ($12K)
+                              </button>
+                            </div>
+                          )}
+                        </BottomSheet>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {subPage === 'lifestyle_assets' && (() => {
                   const prof = getPrestigeProfile(character);

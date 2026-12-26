@@ -100,6 +100,11 @@ import {
   tickScandalsYearly,
 } from '@/engine/businessAndScandal';
 import {
+  calculatePlayerNetWorth,
+  initForbesDynasties,
+  tickForbesDynastiesYearly,
+} from '@/engine/forbes';
+import {
   ActiveCrisis,
   ActiveResearchGrant,
   BookGenre,
@@ -109,6 +114,7 @@ import {
   CareerDefinition,
   PersonalBusiness,
   StateBudget,
+  TycoonDynasty,
   CareerId,
   CareerTransitionRule,
   CoalitionDraft,
@@ -332,6 +338,7 @@ export function createInitialGameState(
     socialClass: SocialClass;
     initialAge?: number;
     dynastyHistory?: GenerationHistoryEntry[];
+    forbesDynasties?: TycoonDynasty[];
   },
   avatarSeed?: string
 ): GameState {
@@ -445,6 +452,7 @@ export function createInitialGameState(
     pendingPoliticalOffer: null,
     pendingMediaInvite: null,
     dynastyHistory: legacy?.dynastyHistory ?? [],
+    forbesDynasties: legacy?.forbesDynasties ?? initForbesDynasties(startYear),
     timeline: [initialEntry],
     eventCooldowns: {},
     isAlive: true,
@@ -1561,6 +1569,23 @@ export function advanceTime(state: GameState): GameState {
       !nextState.pendingScandalEvent
     ) {
       nextState = { ...nextState, pendingScandalEvent: scnTick.event };
+    }
+
+    // Forbes / Generational Wealth Dynasties annual evolution
+    const baseForbes = nextState.forbesDynasties ?? initForbesDynasties(nextYear);
+    const fTick = tickForbesDynastiesYearly(baseForbes, nextState.countries, nextYear);
+    nextState = { ...nextState, forbesDynasties: fTick.dynasties };
+    if (fTick.headlines.length > 0) {
+      const fNews: NewsArticle[] = fTick.headlines.map((h) => ({
+        id: `news_${uid()}`,
+        year: nextYear,
+        kind: 'current',
+        category: 'economy',
+        headline: h,
+        summary: h,
+        source: 'Apex Wealth / Forbes',
+      }));
+      nextState = { ...nextState, news: [...fNews, ...(nextState.news ?? [])].slice(0, 16) };
     }
   }
 
@@ -3436,6 +3461,7 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
       socialClass: state.obituary.netInheritance > 50000 ? 'upper' : 'middle',
       initialAge: Math.max(0, heirAge),
       dynastyHistory: state.dynastyHistory ?? [],
+      forbesDynasties: state.forbesDynasties,
     }
   );
 
@@ -11228,5 +11254,140 @@ export function executeLegacyVendetta(
     ],
   };
 }
+
+// ===== FORBES / ELITE WORLD INTERACTIONS =====
+
+export function forbesInteract(
+  state: GameState,
+  dynastyId: string,
+  action: 'joint_venture' | 'vip_connect'
+): GameState {
+  const char0 = state.character;
+  const dynasties = state.forbesDynasties ?? initForbesDynasties(state.currentYear);
+  const d = dynasties.find((x) => x.id === dynastyId && x.status !== 'fallen');
+  if (!d) return state;
+
+  const netWorth = calculatePlayerNetWorth(state);
+  if (action === 'vip_connect') {
+    const cost = 12000;
+    if (netWorth < 120000 && char0.reputation < 55) {
+      return { ...state, lastActionFeedback: 'Butuh Net Worth ≥ $120K atau Reputasi ≥ 55 untuk berkolega dengan tokoh Forbes.' };
+    }
+    if (char0.money < cost) {
+      return { ...state, lastActionFeedback: `Dana jamuan eksklusif kurang (butuh $${cost.toLocaleString()}).` };
+    }
+    const existing = char0.friends ?? [];
+    if (existing.some((f) => f.name === d.currentLeader)) {
+      return { ...state, lastActionFeedback: `${d.currentLeader} sudah ada di daftar kolega VIP Anda.` };
+    }
+    const newVip = {
+      id: `vip_forbes_${uid()}`,
+      name: d.currentLeader,
+      gender: d.gender,
+      age: d.age,
+      origin: 'work' as const,
+      careerId: 'entrepreneur' as const,
+      jobTitle: `Bos ${d.companyName} (Forbes)`,
+      closeness: 48,
+      trust: 50,
+      attraction: randRange(25, 65),
+      wealth: Math.min(900000, Math.round(d.netWorth * 0.05)),
+      debtOwed: 0,
+      rebelliousness: 30,
+      fertility: 40,
+      isOfficialContact: true,
+      isVipColleague: true,
+    };
+    const char = {
+      ...char0,
+      money: char0.money - cost,
+      prestige: clamp((char0.prestige ?? 10) + 4, 0, 100),
+      friends: [newVip, ...existing].slice(0, 14),
+    };
+    const msg = `${d.currentLeader} (${d.companyName}) kini masuk ke daftar Kolega VIP Anda! Prestise +4.`;
+    return { ...state, character: char, lastActionFeedback: msg };
+  }
+
+  // Joint Venture with Forbes Tycoon
+  const cost = 35000;
+  if (char0.money < cost) {
+    return { ...state, lastActionFeedback: `Modal patungan (Joint Venture) kurang (butuh $${cost.toLocaleString()}).` };
+  }
+  return guardedAction(state, `forbes:jv:${dynastyId}`, 2, `Joint Venture ${d.companyName}`, () => {
+    const char = { ...char0, money: char0.money - cost };
+    const win = Math.random() < clamp(0.55 + (char.smarts * 0.25 + char.reputation * 0.2) / 150, 0.45, 0.85);
+    if (win) {
+      const profit = randRange(52000, 95000);
+      char.money += profit;
+      char.prestige = clamp((char.prestige ?? 10) + 5, 0, 100);
+      char.reputation = clamp(char.reputation + 4, 0, 100);
+      const msg = `JOINT VENTURE SUKSES! Proyek bersama ${d.currentLeader} (${d.companyName}) menghasilkan +$${profit.toLocaleString()} (Net +$${(profit - cost).toLocaleString()}, Prestise +5).`;
+      return {
+        ...state,
+        character: char,
+        lastActionFeedback: msg,
+        timeline: [
+          { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: `Joint Venture: ${d.companyName}`, detail: msg, mood: 'good' },
+          ...state.timeline,
+        ],
+      };
+    }
+    char.stress = clamp(char.stress + 8, 0, 100);
+    const failMsg = `Proyek patungan dengan ${d.companyName} meleset dari target (-$${cost.toLocaleString()}, Stres +8).`;
+    return { ...state, character: char, lastActionFeedback: failMsg };
+  });
+}
+
+export function forbesEliteAction(
+  state: GameState,
+  action: 'global_forum' | 'philanthropy' | 'political_patron'
+): GameState {
+  const char0 = state.character;
+  const netWorth = calculatePlayerNetWorth(state);
+  if (netWorth < 150000 && char0.money < 50000) {
+    return { ...state, lastActionFeedback: 'Aksi Dunia Elit terbuka saat Net Worth ≥ $150K atau Kas ≥ $50K.' };
+  }
+
+  return guardedAction(state, `forbes:elite:${action}`, 1, 'Aksi Dunia Elit', () => {
+    const char = { ...char0 };
+    let msg = '';
+    if (action === 'global_forum') {
+      const cost = 15000;
+      if (char.money < cost) return { ...state, lastActionFeedback: `Biaya Forum Global kurang (butuh $${cost.toLocaleString()}).` };
+      char.money -= cost;
+      char.prestige = clamp((char.prestige ?? 10) + 7, 0, 100);
+      char.reputation = clamp(char.reputation + 5, 0, 100);
+      char.smarts = clamp(char.smarts + 2, 0, 100);
+      msg = 'Anda tampil di Forum Ekonomi Global (Davos-Style)! Prestise +7, Rep +5, Smarts +2.';
+    } else if (action === 'philanthropy') {
+      const cost = Math.max(20000, Math.round(netWorth * 0.04));
+      if (char.money < cost) return { ...state, lastActionFeedback: `Dana yayasan filantropi kurang (butuh $${cost.toLocaleString()}).` };
+      char.money -= cost;
+      char.heat = clamp(char.heat - 16, 0, 100);
+      char.reputation = clamp(char.reputation + 10, 0, 100);
+      char.prestige = clamp((char.prestige ?? 10) + 8, 0, 100);
+      char.publicEthics = clamp((char.publicEthics ?? 75) + 10, 0, 100);
+      msg = `Yayasan Filantropi Anda menyalurkan bantuan pendidikan & kesehatan (-$${cost.toLocaleString()}). Heat -16, Rep +10, Prestise +8, Etika +10!`;
+    } else {
+      const cost = 40000;
+      if (char.money < cost) return { ...state, lastActionFeedback: `Dana sponsor politik kurang (butuh $${cost.toLocaleString()}).` };
+      char.money -= cost;
+      char.partyInfluence = clamp((char.partyInfluence ?? 20) + 18, 0, 100);
+      char.reputation = clamp(char.reputation + 5, 0, 100);
+      char.heat = clamp(char.heat + 8, 0, 100);
+      msg = `Anda menjadi Patron / Sponsor Politik di balik layar (-$${cost.toLocaleString()}). Pengaruh Partai +18, Rep +5, Heat +8.`;
+    }
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        { id: uid(), year: state.currentYear, age: char.age, type: 'finance', title: 'Aksi Dunia Elit', detail: msg, mood: 'good' },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
 
 

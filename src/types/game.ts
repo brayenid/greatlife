@@ -1049,6 +1049,7 @@ export interface GameState {
   pendingMediaInvite?: MediaShowInvite | null;
   pendingMilestone?: MilestoneInfo | null;
   news?: NewsArticle[];
+  forbesDynasties?: TycoonDynasty[];
   scheduledEvents?: ScheduledWorldEvent[];
   dynastyHistory?: GenerationHistoryEntry[];
   timeline: TimelineEntry[];
@@ -1058,4 +1059,30 @@ export interface GameState {
   lastActionFeedback: string | null;
   actionLog?: Record<string, { tick: number; streak: number }>;
   currentMood: 'neutral' | 'tense' | 'happy' | 'danger';
+}
+
+export interface TycoonHistoryEvent {
+  year: number;
+  title: string;
+  detail: string;
+  tone?: 'pos' | 'neg' | 'neutral';
+}
+
+export interface TycoonDynasty {
+  id: string;
+  familyName: string;
+  currentLeader: string;
+  gender: Gender;
+  age: number;
+  generation: number;
+  countryId: string;
+  companyName: string;
+  sector: string;
+  netWorth: number;
+  peakNetWorth: number;
+  status: 'rising' | 'stable' | 'strained' | 'fallen';
+  originStory: string;
+  fallReason?: string;
+  fallenYear?: number;
+  history: TycoonHistoryEvent[];
 }
