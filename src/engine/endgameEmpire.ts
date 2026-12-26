@@ -69,6 +69,21 @@ export function getEmpire(char: CharacterState): EndgameEmpireState {
   return char.endgameEmpire ?? defaultEndgameEmpire();
 }
 
+export function toggleWealthTax(state: GameState): GameState {
+  const char = { ...state.character };
+  const emp = { ...getEmpire(char) };
+  emp.wealthTaxDisabled = !emp.wealthTaxDisabled;
+  if (emp.wealthTaxDisabled) emp.wealthTaxPaidLastYear = 0;
+  char.endgameEmpire = emp;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: emp.wealthTaxDisabled
+      ? 'Wealth Tax dimatikan. Kekayaan Anda tidak lagi dipotong pajak kekayaan tahunan.'
+      : 'Wealth Tax diaktifkan kembali (1.5%/thn di atas $100M).',
+  };
+}
+
 // ===== 1. MEDIA EMPIRE & KINGMAKER =====
 
 export function acquireMediaEmpire(state: GameState): GameState {
@@ -326,8 +341,8 @@ export function tickEndgameEmpireYearly(
     }
   }
 
-  // Billionaire Challenges: Wealth Tax (> $100M)
-  if (approxNetWorth > 100000000) {
+  // Billionaire Challenges: Wealth Tax (> $100M, optional toggle)
+  if (!emp.wealthTaxDisabled && approxNetWorth > 100000000) {
     const rate = emp.kingmakerYearsLeft > 0 ? 0.0075 : 0.015;
     const tax = Math.round((approxNetWorth - 100000000) * rate);
     if (tax > 0) {

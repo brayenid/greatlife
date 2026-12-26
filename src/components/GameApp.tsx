@@ -203,6 +203,7 @@ import {
   bailoutCountry,
   investPPPInfrastructure,
   lendToForeignCountry,
+  toggleWealthTax,
   networkVipColleague,
   initiateSecretAffair,
   secretAffairAction,
@@ -4680,11 +4681,27 @@ export function GameApp() {
                               {emp.antitrustScrutiny}% {emp.antitrustScrutiny >= 75 ? '· Rawan Denda!' : ''}
                             </div>
                           </div>
-                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5">
-                            <div className="text-[10px] text-stone-500">Wealth Tax Terakhir</div>
-                            <div className="font-semibold text-stone-900 tabular-nums">
-                              {emp.wealthTaxPaidLastYear ? `-${formatMoney(emp.wealthTaxPaidLastYear)}` : '$0'}
+                          <div className="rounded-xl bg-[#FAF7F0] border border-stone-200 px-2.5 py-1.5 flex items-center justify-between gap-1.5">
+                            <div className="min-w-0">
+                              <div className="text-[10px] text-stone-500">Wealth Tax</div>
+                              <div className="font-semibold text-stone-900 tabular-nums truncate">
+                                {emp.wealthTaxDisabled
+                                  ? 'Nonaktif'
+                                  : emp.wealthTaxPaidLastYear
+                                    ? `-${formatMoney(emp.wealthTaxPaidLastYear)}`
+                                    : '$0'}
+                              </div>
                             </div>
+                            <button
+                              onClick={() => setGame((g) => (g ? toggleWealthTax(g) : g))}
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-semibold shrink-0 border ${
+                                emp.wealthTaxDisabled
+                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                  : 'bg-rose-50 border-rose-200 text-rose-800'
+                              }`}
+                            >
+                              {emp.wealthTaxDisabled ? 'Aktifkan' : 'Matikan'}
+                            </button>
                           </div>
                         </div>
                       </div>

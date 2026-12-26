@@ -1169,5 +1169,6 @@ export interface EndgameEmpireState {
   takeoversCompleted: number;
   antitrustScrutiny: number; // 0-100
   wealthTaxPaidLastYear?: number;
+  wealthTaxDisabled?: boolean;
 }
 
