@@ -3016,11 +3016,11 @@ export function tradeAsset(
     char.money -= totalCost;
     if (existingIdx >= 0) {
       const h = portfolio[existingIdx];
-      const newUnits = h.units + units;
+      const newUnits = Number((h.units + units).toFixed(2));
       h.avgBuyPrice = Math.round((h.units * h.avgBuyPrice + totalCost) / newUnits);
       h.units = newUnits;
     } else {
-      portfolio.push({ assetId, units, avgBuyPrice: price });
+      portfolio.push({ assetId, units: Number(units.toFixed(2)), avgBuyPrice: price });
     }
     return {
       ...state,
@@ -3029,12 +3029,12 @@ export function tradeAsset(
       lastActionFeedback: `Membeli ${units} ${asset.symbol} seharga $${totalCost.toLocaleString()}.`,
     };
   } else {
-    if (existingIdx < 0 || portfolio[existingIdx].units < units) {
+    if (existingIdx < 0 || portfolio[existingIdx].units + 1e-6 < units) {
       return { ...state, lastActionFeedback: `Kepemilikan ${asset.symbol} tidak mencukupi.` };
     }
     char.money += totalCost;
-    portfolio[existingIdx].units -= units;
-    const cleaned = portfolio.filter((p) => p.units > 0);
+    portfolio[existingIdx].units = Number(Math.max(0, portfolio[existingIdx].units - units).toFixed(2));
+    const cleaned = portfolio.filter((p) => p.units > 0.001);
     return {
       ...state,
       character: char,

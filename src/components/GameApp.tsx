@@ -5008,7 +5008,7 @@ export function GameApp() {
                                 <div className="truncate">
                                   <span className="font-semibold text-stone-900">{asset?.symbol ?? h.assetId}</span>
                                   <span className="text-stone-500 ml-1.5">
-                                    {h.units} unit · Avg ${h.avgBuyPrice.toLocaleString()}
+                                    {Number(h.units.toFixed(2))} unit · Avg ${h.avgBuyPrice.toLocaleString()}
                                   </span>
                                 </div>
                               </div>
@@ -5081,7 +5081,7 @@ export function GameApp() {
 
                           <div className="flex items-center justify-between text-xs text-stone-600">
                             <span>
-                              Punya: <strong>{holding?.units ?? 0}</strong> unit
+                              Punya: <strong>{Number((holding?.units ?? 0).toFixed(2))}</strong> unit
                             </span>
                             {asset.annualYield > 0 && (
                               <span className="text-[11px] text-emerald-700 font-semibold">
