@@ -262,7 +262,8 @@ export function tickScandalsYearly(
   // 1. Existing secret affairs heat up & can explode into hot scandals or extortion!
   if (affairs.length > 0) {
     for (const af of affairs) {
-      const heatGain = rr(6, 14) + (isHighProfile ? 6 : 0) + (char.partner ? 6 : 0) + (af.isVip ? 5 : 0);
+      const rawGain = rr(6, 14) + (isHighProfile ? 6 : 0) + (char.partner ? 6 : 0) + (af.isVip ? 5 : 0);
+      const heatGain = af.isDiscreetStaff ? Math.max(1, Math.round(rawGain * 0.35)) : rawGain;
       af.heatRisk = clamp(af.heatRisk + heatGain, 5, 100);
     }
     char.secretAffairs = affairs;

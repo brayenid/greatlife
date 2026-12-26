@@ -539,6 +539,7 @@ export interface PartnerState {
   isPregnant?: boolean;
   fertility?: number; // 0-100 tingkat kesuburan
   yearsTogether: number;
+  cheatedOnPlayer?: boolean;
 }
 
 export interface ExPartnerRecord {
@@ -564,6 +565,7 @@ export interface FriendState {
   fertility?: number; // 0-100 tingkat kesuburan
   isOfficialContact?: boolean; // kontak pejabat/bawahan saat menjabat
   isVipColleague?: boolean; // tokoh penting (Presiden, Gubernur, Menteri, Konglomerat, dll)
+  isDiscreetStaff?: boolean; // Ajudan / Sekretaris Pribadi elit
   relationshipStatus?: 'single' | 'dating' | 'married';
   partnerName?: string;
   lastInteractedYear?: number;
@@ -730,6 +732,8 @@ export interface SecretAffair {
   roleLabel: string;
   closeness: number; // 0-100
   passion?: number; // 0-100 tingkat gairah hubungan gelap
+  stage?: 1 | 2 | 3; // 1=Godaan/Kode, 2=Hubungan Gelap, 3=Obsesif
+  isDiscreetStaff?: boolean; // Ajudan / Sekretaris Pribadi (risiko bocor jauh lebih rendah)
   heatRisk: number; // 0-100 risiko bocor jadi skandal panas
   hasSecretChild?: boolean;
   lastLeverageYear?: number;
@@ -740,7 +744,7 @@ export interface SecretAffair {
 
 export interface PendingScandalEvent {
   id: string;
-  kind: 'npc_advance' | 'hot_scandal_leak' | 'extortion' | 'affair_pregnancy';
+  kind: 'npc_advance' | 'hot_scandal_leak' | 'extortion' | 'affair_pregnancy' | 'partner_cheated';
   year: number;
   badge: string;
   title: string;

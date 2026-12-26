@@ -189,6 +189,7 @@ import {
   executeLegacyVendetta,
   forbesInteract,
   forbesEliteAction,
+  hirePersonalAide,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -1443,18 +1444,30 @@ export function GameApp() {
                     </div>
                     {character.age >= 21 && (() => {
                       const vipCheck = canNetworkVipColleague(character);
+                      const hasAide = (character.friends ?? []).some((f) => f.isDiscreetStaff);
                       return (
-                        <button
-                          onClick={() => setGame((g) => (g ? networkVipColleague(g) : g))}
-                          title={vipCheck.ok ? 'Kenalan dengan Presiden, Gubernur, Menteri, atau Konglomerat' : vipCheck.reason}
-                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition tabular-nums ${
-                            vipCheck.ok
-                              ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
-                              : 'bg-stone-50 border-stone-200 text-stone-400'
-                          }`}
-                        >
-                          + Kolega VIP ({formatMoney(vipCheck.cost)})
-                        </button>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {!hasAide && (
+                            <button
+                              onClick={() => setGame((g) => (g ? hirePersonalAide(g) : g))}
+                              title="Rekrut Ajudan / Sekretaris Pribadi yang sangat diskrit"
+                              className="px-2 py-1 rounded-lg text-[10px] font-semibold border bg-stone-50 border-stone-300 text-stone-800 hover:border-stone-700 transition tabular-nums"
+                            >
+                              + Ajudan/Sekretaris ($6K)
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setGame((g) => (g ? networkVipColleague(g) : g))}
+                            title={vipCheck.ok ? 'Kenalan dengan Presiden, Gubernur, Menteri, atau Konglomerat' : vipCheck.reason}
+                            className={`px-2 py-1 rounded-lg text-[10px] font-semibold border transition tabular-nums ${
+                              vipCheck.ok
+                                ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
+                                : 'bg-stone-50 border-stone-200 text-stone-400'
+                            }`}
+                          >
+                            + Kolega VIP ({formatMoney(vipCheck.cost)})
+                          </button>
+                        </div>
                       );
                     })()}
                   </div>
@@ -1469,21 +1482,36 @@ export function GameApp() {
                         <span className="text-[10px] text-rose-700">Rawan Skandal Panas</span>
                       </div>
                       <div className="space-y-1.5">
-                        {(character.secretAffairs ?? []).map((af) => (
+                        {(character.secretAffairs ?? []).map((af) => {
+                          const canLeverage =
+                            af.isVip ||
+                            /forbes|konglomerat|pengusaha|bos|presiden|gubernur|menteri|wali kota|parlemen|dprd|jenderal|politisi|media|artis|jurnalis/i.test(
+                              af.roleLabel
+                            );
+                          const stageLabel =
+                            (af.stage ?? 2) === 3 ? 'Obsesif' : (af.stage ?? 2) === 2 ? 'Gelap' : 'Kode';
+                          return (
                           <div key={af.id} className="rounded-lg bg-white border border-rose-200 p-2 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold text-stone-900 truncate">
-                                  {af.name}{' '}
-                                  <span className="font-normal text-stone-500">· {af.roleLabel}</span>
+                                <div className="text-xs font-semibold text-stone-900 truncate flex items-center gap-1">
+                                  <span className="truncate">{af.name}</span>
+                                  <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0">
+                                    {stageLabel}
+                                  </span>
+                                  {af.isDiscreetStaff && (
+                                    <span className="text-[9px] font-semibold px-1 py-0.5 rounded bg-stone-100 text-stone-700 shrink-0">
+                                      Diskrit
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[10px] text-stone-500 tabular-nums">
-                                  Gairah 🔥{af.passion ?? 65}% · Risiko Bocor{' '}
+                                  {af.roleLabel} · 🔥{af.passion ?? 65}% · Bocor{' '}
                                   <strong className={af.heatRisk >= 50 ? 'text-rose-700' : 'text-amber-700'}>
                                     {af.heatRisk}%
                                   </strong>
                                   {af.hasSecretChild && (
-                                    <span className="ml-1 text-rose-700 font-semibold">· Ada Anak Rahasia</span>
+                                    <span className="ml-1 text-rose-700 font-semibold">· Anak Rahasia</span>
                                   )}
                                 </div>
                               </div>
@@ -1502,14 +1530,16 @@ export function GameApp() {
                               >
                                 🔥 Malam Liar ({formatMoney(af.isVip ? 6000 : 2500)})
                               </button>
-                              <button
-                                disabled={af.lastLeverageYear === game.currentYear}
-                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'leverage_favor') : g))}
-                                className="px-2 py-1 rounded-lg bg-emerald-700 text-white text-[10px] font-semibold hover:bg-emerald-800 disabled:opacity-45"
-                                title="Minta suntikan dana, lobi kekuasaan/koalisi, atau bocoran aset sesuai jabatan pasangan gelap (1.5x jika Gairah ≥ 80%)"
-                              >
-                                💎 Manfaatkan{(af.passion ?? 60) >= 80 ? ' (1.5×)' : ''}
-                              </button>
+                              {canLeverage && (
+                                <button
+                                  disabled={af.lastLeverageYear === game.currentYear}
+                                  onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'leverage_favor') : g))}
+                                  className="px-2 py-1 rounded-lg bg-emerald-700 text-white text-[10px] font-semibold hover:bg-emerald-800 disabled:opacity-45"
+                                  title="Minta suntikan dana, lobi kekuasaan/koalisi, atau panggung media sesuai jabatan (1.5x jika Gairah ≥ 80%)"
+                                >
+                                  💎 Manfaatkan{(af.passion ?? 60) >= 80 ? ' (1.5×)' : ''}
+                                </button>
+                              )}
                               <button
                                 onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'hush_money') : g))}
                                 className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
@@ -1524,7 +1554,8 @@ export function GameApp() {
                               </button>
                             </div>
                           </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}

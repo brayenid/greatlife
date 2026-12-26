@@ -955,6 +955,7 @@ export function advanceTime(state: GameState): GameState {
     if ((nextPartner.loyalty < 45 || nextPartner.affection < 38) && Math.random() < 0.22) {
       nextPartner.affection = clamp(nextPartner.affection - 25, 0, 100);
       nextPartner.loyalty = clamp(nextPartner.loyalty - 20, 0, 100);
+      nextPartner.cheatedOnPlayer = true;
       partnerHappyDelta -= 18;
       partnerNote += ` SKANDAL ASMARA: ${nextPartner.name} ketahuan selingkuh di belakangmu!`;
     }
@@ -4603,16 +4604,19 @@ function partnerActionRaw(
 
   // breakup / divorce
   const wasMarried = p.status === 'married';
+  const partnerCheated = Boolean(p.cheatedOnPlayer);
   const endedBadly = wasMarried || p.affection < 45;
   char.exPartners.push({ name: p.name, job: p.job, endedBadly });
   char.partner = null;
   char.flags = char.flags.filter((f) => f !== 'is_married');
-  if (wasMarried) char.money = Math.round(char.money * 0.75);
-  const { sanctionNote } = wasMarried
+  if (wasMarried && !partnerCheated) char.money = Math.round(char.money * 0.75);
+  const { sanctionNote } = wasMarried && !partnerCheated
     ? applyEthicsCareerSanction(char, 12, 'perceraian penuh konflik')
     : { sanctionNote: '' };
   const endMsg = wasMarried
-    ? `Kamu resmi bercerai dari ${p.name} (pembagian harta gono-gini 25%).${sanctionNote}`
+    ? partnerCheated
+      ? `Kamu resmi menggugat cerai ${p.name} dengan bukti perselingkuhan — TANPA pembagian harta gono-gini!`
+      : `Kamu resmi bercerai dari ${p.name} (pembagian harta gono-gini 25%).${sanctionNote}`
     : `Kamu mengakhiri hubungan dengan ${p.name}.`;
   return {
     ...state,
@@ -10827,11 +10831,24 @@ export function initiateSecretAffair(state: GameState, friendId: string): GameSt
     return { ...state, lastActionFeedback: 'Maksimal 2 hubungan rahasia aktif sekaligus.' };
   }
 
-  const acceptChance = clamp(
-    0.25 + (fr.closeness * 0.35 + fr.attraction * 0.4 + char0.looks * 0.25 + char0.reputation * 0.15) / 140,
-    0.18,
-    0.88
-  );
+  const isEliteTarget = Boolean(fr.isVipColleague);
+  if (isEliteTarget) {
+    const qualified =
+      fr.closeness >= 60 &&
+      (char0.reputation >= 55 || (char0.prestige ?? 0) >= 30 || char0.looks >= 70);
+    if (!qualified) {
+      return {
+        ...state,
+        lastActionFeedback: `Tokoh elit seperti ${fr.name} sulit didekati! Butuh Akrab ≥ 60% dan (Rep ≥ 55, Prestise ≥ 30, atau Penampilan ≥ 70).`,
+      };
+    }
+  }
+
+  const acceptChance = isEliteTarget
+    ? clamp(0.12 + (fr.closeness * 0.25 + fr.attraction * 0.25 + char0.looks * 0.2 + (char0.prestige ?? 10) * 0.2) / 180, 0.12, 0.52)
+    : fr.isDiscreetStaff
+      ? clamp(0.45 + (fr.closeness * 0.3 + char0.looks * 0.2) / 120, 0.45, 0.85)
+      : clamp(0.22 + (fr.closeness * 0.3 + fr.attraction * 0.35 + char0.looks * 0.25) / 150, 0.16, 0.78);
   const char = { ...char0 };
   if (Math.random() < acceptChance) {
     const newAffair = {
@@ -10839,15 +10856,22 @@ export function initiateSecretAffair(state: GameState, friendId: string): GameSt
       npcId: fr.id,
       name: fr.name,
       roleLabel: fr.jobTitle,
-      closeness: clamp(fr.closeness + 15, 50, 95),
-      heatRisk: char0.partner ? 26 : 14,
+      closeness: clamp(fr.closeness + 10, 50, 95),
+      passion: isEliteTarget ? 35 : 48,
+      stage: 1 as const,
+      isDiscreetStaff: Boolean(fr.isDiscreetStaff),
+      heatRisk: fr.isDiscreetStaff ? 6 : char0.partner ? (isEliteTarget ? 28 : 22) : 12,
       startedYear: state.currentYear,
       lastSeenYear: state.currentYear,
       isVip: fr.isVipColleague,
     };
     char.secretAffairs = [newAffair, ...affairs];
-    char.happiness = clamp(char.happiness + 10, 0, 100);
-    const msg = `Hubungan rahasia dimulai dengan ${fr.name} (${fr.jobTitle})! Sensasi tinggi, tapi hati-hati risiko skandal panas.`;
+    char.happiness = clamp(char.happiness + 8, 0, 100);
+    const msg = fr.isDiscreetStaff
+      ? `Kode rahasia dengan ${fr.name} (${fr.jobTitle}) bersambut! Karena ia staf pribadimu, hubungan ini jauh lebih tertutup & sulit terlacak.`
+      : isEliteTarget
+        ? `Tahap 1 (Godaan & Kode Rahasia) dimulai dengan tokoh elit ${fr.name}! Bangun gairah perlahan untuk naik ke tahap hubungan gelap penuh.`
+        : `Tahap 1 (Godaan Rahasia) dimulai dengan ${fr.name} (${fr.jobTitle})!`;
     return {
       ...state,
       character: char,
@@ -10858,7 +10882,7 @@ export function initiateSecretAffair(state: GameState, friendId: string): GameSt
           year: state.currentYear,
           age: char.age,
           type: 'decision',
-          title: `Hubungan Rahasia: ${fr.name}`,
+          title: `Kode Rahasia: ${fr.name}`,
           detail: msg,
           mood: 'neutral',
         },
@@ -10902,8 +10926,11 @@ export function secretAffairAction(
     char.happiness = clamp(char.happiness + (isWild ? 22 : 14), 0, 100);
     char.stress = clamp(char.stress - (isWild ? 15 : 10), 0, 100);
     af.closeness = clamp(af.closeness + (isWild ? 14 : 10), 0, 100);
-    af.passion = clamp((af.passion ?? 60) + (isWild ? 24 : 14), 0, 100);
-    af.heatRisk = clamp(af.heatRisk + (isWild ? randRange(22, 32) : randRange(12, 18)), 0, 100);
+    af.passion = clamp((af.passion ?? 45) + (isWild ? 24 : 14), 0, 100);
+    af.stage = af.passion >= 85 ? 3 : af.passion >= 55 ? 2 : 1;
+    const rawHeatGain = isWild ? randRange(22, 32) : randRange(12, 18);
+    const finalHeatGain = af.isDiscreetStaff ? Math.max(2, Math.round(rawHeatGain * 0.35)) : rawHeatGain;
+    af.heatRisk = clamp(af.heatRisk + finalHeatGain, 0, 100);
     af.lastSeenYear = state.currentYear;
 
     // Pregnancy roll (based on fertility & safe vs wild/unprotected)
@@ -10913,6 +10940,12 @@ export function secretAffairAction(
       : clamp((effFert / 100) * 0.045, 0.01, 0.05);
     const gotPregnant = Math.random() < pregChance;
 
+    const staffNarratives = [
+      `Pintu ruang kerja pribadi dikunci dari dalam usai jam kantor. ${af.name} mematikan interkom, melepas jasnya perlahan, dan kalian larut dalam malam panas penuh bisikan nakal tanpa ada satu pun staf lain yang curiga.`,
+      `Saat dinas luar kota, ${af.name} sengaja memesan kamar terhubung (connecting room). Begitu agenda selesai, kalian langsung b*** di balik pintu tertutup—aman dari kamera dan gosip.`,
+      `Di ruang istirahat privat di balik ruang rapat, ${af.name} mengunci akses kartu VIP lalu menarik dasimu dengan tatapan liar: "Jadwal Bapak/Ibu kosong 2 jam... kita habiskan di sini saja."`,
+      `${af.name} menghapus seluruh jejak reservasi hotel atas nama samaran; di dalam suite kedap suara itu, kalian melepaskan penat dengan kemesraan yang b*** dan sangat rahasia.`,
+    ];
     const safeNarratives = [
       `Kalian menyelinap lewat lift VIP ke suite lantai atas, menyesap anggur sambil memandang lampu kota, lalu larut dalam obrolan mesra dan pelukan hangat hingga dini hari.`,
       `Di villa tepi tebing yang sepi, ${af.name} mematikan semua ponsel. Kalian makan malam diterangi lilin, berdansa pelan di balkon, lalu menghabiskan malam penuh bisikan mesra.`,
@@ -10923,15 +10956,17 @@ export function secretAffairAction(
     ];
     const wildNarratives = [
       `Begitu pintu penthouse tertutup, ${af.name} langsung menarikmu dalam ciuman panjang tanpa menunggu makan malam—kalian larut dalam malam liar penuh gairah tanpa pengaman hingga matahari nyaris terbit.`,
-      `Di yacht pribadi di tengah laut lepas, adrenalin dan desir ombak membuat kalian lupa batas; malam itu berubah menjadi pelarian paling panas dan nekat sepanjang hubungan kalian.`,
+      `Di yacht pribadi di tengah laut lepas, adrenalin dan desir ombak membuat kalian lupa batas; malam itu berubah menjadi pelarian paling b*** dan nekat sepanjang hubungan kalian.`,
       `Suasana di balik pintu suite kepresidenan memanas cepat—musik pelan, sampanye, dan sentuhan penuh keberanian membuat kalian tenggelam dalam malam liar yang mengabaikan segala risiko.`,
       `Di kabin kaca tersembunyi di tengah hutan, hujan deras di luar justru membakar suasana di dalam; kalian melewati malam tanpa batas dengan gairah yang meledak-ledak.`,
       `Usai acara gala malam, kalian menyelinap ke kamar lantai 40 dengan jantung berdegup kencang; ketegangan takut ketahuan malah memicu malam panas yang benar-benar liar dan tak terlupakan.`,
       `${af.name} menyewa seluruh lantai atas vila pribadi—tanpa sekat, tanpa pengaman, kalian menghabiskan malam penuh adrenalin dan kemesraan intens yang meninggalkan jejak sulit dilupakan.`,
     ];
-    const pickedScene = isWild
-      ? wildNarratives[Math.floor(Math.random() * wildNarratives.length)]
-      : safeNarratives[Math.floor(Math.random() * safeNarratives.length)];
+    const pickedScene = af.isDiscreetStaff
+      ? staffNarratives[Math.floor(Math.random() * staffNarratives.length)]
+      : isWild
+        ? wildNarratives[Math.floor(Math.random() * wildNarratives.length)]
+        : safeNarratives[Math.floor(Math.random() * safeNarratives.length)];
 
     if (gotPregnant) {
       af.heatRisk = clamp(af.heatRisk + 20, 0, 100);
@@ -11527,6 +11562,60 @@ export function forbesEliteAction(
       ],
     };
   });
+}
+
+export function hirePersonalAide(state: GameState): GameState {
+  const char0 = state.character;
+  const isEligible =
+    char0.careerTier >= 3 ||
+    char0.money >= 100000 ||
+    (char0.personalBusinesses?.length ?? 0) >= 1;
+  if (!isEligible) {
+    return {
+      ...state,
+      lastActionFeedback: 'Rekrut Ajudan / Sekretaris Pribadi terbuka saat Jenjang Karier ≥ 3, punya Bisnis, atau Kas ≥ $100K.',
+    };
+  }
+  const friends = [...(char0.friends ?? [])];
+  if (friends.some((f) => f.isDiscreetStaff)) {
+    return { ...state, lastActionFeedback: 'Anda sudah memiliki Ajudan / Sekretaris Pribadi aktif di daftar kontak.' };
+  }
+  const cost = 6000;
+  if (char0.money < cost) {
+    return { ...state, lastActionFeedback: `Dana rekrutmen tidak cukup (butuh $${cost.toLocaleString()}).` };
+  }
+  const gender: 'male' | 'female' = char0.gender === 'male' ? 'female' : 'male';
+  const role = char0.careerId === 'politician' ? 'Ajudan Pribadi' : 'Sekretaris Pribadi';
+  const aide = {
+    id: `aide_${uid()}`,
+    name: randomFullName(gender, char0.countryId),
+    gender,
+    age: clamp(randRange(23, 33), 22, 36),
+    origin: 'work' as const,
+    careerId: char0.careerId === 'unemployed' ? ('entrepreneur' as const) : char0.careerId,
+    jobTitle: role,
+    closeness: 62,
+    trust: 78,
+    attraction: randRange(58, 82),
+    wealth: 8000,
+    debtOwed: 0,
+    rebelliousness: 35,
+    fertility: 80,
+    isOfficialContact: true,
+    isDiscreetStaff: true,
+  };
+  const char = {
+    ...char0,
+    money: char0.money - cost,
+    stress: clamp(char0.stress - 5, 0, 100),
+    friends: [aide, ...friends].slice(0, 14),
+  };
+  const msg = `${aide.name} resmi direkrut sebagai ${role} Anda (-$${cost.toLocaleString()}). Sangat diskrit & loyal!`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+  };
 }
 
 
