@@ -142,7 +142,7 @@ import {
   SHOW_META,
 } from '@/engine/simulation';
 import { EducationStage, GameState, LawKey, MediaShowInvite, MediaShowKind } from '@/types/game';
-import { LayeredPortrait } from './LayeredPortrait';
+import { LayeredPortrait, LEADER_AVATAR_PRESETS } from './LayeredPortrait';
 import { getCareerDegreeRequirement, isFemaleLeaderName, meetsCareerDegreeRequirement } from '@/engine/education';
 import { EntertainmentAnswerStyle, EntertainmentQuestion } from '@/engine/entertainment';
 import { AnswerStyle, boldOdds, buildMediaSession, MEDIA_META, MediaKind, MediaQuestion, resolveCampaignMedia } from '@/engine/campaign';
@@ -428,6 +428,45 @@ export function GameApp() {
             >
               ↻ Acak Tampilan Avatar
             </button>
+            <div className="w-full space-y-1.5 pt-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                Atau Pilih Avatar Gaya Tokoh Pemimpin Dunia
+              </div>
+              <div className="flex gap-1.5 overflow-x-auto pb-1 justify-start sm:justify-center">
+                {LEADER_AVATAR_PRESETS.map((pr) => {
+                  const active = setupAvatarSeed === pr.seed;
+                  return (
+                    <button
+                      key={pr.seed}
+                      type="button"
+                      onClick={() => {
+                        setSetupAvatarSeed(pr.seed);
+                        setSetupGender(pr.gender);
+                      }}
+                      className={`flex flex-col items-center gap-0.5 p-1.5 rounded-xl border shrink-0 transition ${
+                        active
+                          ? 'bg-amber-50 border-[#B91C1C] ring-1 ring-[#B91C1C]'
+                          : 'bg-white border-stone-200 hover:border-stone-500'
+                      }`}
+                    >
+                      <LayeredPortrait
+                        age={45}
+                        gender={pr.gender}
+                        seed={pr.seed}
+                        health={90}
+                        stress={10}
+                        careerId="politician"
+                        hasScar={false}
+                        mood="happy"
+                        size={38}
+                      />
+                      <span className="text-[10px] font-medium text-stone-800 whitespace-nowrap">{pr.label}</span>
+                      <span className="text-[9px] text-stone-500 whitespace-nowrap">{pr.region}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-800">
                 Grand Life Simulation
@@ -5189,6 +5228,66 @@ export function GameApp() {
                       ))}
                     </div>
                   )}
+                </div>
+
+                {/* Switch Avatar to World Leader Preset */}
+                <div className="bg-white rounded-xl p-2.5 border border-stone-200 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
+                      Ganti Avatar Tokoh Pemimpin
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGame((g) =>
+                          g
+                            ? {
+                                ...g,
+                                character: {
+                                  ...g.character,
+                                  avatarSeed: `ava_${Math.random().toString(36).slice(2, 8)}`,
+                                },
+                              }
+                            : g
+                        )
+                      }
+                      className="text-[10px] font-semibold text-emerald-800 hover:underline"
+                    >
+                      Acak Biasa
+                    </button>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {LEADER_AVATAR_PRESETS.map((pr) => {
+                      const active = character.avatarSeed === pr.seed;
+                      return (
+                        <button
+                          key={pr.seed}
+                          type="button"
+                          onClick={() =>
+                            setGame((g) =>
+                              g ? { ...g, character: { ...g.character, avatarSeed: pr.seed } } : g
+                            )
+                          }
+                          className={`flex flex-col items-center gap-0.5 p-1 rounded-lg border shrink-0 transition ${
+                            active ? 'bg-amber-50 border-[#B91C1C]' : 'bg-[#FAF7F0] border-stone-200 hover:border-stone-500'
+                          }`}
+                        >
+                          <LayeredPortrait
+                            age={45}
+                            gender={pr.gender}
+                            seed={pr.seed}
+                            health={90}
+                            stress={10}
+                            careerId="politician"
+                            hasScar={false}
+                            mood="happy"
+                            size={32}
+                          />
+                          <span className="text-[9px] font-medium text-stone-800 whitespace-nowrap">{pr.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Bottom Actions */}

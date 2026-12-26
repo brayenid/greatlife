@@ -26,6 +26,93 @@ function hashSeed(str: string): number {
 
 const CASUAL_OUTFITS = ['#334155', '#0F766E', '#9A3412', '#1E40AF', '#6B21A8', '#3F6212', '#9D174D'];
 
+export interface LeaderAvatarPreset {
+  seed: string;
+  label: string;
+  region: string;
+  gender: 'male' | 'female';
+}
+
+export const LEADER_AVATAR_PRESETS: LeaderAvatarPreset[] = [
+  { seed: 'leader:proklamator', label: 'Proklamator', region: 'Indonesia', gender: 'male' },
+  { seed: 'leader:negarawan_id', label: 'Negarawan ID', region: 'Indonesia', gender: 'male' },
+  { seed: 'leader:us_classic', label: 'Presiden AS', region: 'Amerika', gender: 'male' },
+  { seed: 'leader:us_modern', label: 'Orator AS', region: 'Amerika', gender: 'male' },
+  { seed: 'leader:eu_chancellor', label: 'Kanselir', region: 'Eropa', gender: 'female' },
+  { seed: 'leader:uk_pm', label: 'PM Klasik', region: 'Britania', gender: 'male' },
+  { seed: 'leader:commander', label: 'Komandan', region: 'Strategis', gender: 'male' },
+  { seed: 'leader:asia_tech', label: 'Teknokrat', region: 'Asia', gender: 'male' },
+];
+
+function renderLeaderPresetSvg(presetId: string, size: number) {
+  const configs: Record<string, {
+    bg: string; skin: string; suit: string; tie: string; hair: string;
+    peci?: boolean; glasses?: boolean; bowTie?: boolean; stars?: boolean;
+    hairStyle: 'parted' | 'silver_wave' | 'short_fade' | 'bob' | 'bald_sides' | 'slick';
+  }> = {
+    proklamator: { bg: '#FEF3C7', skin: '#D9A679', suit: '#E7E5E4', tie: '#1C1917', hair: '#1C1917', peci: true, glasses: true, hairStyle: 'parted' },
+    negarawan_id: { bg: '#FEE2E2', skin: '#C68B59', suit: '#1C1917', tie: '#B91C1C', hair: '#1C1917', peci: true, hairStyle: 'parted' },
+    us_classic: { bg: '#DBEAFE', skin: '#F5D0B5', suit: '#1E3A8A', tie: '#DC2626', hair: '#D6D3D1', hairStyle: 'silver_wave' },
+    us_modern: { bg: '#E0F2FE', skin: '#9E6B43', suit: '#1E293B', tie: '#2563EB', hair: '#292524', hairStyle: 'short_fade' },
+    eu_chancellor: { bg: '#EDE9FE', skin: '#F8DBC4', suit: '#0F766E', tie: '#FDE68A', hair: '#C29B61', hairStyle: 'bob' },
+    uk_pm: { bg: '#F5EFE4', skin: '#F5D0B5', suit: '#292524', tie: '#B91C1C', hair: '#A8A29E', bowTie: true, hairStyle: 'bald_sides' },
+    commander: { bg: '#DCFCE7', skin: '#D9A679', suit: '#14532D', tie: '#D97706', hair: '#1C1917', stars: true, hairStyle: 'slick' },
+    asia_tech: { bg: '#F1F5F9', skin: '#F1CFAF', suit: '#334155', tie: '#D97706', hair: '#1C1917', glasses: true, hairStyle: 'parted' },
+  };
+  const c = configs[presetId] ?? configs.proklamator;
+  return (
+    <svg width={size} height={size} viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="rounded-xl shrink-0">
+      <rect width="80" height="80" rx="14" fill={c.bg} />
+      <circle cx="40" cy="44" r="30" fill="#FFFFFF" fillOpacity="0.45" />
+      {/* Suit / Shoulders */}
+      <path d="M12 80 C14 60, 24 54, 40 54 C56 54, 66 60, 68 80 Z" fill={c.suit} />
+      {/* White shirt V & Tie */}
+      <path d="M33 54 L40 67 L47 54 Z" fill="#FAF7F0" />
+      {c.bowTie ? (
+        <path d="M34 57 L40 60 L46 57 L46 63 L40 60 L34 63 Z" fill={c.tie} />
+      ) : (
+        <path d="M40 57 L37.5 72 L40 76 L42.5 72 Z" fill={c.tie} />
+      )}
+      {c.stars && (
+        <>
+          <circle cx="23" cy="63" r="2.2" fill="#F59E0B" />
+          <circle cx="57" cy="63" r="2.2" fill="#F59E0B" />
+          <rect x="20" y="69" width="8" height="3" rx="1" fill="#F59E0B" />
+        </>
+      )}
+      {/* Neck & Head */}
+      <rect x="35" y="45" width="10" height="11" rx="4" fill={c.skin} />
+      <ellipse cx="40" cy="34" rx="14" ry="16" fill={c.skin} />
+      {/* Hair / Headwear */}
+      {c.peci ? (
+        <path d="M25 25 C25 14, 55 14, 55 25 L54 27 H26 Z" fill="#18181B" />
+      ) : c.hairStyle === 'silver_wave' ? (
+        <path d="M24 31 C24 14, 56 14, 56 30 C52 21, 32 20, 24 31 Z" fill={c.hair} />
+      ) : c.hairStyle === 'bob' ? (
+        <path d="M23 39 C22 16, 58 16, 57 39 C54 26, 26 26, 23 39 Z" fill={c.hair} />
+      ) : c.hairStyle === 'bald_sides' ? (
+        <>
+          <path d="M25 29 C25 23, 29 22, 30 28 Z" fill={c.hair} />
+          <path d="M55 29 C55 23, 51 22, 50 28 Z" fill={c.hair} />
+        </>
+      ) : (
+        <path d="M25 30 C25 15, 55 15, 55 30 C50 22, 30 22, 25 30 Z" fill={c.hair} />
+      )}
+      {/* Eyes, Brows & Smile */}
+      <circle cx="34.5" cy="34" r="1.6" fill="#1C1917" />
+      <circle cx="45.5" cy="34" r="1.6" fill="#1C1917" />
+      <path d="M35.5 42 Q40 45 44.5 42" stroke="#7C2D12" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+      {c.glasses && (
+        <g stroke="#1C1917" strokeWidth="1.5" fill="none">
+          <rect x="29" y="30.5" width="9.5" height="6.5" rx="2" />
+          <rect x="41.5" y="30.5" width="9.5" height="6.5" rx="2" />
+          <line x1="38.5" y1="33.5" x2="41.5" y2="33.5" />
+        </g>
+      )}
+    </svg>
+  );
+}
+
 function LayeredPortraitInner({
   age,
   gender = 'male',
@@ -38,6 +125,9 @@ function LayeredPortraitInner({
   mood,
   size = 72,
 }: LayeredPortraitProps) {
+  if (seed.startsWith('leader:')) {
+    return renderLeaderPresetSvg(seed.slice(7), size);
+  }
   const h = hashSeed(seed);
   const hairStyle = h % 5; // 5 distinct hairstyles per gender
   const beardStyle = gender === 'male' && age >= 26 ? h % 4 : 0; // 0: none, 1: full stubble, 2: goatee
