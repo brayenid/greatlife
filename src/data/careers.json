@@ -2405,6 +2405,115 @@
         "failChanceBase": 0.32,
         "failText": "Pasar merespons dingin; biaya pemasaran membengkak dan jadi bahan kritik analis.",
         "successText": "Peluncuran meledak di pasar! Kisah sukses bisnis Anda menghiasi media bisnis."
+      },
+      {
+        "id": "ent_audit_ops",
+        "label": "Audit Arus Kas & Efisiensi Operasional",
+        "description": "Menutup kebocoran operasional dan mengoptimalkan margin usaha harian.",
+        "minTier": 1,
+        "difficulty": "rutin",
+        "statCheck": "smarts",
+        "riskHint": "Rutin · Margin aman +$1.5K–$4K, Smarts +1, risiko rendah",
+        "effects": {
+          "money": [
+            1500,
+            4000
+          ],
+          "smarts": [
+            1,
+            2
+          ],
+          "stress": [
+            2,
+            4
+          ]
+        },
+        "failChanceBase": 0.1,
+        "failText": "Audit menemukan selisih pembukuan kecil yang memicu teguran pajak ringan.",
+        "successText": "Efisiensi operasional berhasil menekan biaya dan menambah laba bersih!"
+      },
+      {
+        "id": "ent_gov_tender",
+        "label": "Ikut Tender Proyek Pemerintah",
+        "description": "Mengajukan penawaran kontrak pengadaan strategis berskala daerah/nasional.",
+        "minTier": 2,
+        "difficulty": "menengah",
+        "statCheck": "smarts",
+        "cost": 8000,
+        "riskHint": "Menengah · Laba $25K–$65K, gagal = denda wanprestasi -$12K & Heat +10",
+        "effects": {
+          "money": [
+            25000,
+            65000
+          ],
+          "reputation": [
+            3,
+            6
+          ],
+          "stress": [
+            5,
+            8
+          ]
+        },
+        "failChanceBase": 0.3,
+        "failText": "Proyek tersandung audit & tuduhan wanprestasi! Anda kena penalti kontrak -$12K dan sorotan aparat (Heat +10).",
+        "successText": "Anda memenangkan tender pemerintah! Pembayaran termin mengalir deras ke kas perusahaan."
+      },
+      {
+        "id": "ent_hostile_ma",
+        "label": "Akuisisi Paksa & Konsolidasi Pasar (M&A)",
+        "description": "Mengambil alih kompetitor utama untuk mendominasi pangsa pasar nasional.",
+        "minTier": 2,
+        "difficulty": "tinggi",
+        "statCheck": "smarts",
+        "isMajorIssue": true,
+        "cost": 25000,
+        "riskHint": "Ekstrem · Laba $65K–$145K, gagal = gugatan monopoli -$35K, Heat +14, Prestise turun",
+        "effects": {
+          "money": [
+            65000,
+            145000
+          ],
+          "reputation": [
+            5,
+            10
+          ],
+          "stress": [
+            8,
+            12
+          ]
+        },
+        "failChanceBase": 0.36,
+        "failText": "Akuisisi diblokir regulator & digugat atas dugaan monopoli! Denda -$35K, Heat +14, dan reputasi bisnis tercoreng.",
+        "successText": "Akuisisi sukses besar! Pangsa pasar Anda melonjak dan nilai grup usaha meroket."
+      },
+      {
+        "id": "ent_go_public",
+        "label": "Go Public / IPO Bursa Saham",
+        "description": "Membawa perusahaan melantai di bursa saham untuk menghimpun modal publik raksasa.",
+        "minTier": 3,
+        "difficulty": "tinggi",
+        "statCheck": "smarts",
+        "isMajorIssue": true,
+        "cost": 50000,
+        "riskHint": "Ekstrem · Dana segar $160K–$380K, gagal = crash saham & tuntutan investor -$65K!",
+        "effects": {
+          "money": [
+            160000,
+            380000
+          ],
+          "reputation": [
+            8,
+            14
+          ],
+          "stress": [
+            9,
+            14
+          ]
+        },
+        "failChanceBase": 0.38,
+        "failText": "Saham anjlok di hari pertama! Investor ritel menggugat prospektus Anda (denda -$65K, Prestise -8, Heat +12).",
+        "successText": "IPO OVERSUBSCRIBED! Valuasi perusahaan Anda meledak di bursa dan nama Anda masuk jajaran konglomerat top!"
       }
     ],
     "transitions": [

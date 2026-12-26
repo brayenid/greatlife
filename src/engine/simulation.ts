@@ -2650,6 +2650,30 @@ function performCareerActionRaw(state: GameState, actionId: string): GameState {
       char.health = clamp(char.health - randRange(4, 10), 0, 100);
       if (Math.random() < 0.35) char.hasScar = true;
     }
+    if (char.careerId === 'entrepreneur') {
+      if (action.id === 'ent_go_public') {
+        char.money -= 65000;
+        char.prestige = clamp((char.prestige ?? 10) - 8, 0, 100);
+        char.reputation = clamp(char.reputation - 8, 0, 100);
+        char.heat = clamp(char.heat + 12, 0, 100);
+        char.stress = clamp(char.stress + 8, 0, 100);
+      } else if (action.id === 'ent_hostile_ma') {
+        char.money -= 35000;
+        char.prestige = clamp((char.prestige ?? 10) - 5, 0, 100);
+        char.reputation = clamp(char.reputation - 6, 0, 100);
+        char.heat = clamp(char.heat + 14, 0, 100);
+        char.stress = clamp(char.stress + 6, 0, 100);
+      } else if (action.id === 'ent_gov_tender') {
+        char.money -= 12000;
+        char.heat = clamp(char.heat + 10, 0, 100);
+        char.reputation = clamp(char.reputation - 5, 0, 100);
+      } else if (action.id === 'ent_expand' || action.id === 'ent_ipo_launch') {
+        const extraLoss = randRange(8000, 16000);
+        char.money -= extraLoss;
+        char.prestige = clamp((char.prestige ?? 10) - 3, 0, 100);
+        char.heat = clamp(char.heat + 5, 0, 100);
+      }
+    }
 
     let text = action.failText ?? 'Aksi gagal dan menimbulkan konsekuensi!';
     if (meta.isMajorIssue || action.isIllegal) {
