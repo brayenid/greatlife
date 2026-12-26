@@ -22,7 +22,11 @@ export type IllustrationScene =
   | 'military_ops'
   | 'market_trade'
   | 'entertainment'
-  | 'civic_social';
+  | 'civic_social'
+  | 'courtroom'
+  | 'press_media'
+  | 'business_board'
+  | 'prison_cell';
 
 const SCENE_LABELS: Record<IllustrationScene, string> = {
   policy: 'Kebijakan dan regulasi',
@@ -45,6 +49,10 @@ const SCENE_LABELS: Record<IllustrationScene, string> = {
   market_trade: 'Investasi, saham, dan perdagangan pasar',
   entertainment: 'Hiburan, media, dan panggung publik',
   civic_social: 'Komunitas, sosial, dan kegiatan relawan',
+  courtroom: 'Sidang pengadilan, hakim, dan penegakan hukum',
+  press_media: 'Konferensi pers, liputan media, dan jurnalisme',
+  business_board: 'Bisnis, ekspansi perusahaan, dan rapat strategis',
+  prison_cell: 'Penjara, lembaga pemasyarakatan, dan masa tahanan',
 };
 
 export function inferSceneFromText(
@@ -86,7 +94,7 @@ export function inferSceneFromText(
   }
 
   if (
-    /\b(sekolah|kuliah|kampus|beasiswa|belajar|ujian|guru|dosen|skripsi|mahasiswa|pelajar|sd|smp|sma|jurusan|akademik|paper|jurnal|seminar|bem|olimpiade)\b/.test(
+    /\b(sekolah|kuliah|kampus|beasiswa|belajar|ujian|guru|dosen|skripsi|mahasiswa|pelajar|sd|smp|sma|jurusan|akademik|paper|jurnal|seminar|bem|olimpiade|murid|bimbingan|riset|publikasi|kurikulum|sertifikasi|pelatihan|workshop|buku)\b/.test(
       normalized
     )
   ) {
@@ -102,7 +110,7 @@ export function inferSceneFromText(
   }
 
   if (
-    /\b(podcast|wawancara|talkshow|konser|album|film|festival|bertanding|atlet|selebriti|artis|karya)\b/.test(
+    /\b(podcast|wawancara|talkshow|konser|album|film|festival|bertanding|atlet|selebriti|artis|karya|seniman|kolaborasi|tur|musik|panggung|kejuaraan)\b/.test(
       normalized
     )
   ) {
@@ -118,6 +126,30 @@ export function inferSceneFromText(
   }
 
   if (
+    /penjara|lapas|jeruji|narapidana|tahanan|sel mewah|remisi|grasi|vonis penjara/.test(
+      normalized
+    )
+  ) {
+    return 'prison_cell';
+  }
+
+  if (
+    /sidang|pengadilan|hakim|jaksa|dakwaan|tuntutan|tuntut|perkara|putusan|putus|majelis|yurisprudensi|vonis|banding/.test(
+      normalized
+    )
+  ) {
+    return 'courtroom';
+  }
+
+  if (
+    /konferensi pers|liputan|jurnalis|wartawan|redaksi|koran|berita utama|headline|skandal elit|ekspos/.test(
+      normalized
+    )
+  ) {
+    return 'press_media';
+  }
+
+  if (
     /latihan gabungan|pangkat polisi|\b(militer|patroli|penggerebekan|perbatasan|bersenjata|batalyon|panglima)\b/.test(
       normalized
     )
@@ -126,7 +158,7 @@ export function inferSceneFromText(
   }
 
   if (
-    /pasar gelap|penggelapan|pencucian uang|makelar proyek|\b(kriminal|penjara|ditangkap|ott|tersangka|terdakwa|ilegal)\b/.test(
+    /pasar gelap|penggelapan|pencucian uang|makelar proyek|rebut wilayah|\b(kriminal|ditangkap|ott|tersangka|terdakwa|ilegal|sindikat|kartel|suap)\b/.test(
       normalized
     )
   ) {
@@ -150,7 +182,7 @@ export function inferSceneFromText(
   }
 
   if (
-    /rumah sakit|check-?up|\b(medical|operasi|pasien|dokter|klinik|wabah|sehat|medis|vaksin|penyakit)\b/.test(
+    /rumah sakit|check-?up|jaga malam|\b(medical|operasi|pasien|dokter|klinik|wabah|sehat|medis|vaksin|penyakit|igd|bedah|poli|klinis|resep)\b/.test(
       normalized
     )
   ) {
@@ -174,7 +206,15 @@ export function inferSceneFromText(
   }
 
   if (
-    /mark-?up|anggaran siluman|uang jajan|\b(anggaran|apbn|apbd|korupsi|bansos|kickback|suap|pajak|tender|bisnis|utang|hadiah)\b/.test(
+    /perusahaan|restrukturisasi|ekspansi|produk flagship|peluncuran produk|proyek daerah|forum investasi|rakor|peluang proyek|imbal hasil|ponzi|investasi|startup|bisnis|kemitraan/.test(
+      normalized
+    )
+  ) {
+    return 'business_board';
+  }
+
+  if (
+    /mark-?up|anggaran siluman|uang jajan|\b(anggaran|apbn|apbd|korupsi|bansos|kickback|pajak|tender|utang|hadiah)\b/.test(
       normalized
     )
   ) {
@@ -190,7 +230,7 @@ export function inferSceneFromText(
   }
 
   if (
-    /undang-undang|\b(amandemen|konstitusi|perppu|perda|permen|kebijakan|sidang|vonis|uu|parlemen|dpr|kabinet|hukum)\b/.test(
+    /undang-undang|\b(amandemen|konstitusi|perppu|perda|permen|kebijakan|uu|parlemen|dpr|kabinet|hukum)\b/.test(
       normalized
     )
   ) {
@@ -228,14 +268,16 @@ export function inferSceneFromText(
       case 'politician':
         return 'podium';
       case 'entrepreneur':
-        return 'budget';
+        return 'business_board';
       case 'military':
         return 'military_ops';
       case 'police':
+        return 'investigation';
       case 'prosecutor':
       case 'judge':
+        return 'courtroom';
       case 'journalist':
-        return 'investigation';
+        return 'press_media';
       case 'artist':
       case 'athlete':
         return 'entertainment';
@@ -285,6 +327,10 @@ export function ActionIllustration({ scene, className, compact }: ActionIllustra
       {scene === 'market_trade' && <MarketTradeScene />}
       {scene === 'entertainment' && <EntertainmentScene />}
       {scene === 'civic_social' && <CivicSocialScene />}
+      {scene === 'courtroom' && <CourtroomScene />}
+      {scene === 'press_media' && <PressMediaScene />}
+      {scene === 'business_board' && <BusinessBoardScene />}
+      {scene === 'prison_cell' && <PrisonCellScene />}
     </svg>
   );
 }
@@ -1244,3 +1290,232 @@ function CivicSocialScene() {
     </g>
   );
 }
+
+function CourtroomScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Classical courtroom wood paneling backdrop */}
+      <rect x="10" y="10" width="100" height="48" rx="4" fill="#F5EFE4" />
+      <rect x="14" y="14" width="24" height="36" rx="2" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.2" />
+      <rect x="44" y="14" width="24" height="36" rx="2" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.2" />
+
+      {/* Scales of justice emblem on right wall */}
+      <circle cx="91" cy="28" r="14" fill="#FEF3C7" opacity="0.7" />
+      <line x1="91" y1="16" x2="91" y2="39" stroke="#1C1917" strokeWidth="1.6" strokeLinecap="round" />
+      <line x1="85" y1="39" x2="97" y2="39" stroke="#1C1917" strokeWidth="2" strokeLinecap="round" />
+      <line x1="79" y1="22" x2="103" y2="22" stroke="#D97706" strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="91" cy="22" r="2" fill="#D97706" stroke="#1C1917" strokeWidth="1.1" />
+      {/* Left & right balance pans */}
+      <path d="M81 22 L78 30 H84 Z" stroke="#57534E" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M77.5 30 A3.5 2.5 0 0 0 84.5 30 Z" fill="#D97706" stroke="#1C1917" strokeWidth="1.1" />
+      <path d="M101 22 L98 30 H104 Z" stroke="#57534E" strokeWidth="1.1" strokeLinejoin="round" />
+      <path d="M97.5 30 A3.5 2.5 0 0 0 104.5 30 Z" fill="#D97706" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Faceless judge in robe behind bench */}
+      <ellipse cx="44" cy="24" rx="6.2" ry="7.6" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.6" />
+      <rect x="41.5" y="31" width="5" height="4.5" fill="#E7D8C9" />
+      <path d="M26 57 C26 42, 33 35, 44 35 C55 35, 62 42, 62 57 Z" fill="#1C1917" />
+      {/* Judicial white jabot & crimson trim */}
+      <path d="M39.5 35.5 L44 45 L48.5 35.5 Z" fill="#FAF7F0" />
+      <path d="M36 36 L41 55" stroke="#B91C1C" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M52 36 L47 55" stroke="#B91C1C" strokeWidth="2.4" strokeLinecap="round" />
+
+      {/* Raised arm swinging gavel */}
+      <path d="M56 44 L67 35" stroke="#1C1917" strokeWidth="5.2" strokeLinecap="round" />
+      <circle cx="68" cy="34" r="2.7" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.2" />
+      {/* Gavel held in hand */}
+      <line x1="65" y1="36" x2="75" y2="44" stroke="#57534E" strokeWidth="2.2" strokeLinecap="round" />
+      <rect
+        x="71"
+        y="37"
+        width="12"
+        height="6"
+        rx="1.8"
+        transform="rotate(38 71 37)"
+        fill="#D97706"
+        stroke="#1C1917"
+        strokeWidth="1.4"
+      />
+
+      {/* Elevated judicial bench */}
+      <rect x="10" y="55" width="100" height="23" rx="3.5" fill="#57534E" stroke="#1C1917" strokeWidth="1.4" />
+      <rect x="10" y="55" width="100" height="5" rx="2" fill="#292524" />
+      <line x1="16" y1="65" x2="104" y2="65" stroke="#D97706" strokeWidth="1.3" opacity="0.65" />
+
+      {/* Sounding block on bench */}
+      <rect x="64" y="51" width="15" height="4" rx="1.5" fill="#D97706" stroke="#1C1917" strokeWidth="1.2" />
+
+      {/* Indictment dossier stack on right of bench */}
+      <rect x="82" y="45" width="23" height="10" rx="1.8" fill="#FAF7F0" stroke="#1C1917" strokeWidth="1.3" />
+      <rect x="85" y="48" width="11" height="2.4" rx="0.8" fill="#B91C1C" />
+      <line x1="85" y1="52.5" x2="101" y2="52.5" stroke="#57534E" strokeWidth="1.2" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function PressMediaScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+      {/* Press room backdrop banner */}
+      <rect x="10" y="10" width="68" height="46" rx="4" fill="#F5EFE4" stroke="#E7DDD0" strokeWidth="1.2" />
+      <line x1="16" y1="18" x2="40" y2="18" stroke="#E7DDD0" strokeWidth="2.5" strokeLinecap="round" />
+      <line x1="16" y1="25" x2="32" y2="25" stroke="#E7DDD0" strokeWidth="2" strokeLinecap="round" />
+
+      {/* Camera flash starburst on upper right */}
+      <circle cx="96" cy="22" r="13" fill="#FEF3C7" opacity="0.85" />
+      <path
+        d="M96 11 L98.4 18.6 L106 21 L98.4 23.4 L96 31 L93.6 23.4 L86 21 L93.6 18.6 Z"
+        fill="#D97706"
+      />
+
+      {/* Faceless spokesperson behind press desk */}
+      <ellipse cx="36" cy="25" rx="6" ry="7.4" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.6" />
+      <rect x="33.5" y="32" width="5" height="4.2" fill="#E7D8C9" />
+      <path d="M20 57 C20 43, 27 36, 36 36 C45 36, 52 43, 52 57 Z" fill="#1C1917" />
+      <path d="M32 36.5 L36 44 L40 36.5 Z" fill="#FAF7F0" />
+      <path d="M36 41 L34.8 50 L36 52.5 L37.2 50 Z" fill="#B91C1C" />
+      {/* Gesturing hand */}
+      <path d="M47 45 L57 40" stroke="#1C1917" strokeWidth="4.6" strokeLinecap="round" />
+      <circle cx="58.5" cy="39.2" r="2.5" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Row of press microphones aimed at speaker */}
+      <line x1="48" y1="58" x2="54" y2="48" stroke="#1C1917" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="52" y="44" width="6" height="5" rx="1.4" fill="#B91C1C" stroke="#1C1917" strokeWidth="1.2" />
+
+      <line x1="58" y1="58" x2="62" y2="46" stroke="#1C1917" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="60" y="42" width="6" height="5" rx="1.4" fill="#D97706" stroke="#1C1917" strokeWidth="1.2" />
+
+      <line x1="68" y1="58" x2="70" y2="48" stroke="#1C1917" strokeWidth="1.8" strokeLinecap="round" />
+      <rect x="68" y="44" width="6" height="5" rx="1.4" fill="#047857" stroke="#1C1917" strokeWidth="1.2" />
+
+      {/* Press camera on right */}
+      <rect x="82" y="34" width="24" height="16" rx="3" fill="#292524" stroke="#1C1917" strokeWidth="1.4" />
+      <rect x="86" y="30.5" width="9" height="3.5" rx="1" fill="#57534E" />
+      <circle cx="94" cy="42" r="5.2" fill="#57534E" stroke="#FAF7F0" strokeWidth="1.3" />
+      <circle cx="94" cy="42" r="2.2" fill="#1C1917" />
+      <circle cx="102" cy="38" r="1.4" fill="#B91C1C" />
+
+      {/* Press desk & folded headline newspaper */}
+      <rect x="10" y="57" width="100" height="20" rx="3.5" fill="#44403C" />
+      <rect x="10" y="57" width="100" height="4.5" rx="2" fill="#292524" />
+
+      <rect x="76" y="61" width="28" height="14" rx="2" fill="#FAF7F0" stroke="#1C1917" strokeWidth="1.3" />
+      <rect x="79.5" y="64" width="14" height="3" rx="0.8" fill="#B91C1C" />
+      <line x1="79.5" y1="69.5" x2="100.5" y2="69.5" stroke="#57534E" strokeWidth="1.3" strokeLinecap="round" />
+      <line x1="79.5" y1="72.5" x2="95" y2="72.5" stroke="#A8A29E" strokeWidth="1.3" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function BusinessBoardScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#FAF7F0" stroke="#E7DDD0" strokeWidth="1.5" />
+
+      {/* Corporate skyline visible through left window */}
+      <rect x="10" y="10" width="32" height="42" rx="3" fill="#F5EFE4" stroke="#E7DDD0" strokeWidth="1.2" />
+      <rect x="14" y="24" width="8" height="28" fill="#E7DDD0" />
+      <rect x="24" y="16" width="10" height="36" fill="#D6CFC2" />
+      <rect x="35" y="28" width="5" height="24" fill="#E7DDD0" />
+
+      {/* Presentation whiteboard with growth chart */}
+      <rect x="52" y="10" width="56" height="38" rx="4" fill="#FFFFFF" stroke="#1C1917" strokeWidth="1.5" />
+      <line x1="58" y1="41" x2="102" y2="41" stroke="#A8A29E" strokeWidth="1.2" strokeLinecap="round" />
+      <rect x="61" y="33" width="6.5" height="8" rx="1.2" fill="#047857" opacity="0.7" />
+      <rect x="71" y="27" width="6.5" height="14" rx="1.2" fill="#047857" opacity="0.85" />
+      <rect x="81" y="21" width="6.5" height="20" rx="1.2" fill="#047857" />
+      <rect x="91" y="16" width="6.5" height="25" rx="1.2" fill="#D97706" />
+      {/* Upward growth arrow */}
+      <path
+        d="M61 30 L74 23 L84 18 L96 13"
+        stroke="#B91C1C"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path d="M91.5 13 H96 V17.5" stroke="#B91C1C" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+
+      {/* Faceless presenter standing beside chart */}
+      <ellipse cx="42" cy="24" rx="5.8" ry="7.2" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.5" />
+      <rect x="39.8" y="30.8" width="4.4" height="4" fill="#E7D8C9" />
+      <path d="M29 61 L32 41 C33 36, 37 34, 42 34 C47 34, 51 36, 52 41 L54 61 Z" fill="#1C1917" />
+      <path d="M38.5 34.5 L42 42 L45.5 34.5 Z" fill="#FAF7F0" />
+      <path d="M42 39.5 L40.9 48.5 L42 50.5 L43.1 48.5 Z" fill="#D97706" />
+      {/* Pointing arm toward presentation chart */}
+      <path d="M50 42 L61 34" stroke="#1C1917" strokeWidth="4.4" strokeLinecap="round" />
+      <circle cx="62.2" cy="33.2" r="2.3" fill="#E7D8C9" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Conference table */}
+      <rect x="10" y="59" width="100" height="19" rx="3.5" fill="#57534E" stroke="#1C1917" strokeWidth="1.3" />
+      <rect x="10" y="59" width="100" height="4.5" rx="2" fill="#292524" />
+      {/* Project binder & laptop on table */}
+      <path d="M74 59 L78 51 H94 L90 59 Z" fill="#292524" stroke="#1C1917" strokeWidth="1.2" strokeLinejoin="round" />
+      <rect x="52" y="55" width="16" height="4" rx="1" fill="#D97706" stroke="#1C1917" strokeWidth="1.1" />
+
+      {/* Foreground seated board member silhouette */}
+      <ellipse cx="22" cy="49" rx="4.8" ry="5.8" fill="#D6C5B3" stroke="#1C1917" strokeWidth="1.3" />
+      <path d="M12 78 L14 62 C15 58, 18 56, 22 56 C26 56, 29 58, 30 62 L32 78 Z" fill="#292524" />
+    </g>
+  );
+}
+
+function PrisonCellScene() {
+  return (
+    <g>
+      <rect x="2" y="2" width="116" height="80" rx="12" fill="#292524" stroke="#1C1917" strokeWidth="1.5" />
+
+      {/* Subtle cell wall stone joints */}
+      <line x1="10" y1="26" x2="72" y2="26" stroke="#44403C" strokeWidth="1" opacity="0.6" />
+      <line x1="10" y1="44" x2="110" y2="44" stroke="#44403C" strokeWidth="1" opacity="0.6" />
+      <line x1="36" y1="26" x2="36" y2="44" stroke="#44403C" strokeWidth="1" opacity="0.6" />
+
+      {/* High cell window with slanted beam of light */}
+      <polygon points="78,24 102,24 54,78 24,78" fill="#FEF3C7" opacity="0.14" />
+      <rect x="78" y="10" width="24" height="14" rx="2" fill="#FEF3C7" stroke="#1C1917" strokeWidth="1.5" />
+      <line x1="86" y1="10" x2="86" y2="24" stroke="#1C1917" strokeWidth="1.8" />
+      <line x1="94" y1="10" x2="94" y2="24" stroke="#1C1917" strokeWidth="1.8" />
+
+      {/* Prisoner bench */}
+      <rect x="18" y="58" width="52" height="5.5" rx="1.8" fill="#57534E" stroke="#1C1917" strokeWidth="1.3" />
+      <rect x="23" y="63.5" width="4.5" height="12.5" fill="#44403C" />
+      <rect x="60.5" y="63.5" width="4.5" height="12.5" fill="#44403C" />
+
+      {/* Faceless seated inmate silhouette */}
+      <ellipse cx="44" cy="31" rx="5.8" ry="7" fill="#D6C5B3" stroke="#1C1917" strokeWidth="1.5" />
+      <rect x="41.8" y="37.5" width="4.4" height="3.5" fill="#D6C5B3" />
+      <path
+        d="M31 58 L33 45 C34 41, 38 39, 44 39 C50 39, 54 41, 55 45 L57 58 Z"
+        fill="#D97706"
+        stroke="#1C1917"
+        strokeWidth="1.4"
+      />
+      {/* Seated legs */}
+      <path d="M35 58 L35 74 M53 58 L53 74" stroke="#1C1917" strokeWidth="5.2" strokeLinecap="round" />
+
+      {/* Foreground vertical iron prison bars */}
+      <g stroke="#1C1917" strokeWidth="3.2" strokeLinecap="round">
+        <line x1="16" y1="4" x2="16" y2="80" />
+        <line x1="34" y1="4" x2="34" y2="80" />
+        <line x1="52" y1="4" x2="52" y2="80" />
+        <line x1="70" y1="4" x2="70" y2="80" />
+        <line x1="88" y1="4" x2="88" y2="80" />
+        <line x1="106" y1="4" x2="106" y2="80" />
+      </g>
+      {/* Subtle metallic edge highlights on bars */}
+      <g stroke="#57534E" strokeWidth="0.9" opacity="0.7">
+        <line x1="17" y1="5" x2="17" y2="79" />
+        <line x1="35" y1="5" x2="35" y2="79" />
+        <line x1="53" y1="5" x2="53" y2="79" />
+        <line x1="71" y1="5" x2="71" y2="79" />
+        <line x1="89" y1="5" x2="89" y2="79" />
+        <line x1="107" y1="5" x2="107" y2="79" />
+      </g>
+      {/* Horizontal lock crossbar */}
+      <rect x="6" y="45" width="108" height="3.8" rx="1.2" fill="#1C1917" />
+      <rect x="6" y="45" width="108" height="1" fill="#57534E" opacity="0.65" />
+    </g>
+  );
+}
+
