@@ -11204,10 +11204,10 @@ export function resolveScandalEvent(state: GameState, optionId: string): GameSta
       mood = 'bad';
     }
   } else if (ev.kind === 'affair_pregnancy') {
+    char.children = [...(char.children ?? [])];
     if (optionId === 'acknowledge_child') {
       char.money -= 15000;
       const newborn = createChildForCharacter(char, ev.npcName);
-      char.children = [...(char.children ?? []), newborn];
       char.secretAffairs = char.secretAffairs.map((a) =>
         a.id === ev.affairId ? { ...a, hasSecretChild: true, heatRisk: clamp(a.heatRisk + 15, 0, 100) } : a
       );
@@ -11223,7 +11223,6 @@ export function resolveScandalEvent(state: GameState, optionId: string): GameSta
     } else if (optionId === 'secret_support') {
       char.money -= 35000;
       const newborn = createChildForCharacter(char, ev.npcName);
-      char.children = [...(char.children ?? []), newborn];
       char.secretAffairs = char.secretAffairs.map((a) =>
         a.id === ev.affairId ? { ...a, hasSecretChild: true, heatRisk: clamp(a.heatRisk + 30, 0, 100) } : a
       );
