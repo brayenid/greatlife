@@ -5664,13 +5664,21 @@ export function GameApp() {
                                   </div>
                                 </div>
                               </div>
-                              <div className="text-right shrink-0">
-                                <div className="font-semibold text-stone-900 tabular-nums">
-                                  {formatMoney(Math.round(val))}
+                              <div className="flex items-center gap-2 shrink-0">
+                                <div className="text-right">
+                                  <div className="font-semibold text-stone-900 tabular-nums">
+                                    {formatMoney(Math.round(val))}
+                                  </div>
+                                  <div className={`text-[10px] font-semibold tabular-nums ${pl >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                                    {pl >= 0 ? '+' : '-'}{formatMoney(Math.abs(Math.round(pl)))} ({plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%)
+                                  </div>
                                 </div>
-                                <div className={`text-[10px] font-semibold tabular-nums ${pl >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
-                                  {pl >= 0 ? '+' : '-'}{formatMoney(Math.abs(Math.round(pl)))} ({plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%)
-                                </div>
+                                <button
+                                  onClick={() => setGame((g) => (g ? tradeAsset(g, h.assetId, 'sell', h.units) : g))}
+                                  className="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold hover:border-rose-500 shrink-0"
+                                >
+                                  Cairkan
+                                </button>
                               </div>
                             </div>
                           );
@@ -5766,7 +5774,7 @@ export function GameApp() {
                               Ilegal di {country.name}
                             </div>
                           ) : (
-                            <div className="flex gap-2">
+                            <div className="flex gap-1.5">
                               <button
                                 onClick={() => setGame((g) => (g ? tradeAsset(g, asset.id, 'buy', 1) : g))}
                                 className="flex-1 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800"
@@ -5774,12 +5782,24 @@ export function GameApp() {
                                 Beli 1
                               </button>
                               <button
-                                onClick={() => setGame((g) => (g ? tradeAsset(g, asset.id, 'sell', 1) : g))}
-                                disabled={!holding || holding.units < 1}
+                                onClick={() =>
+                                  setGame((g) =>
+                                    g && holding ? tradeAsset(g, asset.id, 'sell', Math.min(1, holding.units)) : g
+                                  )
+                                }
+                                disabled={!holding || holding.units <= 0}
                                 className="flex-1 py-1.5 rounded-xl bg-stone-200 text-stone-800 text-xs font-semibold hover:bg-stone-300 disabled:opacity-40"
                               >
-                                Jual 1
+                                {holding && holding.units > 0 && holding.units < 1 ? 'Jual Sisa' : 'Jual 1'}
                               </button>
+                              {holding && holding.units > 0 && (
+                                <button
+                                  onClick={() => setGame((g) => (g ? tradeAsset(g, asset.id, 'sell', holding.units) : g))}
+                                  className="px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold hover:border-rose-500 shrink-0"
+                                >
+                                  Jual Semua
+                                </button>
+                              )}
                             </div>
                           )}
                         </div>
