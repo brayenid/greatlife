@@ -182,6 +182,7 @@ import {
   initiateSecretAffair,
   secretAffairAction,
   resolveScandalEvent,
+  executeLegacyVendetta,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -2918,6 +2919,67 @@ export function GameApp() {
                   {character.dynastyStigma && (
                     <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] text-rose-800">
                       <strong>Warisan Dosa Generasi:</strong> {character.dynastyStigma}
+                    </div>
+                  )}
+
+                  {(character.legacyVendettas ?? []).some((v) => !v.resolved) && (
+                    <div className="rounded-xl border border-rose-300 bg-rose-50/80 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-950">
+                          Dendam Lintas Generasi
+                        </span>
+                        <span className="text-[10px] text-rose-700 font-medium">Batas maks 2 generasi</span>
+                      </div>
+                      {(character.legacyVendettas ?? [])
+                        .filter((v) => !v.resolved)
+                        .map((v) => (
+                          <div key={v.id} className="rounded-lg bg-white border border-rose-200 p-2 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-stone-900 truncate">
+                                {v.targetName}{' '}
+                                <span className="font-normal text-stone-500">· {v.targetRole}</span>
+                              </span>
+                              <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 shrink-0 tabular-nums">
+                                Sisa {v.generationsLeft} Gen
+                              </span>
+                            </div>
+                            <div className="text-[10px] text-stone-600 leading-snug">
+                              <strong>Korban ({v.victimRelation}):</strong> {v.victimName} — {v.reason}
+                            </div>
+                            {character.age < 18 ? (
+                              <div className="text-[10px] text-amber-800 font-medium">
+                                Aksi pembalasan terbuka saat Anda mencapai usia 18 tahun.
+                              </div>
+                            ) : (
+                              <div className="flex flex-wrap gap-1">
+                                <button
+                                  onClick={() => setGame((g) => (g ? executeLegacyVendetta(g, v.id, 'legal_expose') : g))}
+                                  className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold hover:bg-stone-800 tabular-nums"
+                                >
+                                  Seret ke Hukum ($12K)
+                                </button>
+                                <button
+                                  onClick={() => setGame((g) => (g ? executeLegacyVendetta(g, v.id, 'ruin_empire') : g))}
+                                  className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold tabular-nums"
+                                >
+                                  Hancurkan Karier ($25K)
+                                </button>
+                                <button
+                                  onClick={() => setGame((g) => (g ? executeLegacyVendetta(g, v.id, 'blood_revenge') : g))}
+                                  className="px-2 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold hover:bg-[#991B1B] tabular-nums"
+                                >
+                                  Balas Berdarah ($45K)
+                                </button>
+                                <button
+                                  onClick={() => setGame((g) => (g ? executeLegacyVendetta(g, v.id, 'forgive') : g))}
+                                  className="px-2 py-1 rounded-lg bg-stone-100 text-stone-700 text-[10px] font-medium hover:bg-stone-200"
+                                >
+                                  Maafkan
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
                     </div>
                   )}
 

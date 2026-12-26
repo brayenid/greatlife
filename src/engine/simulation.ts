@@ -1456,6 +1456,7 @@ export function advanceTime(state: GameState): GameState {
       };
     }
     if (pTick.assassinatedByRival) {
+      nextState.character.killedByRivalName = pTick.attackerName ?? 'Rival Politik Misterius';
       rivalAssassinationCause = `Tewas dalam upaya pembunuhan terencana yang didalangi rival politik (${pTick.attackerName ?? 'pihak tak dikenal'}).`;
     }
 
@@ -3462,6 +3463,46 @@ export function continueAsHeir(state: GameState, childId?: string): GameState {
     ];
   } else if (state.character.criminalRecord) {
     nextState.character.dynastyStigma = `Nama keluarga membawa bayang-bayang kasus hukum ${state.character.name}.`;
+  }
+
+  // Inherit Generational Vendettas (max 2 generations: Orang Tua -> Kakek/Nenek, then expires)
+  const inheritedVendettas = (state.character.legacyVendettas ?? [])
+    .filter((v) => !v.resolved && v.generationsLeft > 1)
+    .map((v) => ({
+      ...v,
+      generationsLeft: v.generationsLeft - 1,
+      victimRelation: 'Kakek/Nenek' as 'Orang Tua' | 'Kakek/Nenek',
+      targetName: v.targetName.startsWith('Klan ') ? v.targetName : `Klan ${v.targetName}`,
+    }));
+
+  if (state.character.killedByRivalName) {
+    inheritedVendettas.unshift({
+      id: `vnd_${uid()}`,
+      targetName: state.character.killedByRivalName,
+      targetRole: 'Dalang Pembunuhan Pendahulu',
+      victimName: state.character.name,
+      victimRelation: 'Orang Tua',
+      reason: `Dalang pembunuhan terencana terhadap orang tua Anda (${state.character.name}).`,
+      generationsLeft: 2,
+    });
+  } else {
+    const topHostileRival = (state.character.activeRivals ?? [])
+      .filter((r) => r.isAlive && r.hostility >= 65)
+      .sort((a, b) => b.hostility - a.hostility)[0];
+    if (topHostileRival) {
+      inheritedVendettas.unshift({
+        id: `vnd_${uid()}`,
+        targetName: topHostileRival.name,
+        targetRole: topHostileRival.role,
+        victimName: state.character.name,
+        victimRelation: 'Orang Tua',
+        reason: `Rival bebuyutan yang meneror dan menjatuhkan orang tua Anda (${state.character.name}).`,
+        generationsLeft: 2,
+      });
+    }
+  }
+  if (inheritedVendettas.length > 0) {
+    nextState.character.legacyVendettas = inheritedVendettas.slice(0, 3);
   }
 
   // Hydrate heir's actual parents from the deceased previous-generation character
@@ -11088,4 +11129,104 @@ export function resolveScandalEvent(state: GameState, optionId: string): GameSta
     ],
   };
 }
+
+export function executeLegacyVendetta(
+  state: GameState,
+  vendettaId: string,
+  method: 'legal_expose' | 'ruin_empire' | 'blood_revenge' | 'forgive'
+): GameState {
+  const char0 = state.character;
+  if (char0.age < 18) {
+    return { ...state, lastActionFeedback: 'Anda baru bisa menuntaskan pembalasan dendam keluarga mulai usia 18 tahun.' };
+  }
+  const list = (char0.legacyVendettas ?? []).map((v) => ({ ...v }));
+  const idx = list.findIndex((v) => v.id === vendettaId && !v.resolved);
+  if (idx < 0) return state;
+
+  const v = list[idx];
+  const char = { ...char0, legacyVendettas: list };
+  let msg = '';
+  let mood: 'good' | 'bad' | 'neutral' = 'neutral';
+
+  if (method === 'forgive') {
+    v.resolved = true;
+    char.publicEthics = clamp((char.publicEthics ?? 75) + 10, 0, 100);
+    char.stress = clamp(char.stress - 8, 0, 100);
+    char.happiness = clamp(char.happiness + 6, 0, 100);
+    msg = `Anda memilih memaafkan ${v.targetName} dan memutus rantai dendam ${v.victimRelation} (${v.victimName}). Etika +10, Stres -8.`;
+    mood = 'good';
+  } else if (method === 'legal_expose') {
+    const cost = 12000;
+    if (char.money < cost) return { ...state, lastActionFeedback: `Dana investigasi hukum tidak cukup (butuh $${cost.toLocaleString()}).` };
+    char.money -= cost;
+    const odds = clamp(0.4 + (char.smarts * 0.35 + char.reputation * 0.35) / 140, 0.35, 0.88);
+    if (Math.random() < odds) {
+      v.resolved = true;
+      char.reputation = clamp(char.reputation + 12, 0, 100);
+      char.prestige = clamp((char.prestige ?? 10) + 10, 0, 100);
+      char.happiness = clamp(char.happiness + 15, 0, 100);
+      msg = `KEADILAN TEGAK! Bukti kejahatan ${v.targetName} terhadap ${v.victimRelation} Anda (${v.victimName}) terbongkar di pengadilan! Rep +12, Prestise +10, Bahagia +15.`;
+      mood = 'good';
+    } else {
+      char.stress = clamp(char.stress + 8, 0, 100);
+      msg = `Gugatan hukum terhadap ${v.targetName} kandas karena pengaruh kuat mereka (-$${cost.toLocaleString()}). Anda bisa mencoba lagi.`;
+      mood = 'bad';
+    }
+  } else if (method === 'ruin_empire') {
+    const cost = 25000;
+    if (char.money < cost) return { ...state, lastActionFeedback: `Dana operasi penghancuran karier/bisnis tidak cukup (butuh $${cost.toLocaleString()}).` };
+    char.money -= cost;
+    const odds = clamp(0.45 + (char.reputation * 0.4 + char.smarts * 0.25) / 130, 0.4, 0.9);
+    if (Math.random() < odds) {
+      v.resolved = true;
+      char.prestige = clamp((char.prestige ?? 10) + 12, 0, 100);
+      char.happiness = clamp(char.happiness + 14, 0, 100);
+      char.heat = clamp(char.heat + 6, 0, 100);
+      msg = `DENDAM TERBALAS! Anda menghancurkan karier dan aset ${v.targetName} demi membalas ${v.victimRelation} (${v.victimName})! Prestise +12, Bahagia +14, Heat +6.`;
+      mood = 'good';
+    } else {
+      char.heat = clamp(char.heat + 8, 0, 100);
+      char.stress = clamp(char.stress + 10, 0, 100);
+      msg = `Serangan Anda dipatahkan ${v.targetName} (-$${cost.toLocaleString()}, Heat +8). Dendam belum tuntas!`;
+      mood = 'bad';
+    }
+  } else {
+    const cost = 45000;
+    if (char.money < cost) return { ...state, lastActionFeedback: `Dana perantara bawah tanah tidak cukup (butuh $${cost.toLocaleString()}).` };
+    char.money -= cost;
+    const odds = clamp(0.68 + (char.underworldCred ?? 0) * 0.002, 0.65, 0.92);
+    char.heat = clamp(char.heat + 24, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 75) - 22, 0, 100);
+    if (Math.random() < odds) {
+      v.resolved = true;
+      char.happiness = clamp(char.happiness + 18, 0, 100);
+      char.stress = clamp(char.stress - 12, 0, 100);
+      msg = `BALAS DENDAM BERDARAH TUNTAS! ${v.targetName} disingkirkan secara permanen demi ${v.victimRelation} (${v.victimName}). Bahagia +18, namun Heat +24 & Etika -22!`;
+      mood = 'good';
+    } else {
+      char.stress = clamp(char.stress + 14, 0, 100);
+      msg = `Operasi bawah tanah terhadap ${v.targetName} gagal dan meninggalkan jejak mencurigakan (-$${cost.toLocaleString()}, Heat +24)!`;
+      mood = 'bad';
+    }
+  }
+
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'politics',
+        title: `Dendam Generasi: ${v.targetName}`,
+        detail: msg,
+        mood,
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
 

@@ -693,6 +693,20 @@ export interface CharacterState {
   // Personal Businesses (outside main career) & Secret Affairs / Hot Scandals
   personalBusinesses?: PersonalBusiness[];
   secretAffairs?: SecretAffair[];
+  // Generational Vendetta / Blood Feud (bounded by generationsLeft)
+  killedByRivalName?: string;
+  legacyVendettas?: LegacyVendetta[];
+}
+
+export interface LegacyVendetta {
+  id: string;
+  targetName: string;
+  targetRole: string;
+  victimName: string;
+  victimRelation: 'Orang Tua' | 'Kakek/Nenek';
+  reason: string;
+  generationsLeft: number; // max 2 generations (1 = hanya generasi ini, 2 = bisa turun ke cucu)
+  resolved?: boolean;
 }
 
 export interface PersonalBusiness {
