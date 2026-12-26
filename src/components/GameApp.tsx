@@ -2382,112 +2382,100 @@ export function GameApp() {
                 const crimes = (['petty', 'fraud', 'bribe_scheme', 'launder'] as const).map((k) =>
                   getCrimeEligibility(game, k)
                 );
+                const statusLabel =
+                  jTier === 'high_official'
+                    ? 'Pejabat Tinggi'
+                    : jTier === 'wealthy'
+                      ? 'Kelas Atas'
+                      : 'Warga Biasa';
                 return (
-                  <div className="space-y-3">
+                  <div className="space-y-2.5">
                     {character.age < 18 ? (
-                      <div className="bg-white rounded-2xl border border-stone-200 p-4 text-xs text-stone-700">
+                      <div className="bg-white rounded-xl border border-stone-200 p-4 text-xs text-stone-600">
                         Halaman <strong>Dunia Gelap</strong> terbuka mulai usia <strong>18 tahun</strong>.
                       </div>
                     ) : (
                       <>
-                        <div className="bg-stone-900 text-[#FAF7F0] rounded-2xl p-4 space-y-3 border border-stone-800">
-                          <div className="flex items-start justify-between gap-2">
-                            <div>
-                              <span className="text-[10px] font-semibold uppercase tracking-widest text-rose-400">
-                                Jaringan Bawah Tanah
-                              </span>
-                              <h2 className="text-base font-semibold">Dunia Gelap & Status Hukum</h2>
+                        {/* Compact Status & Contact Bar */}
+                        <div className="bg-white rounded-2xl p-3.5 border border-stone-200 shadow-2xs space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                              <h2 className="text-sm font-semibold text-stone-900">Dunia Gelap</h2>
+                              <p className="text-[11px] text-stone-500">
+                                Status Hukum: <span className="font-medium text-stone-700">{statusLabel}</span> · Heat{' '}
+                                <span className="font-medium text-rose-700">{character.heat}%</span>
+                              </p>
                             </div>
-                            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-800 text-amber-200 border border-stone-700 whitespace-nowrap shrink-0">
-                              {jTier === 'high_official'
-                                ? 'Pejabat Tinggi'
-                                : jTier === 'wealthy'
-                                  ? 'Kelas Atas'
-                                  : 'Warga Biasa'}
+                            <button
+                              disabled={contactSt.blocked || (character.prisonYearsLeft ?? 0) > 0}
+                              onClick={() => setGame((g) => (g ? buildUnderworldContact(g) : g))}
+                              className="px-3 py-1.5 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-medium whitespace-nowrap shrink-0 disabled:opacity-45 transition"
+                            >
+                              {contactSt.blocked ? `Jeda · ${contactSt.availableLabel}` : '+ Cari Kontak'}
+                            </button>
+                          </div>
+
+                          <div className="flex items-center gap-2.5">
+                            <span className="text-[11px] font-medium text-stone-600 whitespace-nowrap">Koneksi</span>
+                            <div className="flex-1 h-2 rounded-full bg-stone-100 overflow-hidden">
+                              <div className="h-full bg-stone-900 rounded-full transition-all" style={{ width: `${cred}%` }} />
+                            </div>
+                            <span className="text-[11px] font-semibold text-stone-800 tabular-nums whitespace-nowrap">
+                              {cred}/100
                             </span>
                           </div>
-                          <p className="text-[11px] text-stone-300 leading-relaxed">
-                            {jTier === 'high_official'
-                              ? 'Status Pejabat Tinggi memberi peluang lobi kekuasaan jika tertangkap, tetapi kegagalan berujung OTT, pemakzulan & skandal nasional.'
-                              : jTier === 'wealthy'
-                                ? 'Status Kelas Atas memungkinkan menyewa pengacara elit untuk menghindari penjara dengan biaya jaminan besar.'
-                                : 'Sebagai Warga Biasa, tertangkap aparat langsung berujung vonis penjara penuh & catatan kriminal.'}
-                          </p>
-                          <div className="space-y-1">
-                            <div className="flex justify-between text-[11px]">
-                              <span className="text-stone-300">Koneksi Bawah Tanah</span>
-                              <span className="font-semibold text-amber-300">{cred}/100 · Heat {character.heat}%</span>
-                            </div>
-                            <div className="h-2 rounded-full bg-stone-800 overflow-hidden">
-                              <div className="h-full bg-rose-500 transition-all" style={{ width: `${cred}%` }} />
-                            </div>
-                          </div>
-                          <button
-                            disabled={contactSt.blocked || (character.prisonYearsLeft ?? 0) > 0}
-                            onClick={() => setGame((g) => (g ? buildUnderworldContact(g) : g))}
-                            className="w-full py-2 px-3 rounded-xl bg-rose-700 hover:bg-rose-600 text-white text-xs font-semibold disabled:opacity-45 transition"
-                          >
-                            {contactSt.blocked
-                              ? `Cari Kontak Bawah Tanah · Jeda (${contactSt.availableLabel})`
-                              : 'Cari Kontak Bawah Tanah (+12–18 Koneksi · Heat +3, Etika -4)'}
-                          </button>
                         </div>
 
-                        <div className="space-y-2">
+                        {/* Distilled Crime List */}
+                        <div className="bg-white rounded-2xl border border-stone-200 divide-y divide-stone-100 overflow-hidden shadow-2xs">
                           {crimes.map((cr) => {
                             const actSt = getActionStatus(game, `crime:${cr.id}`, 1);
                             const disabled = !cr.unlocked || actSt.blocked || (character.prisonYearsLeft ?? 0) > 0;
                             return (
                               <div
                                 key={cr.id}
-                                className={`rounded-2xl border p-3 space-y-2 ${
-                                  cr.unlocked
-                                    ? 'bg-white border-stone-200'
-                                    : 'bg-stone-100/80 border-stone-200 opacity-80'
-                                }`}
+                                className={`p-3 space-y-2 ${cr.unlocked ? '' : 'bg-stone-50/70'}`}
                               >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div>
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-900 text-white whitespace-nowrap">
-                                        Lv.{cr.level}
-                                      </span>
-                                      <h3 className="text-xs font-semibold text-stone-900">{cr.title}</h3>
-                                    </div>
-                                    <p className="text-[11px] text-stone-600 mt-0.5">{cr.desc}</p>
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-100 text-stone-700 whitespace-nowrap shrink-0">
+                                      Lv.{cr.level}
+                                    </span>
+                                    <span className={`text-xs font-semibold truncate ${cr.unlocked ? 'text-stone-900' : 'text-stone-500'}`}>
+                                      {cr.title}
+                                    </span>
                                   </div>
-                                  <span className="text-[11px] font-semibold text-emerald-800 whitespace-nowrap shrink-0">
+                                  <span className="text-xs font-semibold text-emerald-700 tabular-nums whitespace-nowrap shrink-0">
                                     {cr.payLabel}
                                   </span>
                                 </div>
 
                                 {!cr.unlocked ? (
-                                  <div className="text-[11px] font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5">
-                                    Terkunci · Syarat: {cr.requirement}
+                                  <div className="text-[11px] text-stone-500">
+                                    Terkunci · {cr.requirement}
+                                  </div>
+                                ) : actSt.blocked ? (
+                                  <div className="text-[11px] font-medium text-stone-500">
+                                    Jeda · tersedia {actSt.availableLabel}
                                   </div>
                                 ) : (
-                                  <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                                  <div className="grid grid-cols-2 gap-1.5">
                                     <button
                                       disabled={disabled}
                                       onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id, false) : g))}
-                                      className="p-2 rounded-xl bg-rose-50 border border-rose-300 hover:border-rose-700 text-left disabled:opacity-45 transition"
+                                      className="py-1.5 px-2.5 rounded-lg bg-rose-50 border border-rose-200 hover:border-rose-500 text-left disabled:opacity-45 transition flex items-center justify-between gap-1"
                                     >
-                                      <div className="text-[11px] font-semibold text-rose-900">Main Sendiri</div>
-                                      <div className="text-[10px] text-rose-700">100% hasil · Heat +{cr.heat}</div>
+                                      <span className="text-[11px] font-semibold text-rose-900">Langsung</span>
+                                      <span className="text-[10px] text-rose-700 whitespace-nowrap">Heat +{cr.heat}</span>
                                     </button>
                                     <button
                                       disabled={disabled}
                                       onClick={() => setGame((g) => (g ? performActiveCrime(g, cr.id, true) : g))}
-                                      className="p-2 rounded-xl bg-[#FAF7F0] border border-stone-300 hover:border-stone-800 text-left disabled:opacity-45 transition"
+                                      className="py-1.5 px-2.5 rounded-lg bg-[#FAF7F0] border border-stone-200 hover:border-stone-700 text-left disabled:opacity-45 transition flex items-center justify-between gap-1"
                                     >
-                                      <div className="text-[11px] font-semibold text-stone-900">Pakai Perantara</div>
-                                      <div className="text-[10px] text-stone-600">-25% hasil · Risiko & Heat turun</div>
+                                      <span className="text-[11px] font-semibold text-stone-800">Perantara</span>
+                                      <span className="text-[10px] text-stone-500 whitespace-nowrap">-25% · Aman</span>
                                     </button>
-                                  </div>
-                                )}
-                                {actSt.blocked && cr.unlocked && (
-                                  <div className="text-[10px] font-semibold text-stone-500">
-                                    Jeda · tersedia {actSt.availableLabel}
                                   </div>
                                 )}
                               </div>
