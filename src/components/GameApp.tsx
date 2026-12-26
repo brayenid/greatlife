@@ -6067,7 +6067,11 @@ export function GameApp() {
             <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-stone-300 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
               <div className="bg-[#1C1917] text-[#FAF7F0] px-4 py-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-widest text-amber-200">
-                  {game.pendingPoliticalOffer.kind === 'minister' ? 'Panggilan Istana' : 'Pinangan Pilpres'}
+                  {game.pendingPoliticalOffer.kind === 'minister'
+                    ? 'Panggilan Istana'
+                    : game.pendingPoliticalOffer.kind === 'mayor_running_mate'
+                      ? 'Pinangan Pilkada Kota'
+                      : 'Pinangan Pilpres'}
                 </span>
                 <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-stone-800 text-stone-200">
                   Tawaran Khusus
@@ -6084,12 +6088,16 @@ export function GameApp() {
                     <div className="text-xs font-medium">
                       {game.pendingPoliticalOffer.kind === 'minister'
                         ? 'A. Terima & Dilantik Jadi Menteri'
-                        : 'A. Terima Pinangan & Maju Pemilu Cawapres'}
+                        : game.pendingPoliticalOffer.kind === 'mayor_running_mate'
+                          ? 'A. Terima Pinangan & Maju Wakil Wali Kota'
+                          : 'A. Terima Pinangan & Maju Pemilu Cawapres'}
                     </div>
                     <div className="text-[11px] text-stone-300 mt-0.5">
                       {game.pendingPoliticalOffer.kind === 'minister'
                         ? 'Langsung menjabat di kabinet tanpa pemilu (+Rep 8).'
-                        : 'Masuk kontestasi Pemilu Wakil Presiden dengan bonus dukungan koalisi.'}
+                        : game.pendingPoliticalOffer.kind === 'mayor_running_mate'
+                          ? 'Masuk kontestasi Pilkada sebagai Calon Wakil Wali Kota dengan dukungan koalisi.'
+                          : 'Masuk kontestasi Pemilu Wakil Presiden dengan bonus dukungan koalisi.'}
                     </div>
                   </button>
                   <button
@@ -6099,7 +6107,9 @@ export function GameApp() {
                     <div className="text-xs font-medium">
                       {game.pendingPoliticalOffer.kind === 'minister'
                         ? 'B. Terima dengan Syarat Independensi'
-                        : 'B. Terima & Minta Dukungan Dana Kampanye (+$15.000)'}
+                        : game.pendingPoliticalOffer.kind === 'mayor_running_mate'
+                          ? 'B. Terima & Minta Dukungan Dana Pilkada (+$15.000)'
+                          : 'B. Terima & Minta Dukungan Dana Kampanye (+$15.000)'}
                     </div>
                     <div className="text-[11px] text-stone-600 mt-0.5">
                       {game.pendingPoliticalOffer.kind === 'minister'
