@@ -4272,6 +4272,15 @@ function applyEthicsCareerSanction(
   const careerLabel = def?.name ?? 'Instansi';
 
   if (nextEthics < 35) {
+    if (char.careerId === 'politician') {
+      char.reputation = clamp(char.reputation - 12, 0, 100);
+      char.approvalRating = clamp((char.approvalRating ?? 55) - 12, 0, 100);
+      char.impeachmentRisk = clamp((char.impeachmentRisk ?? 0) + 22, 0, 100);
+      return {
+        sanctionNote: ` KRISIS ETIK (${careerLabel}): Etika publik anjlok akibat ${reason}! Desakan pemakzulan meningkat (Acceptance -12, Risiko Pemakzulan +22%).`,
+        mood: 'bad',
+      };
+    }
     char.previousCareers = Array.from(new Set([...char.previousCareers, char.careerId]));
     char.careerId = 'unemployed';
     char.careerTier = 0;
@@ -6109,8 +6118,13 @@ export function respondSocialInteraction(
       char.stress = clamp(char.stress + 3, 0, 100);
       let extra = '';
       if (ctx.highScrutiny) {
-        const { sanctionNote } = applyEthicsCareerSanction(char, 8, `menerima endorse komersial (${item.fromHandle})`);
-        extra = sanctionNote;
+        char.publicEthics = clamp((char.publicEthics ?? 85) - 5, 0, 100);
+        char.reputation = clamp(char.reputation - 3, 0, 100);
+        char.heat = clamp(char.heat + 3, 0, 100);
+        if (char.careerId === 'politician' && char.approvalRating !== undefined) {
+          char.approvalRating = clamp(char.approvalRating - 4, 0, 100);
+        }
+        extra = ` Sorotan Etik: Publik mengkritik pejabat/aparat yang menerima endorse komersial (Etika -5, Rep -3, Heat +3).`;
       } else if (sm.followers >= 1000 && (sm.activeBrandDeals ?? []).length < 3) {
         const tier = sm.followers >= 150000 ? 'ambassador' : sm.followers >= 25000 ? 'nasional' : 'umkm';
         const annualPay = Math.round(pay * (tier === 'ambassador' ? 1.8 : tier === 'nasional' ? 1.3 : 0.9));

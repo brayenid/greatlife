@@ -4275,49 +4275,49 @@ export function GameApp() {
                   const selectedDyn = selectedTycoonId ? allDynasties.find((d) => d.id === selectedTycoonId) ?? null : null;
                   return (
                     <div className="space-y-2.5">
-                      {/* Kartu Net Worth & Peringkat Anda */}
-                      <div className="bg-stone-900 text-[#FAF7F0] rounded-2xl p-3.5 space-y-2">
+                      {/* Kartu Net Worth & Peringkat Anda (Light Editorial Theme) */}
+                      <div className="bg-white border border-stone-200 rounded-2xl p-3 space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[10px] font-semibold uppercase tracking-widest text-amber-300">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-stone-500">
                             Apex / Forbes Wealth Index
                           </span>
-                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-amber-200 tabular-nums">
+                          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 tabular-nums">
                             #{rankData.playerRank} {forbesScope === 'national' ? 'Nasional' : 'Global'} · #{globalData.playerRank} Dunia
                           </span>
                         </div>
-                        <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline justify-between gap-2 bg-[#FAF7F0] border border-stone-200 rounded-xl px-3 py-2">
                           <div>
-                            <div className="text-[10px] text-stone-400">Total Net Worth Anda</div>
-                            <div className="text-xl font-semibold text-white tabular-nums">
+                            <div className="text-[10px] text-stone-500">Total Net Worth Anda</div>
+                            <div className="text-lg font-semibold text-stone-900 tabular-nums">
                               {formatMoney(rankData.playerNetWorth)}
                             </div>
                           </div>
                           {rankData.gapToNext !== null ? (
-                            <div className="text-right text-[10px] text-stone-300 tabular-nums">
+                            <div className="text-right text-[10px] text-stone-500 tabular-nums">
                               <div>Ke Peringkat #{rankData.playerRank - 1}</div>
-                              <div className="font-semibold text-amber-300">+{formatMoney(rankData.gapToNext)}</div>
+                              <div className="font-semibold text-emerald-800">+{formatMoney(rankData.gapToNext)}</div>
                             </div>
                           ) : (
-                            <span className="text-[11px] font-semibold text-amber-300">👑 #1 Terkaya!</span>
+                            <span className="text-[11px] font-semibold text-amber-700">👑 #1 Terkaya!</span>
                           )}
                         </div>
                         {/* Aksi Dunia Elit */}
-                        <div className="grid grid-cols-3 gap-1.5 pt-1">
+                        <div className="grid grid-cols-3 gap-1.5">
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'global_forum') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-center transition"
+                            className="px-2 py-1.5 rounded-lg bg-[#FAF7F0] border border-stone-200 hover:border-stone-500 text-stone-800 text-[10px] font-semibold text-center transition"
                           >
                             Forum Global ($15K)
                           </button>
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'philanthropy') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-emerald-700/80 hover:bg-emerald-700 text-[10px] font-semibold text-center transition"
+                            className="px-2 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 hover:border-emerald-500 text-emerald-900 text-[10px] font-semibold text-center transition"
                           >
                             Filantropi (-Heat)
                           </button>
                           <button
                             onClick={() => setGame((g) => (g ? forbesEliteAction(g, 'political_patron') : g))}
-                            className="px-2 py-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-600 text-[10px] font-semibold text-center transition"
+                            className="px-2 py-1.5 rounded-lg bg-amber-50 border border-amber-200 hover:border-amber-500 text-amber-950 text-[10px] font-semibold text-center transition"
                           >
                             Patron Politik ($40K)
                           </button>
