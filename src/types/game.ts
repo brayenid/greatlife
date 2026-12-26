@@ -563,6 +563,7 @@ export interface FriendState {
   rebelliousness?: number; // 0-100 kecenderungan nakal/ikut bolos
   fertility?: number; // 0-100 tingkat kesuburan
   isOfficialContact?: boolean; // kontak pejabat/bawahan saat menjabat
+  isVipColleague?: boolean; // tokoh penting (Presiden, Gubernur, Menteri, Konglomerat, dll)
   relationshipStatus?: 'single' | 'dating' | 'married';
   partnerName?: string;
   lastInteractedYear?: number;
@@ -689,6 +690,55 @@ export interface CharacterState {
   lastPartyCongressYear?: number;
   kpkStage?: 0 | 1 | 2; // 0=aman, 1=klarifikasi/penyelidikan, 2=tersangka/ancaman OTT
   impeachmentRisk?: number; // 0-100
+  // Personal Businesses (outside main career) & Secret Affairs / Hot Scandals
+  personalBusinesses?: PersonalBusiness[];
+  secretAffairs?: SecretAffair[];
+}
+
+export interface PersonalBusiness {
+  id: string;
+  typeId: 'cafe' | 'clinic' | 'agency' | 'contractor' | 'energy';
+  name: string;
+  sectorLabel: string;
+  level: 1 | 2 | 3;
+  investedCapital: number;
+  valuation: number;
+  lastNetProfit: number;
+  managedByPro: boolean;
+  blindTrust?: boolean;
+  foundedYear: number;
+}
+
+export interface SecretAffair {
+  id: string;
+  npcId?: string;
+  name: string;
+  roleLabel: string;
+  closeness: number; // 0-100
+  heatRisk: number; // 0-100 risiko bocor jadi skandal panas
+  startedYear: number;
+  lastSeenYear: number;
+  isVip?: boolean;
+}
+
+export interface PendingScandalEvent {
+  id: string;
+  kind: 'npc_advance' | 'hot_scandal_leak' | 'extortion';
+  year: number;
+  badge: string;
+  title: string;
+  description: string;
+  npcId?: string;
+  npcName: string;
+  npcRole: string;
+  affairId?: string;
+  isVip?: boolean;
+  options: {
+    id: string;
+    label: string;
+    hint: string;
+    tone?: 'primary' | 'danger' | 'neutral';
+  }[];
 }
 
 export type PartyRank = 'none' | 'member' | 'dpd' | 'sekjen' | 'ketum';
@@ -863,13 +913,20 @@ export interface ObituarySummary {
 }
 
 export interface CashFlowBreakdown {
+  year?: number;
+  age?: number;
+  openingBalance?: number;
+  closingBalance?: number;
   grossSalary: number;
   taxPaid: number;
   netSalary: number;
   sideHustleIncome: number;
   investmentYield: number;
+  businessNet?: number;
   parentAllowance: number;
   livingCost: number;
+  assetMaintenance?: number;
+  otherNetDelta?: number; // transaksi aksi/event/belanja/denda di luar pos rutin
   netCashFlow: number;
 }
 
@@ -965,12 +1022,14 @@ export interface GameState {
   marketHistory: Record<string, number[]>;
   portfolio: PortfolioHolding[];
   lastCashFlow?: CashFlowBreakdown;
+  cashFlowHistory?: CashFlowBreakdown[];
   activeEvent: GameEvent | null;
   activeEventExpiresYear?: number;
   activeCrisis: ActiveCrisis | null;
   activeCase?: ActiveCase | null;
   pendingPoliticalOffer?: PendingPoliticalOffer | null;
   pendingPoliticalDecision?: PoliticalDecisionEvent | null;
+  pendingScandalEvent?: PendingScandalEvent | null;
   pendingMediaInvite?: MediaShowInvite | null;
   pendingMilestone?: MilestoneInfo | null;
   news?: NewsArticle[];

@@ -93,6 +93,13 @@ import {
   tickPoliticalDynamicsYearly,
 } from '@/engine/politicalMechanics';
 import {
+  canNetworkVipColleague,
+  generateVipColleague,
+  PERSONAL_BUSINESS_CATALOG,
+  tickPersonalBusinessesYearly,
+  tickScandalsYearly,
+} from '@/engine/businessAndScandal';
+import {
   ActiveCrisis,
   ActiveResearchGrant,
   BookGenre,
@@ -100,6 +107,7 @@ import {
   CampaignPromiseKey,
   CareerAction,
   CareerDefinition,
+  PersonalBusiness,
   StateBudget,
   CareerId,
   CareerTransitionRule,
@@ -145,7 +153,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     name: 'Jualan Online & Reseller',
     description: 'Menjual barang tren di marketplace tanpa modal besar.',
     minAge: 14,
-    payRange: [600, 1800],
+    payRange: [250, 750],
     stressRange: [2, 5],
     smartsGain: [1, 2],
   },
@@ -154,7 +162,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     name: 'Konten Kreator / Streamer',
     description: 'Membuat video pendek atau live streaming. Peluang viral!',
     minAge: 14,
-    payRange: [400, 3200],
+    payRange: [180, 1100],
     stressRange: [3, 6],
     reputationGain: [2, 6],
   },
@@ -164,7 +172,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     description: 'Mengajar siswa sekolah di waktu luang.',
     minAge: 16,
     minSmarts: 50,
-    payRange: [1200, 2800],
+    payRange: [450, 1100],
     stressRange: [2, 5],
     smartsGain: [1, 3],
     reputationGain: [1, 3],
@@ -175,7 +183,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     description: 'Mengerjakan proyek web/desain untuk klien luar negeri.',
     minAge: 16,
     minSmarts: 60,
-    payRange: [2000, 5500],
+    payRange: [800, 2100],
     stressRange: [4, 8],
     smartsGain: [2, 4],
   },
@@ -184,7 +192,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     name: 'Ojek Online / Kurir Paket',
     description: 'Kerja fleksibel di jalanan dengan penghasilan harian.',
     minAge: 17,
-    payRange: [1500, 3200],
+    payRange: [550, 1200],
     stressRange: [4, 7],
   },
   {
@@ -193,7 +201,7 @@ export const SIDE_HUSTLES: SideHustle[] = [
     description: 'Menjual tiket/dokumen jalur belakang. Cepat cair, tapi ilegal.',
     minAge: 16,
     isIllegal: true,
-    payRange: [2500, 7000],
+    payRange: [1100, 2800],
     stressRange: [5, 9],
     heatGain: [6, 14],
   },
@@ -1401,6 +1409,7 @@ export function advanceTime(state: GameState): GameState {
     activeCase: state.activeCase && state.activeCase.careerId === nextChar.careerId ? state.activeCase : null,
     pendingPoliticalOffer: state.pendingPoliticalOffer ?? null,
     pendingPoliticalDecision: state.pendingPoliticalDecision ?? null,
+    pendingScandalEvent: state.pendingScandalEvent ?? null,
     currentMood: nextChar.stress > 75 || nextChar.heat > 65 ? 'tense' : 'neutral',
   };
 
@@ -1420,10 +1429,14 @@ export function advanceTime(state: GameState): GameState {
   }
 
   let rivalAssassinationCause: string | null = null;
+  let yearlyAssetMaint = 0;
+  let yearlyBusinessNet = 0;
+
   if (!isQuarter || nextQuarter === 1) {
     const pTick = tickPowerSystemsYearly(nextState.character, nextState.countries[nextState.character.countryId], nextYear);
     if (pTick.moneyDelta !== 0) {
       nextState.character.money += pTick.moneyDelta;
+      yearlyAssetMaint = pTick.moneyDelta;
     }
     if (pTick.notes.length > 0) {
       nextState = {
@@ -1444,6 +1457,33 @@ export function advanceTime(state: GameState): GameState {
     }
     if (pTick.assassinatedByRival) {
       rivalAssassinationCause = `Tewas dalam upaya pembunuhan terencana yang didalangi rival politik (${pTick.attackerName ?? 'pihak tak dikenal'}).`;
+    }
+
+    // Personal Businesses (outside main career) annual profit/loss
+    const bizTick = tickPersonalBusinessesYearly(
+      nextState.character,
+      nextState.countries[nextState.character.countryId]
+    );
+    if (bizTick.totalNet !== 0) {
+      nextState.character.money += bizTick.totalNet;
+      yearlyBusinessNet = bizTick.totalNet;
+    }
+    if (bizTick.notes.length > 0) {
+      nextState = {
+        ...nextState,
+        timeline: [
+          {
+            id: uid(),
+            year: nextYear,
+            age: nextState.character.age,
+            type: 'finance',
+            title: 'Laporan Tahunan Bisnis Pribadi',
+            detail: bizTick.notes.join(' '),
+            mood: bizTick.totalNet >= 0 ? 'good' : 'bad',
+          },
+          ...nextState.timeline,
+        ],
+      };
     }
 
     // Expanded Political Dynamics (Duet, Coalition, Promises, Budget Alloc, KPK/OTT, Impeachment)
@@ -1505,7 +1545,56 @@ export function advanceTime(state: GameState): GameState {
     ) {
       nextState = { ...nextState, pendingPoliticalDecision: polTick.decision };
     }
+
+    // Two-Way Romance & Hot Scandal Engine
+    const scnTick = tickScandalsYearly(
+      nextState.character,
+      nextState.countries[nextState.character.countryId],
+      nextYear
+    );
+    if (
+      scnTick.event &&
+      !nextState.activeCrisis &&
+      !nextState.pendingPoliticalOffer &&
+      !nextState.pendingPoliticalDecision &&
+      !nextState.pendingScandalEvent
+    ) {
+      nextState = { ...nextState, pendingScandalEvent: scnTick.event };
+    }
   }
+
+  // Reconcile full annual CashFlowBreakdown & append to cashFlowHistory (12 years max)
+  const openingBal = state.lastCashFlow?.closingBalance ?? state.character.money;
+  const closingBal = nextState.character.money;
+  const knownRoutineNet =
+    netSalary + hustleIncome + yieldIncome + parentAllowance - livingCost + yearlyBusinessNet + yearlyAssetMaint;
+  const totalNetDelta = closingBal - openingBal;
+  const otherNetDelta = totalNetDelta - knownRoutineNet;
+  const fullCashFlow = {
+    year: nextYear,
+    age: nextState.character.age,
+    openingBalance: openingBal,
+    closingBalance: closingBal,
+    grossSalary,
+    taxPaid,
+    netSalary,
+    sideHustleIncome: hustleIncome,
+    investmentYield: yieldIncome,
+    businessNet: yearlyBusinessNet,
+    parentAllowance,
+    livingCost,
+    assetMaintenance: yearlyAssetMaint,
+    otherNetDelta,
+    netCashFlow: totalNetDelta,
+  };
+  nextState = {
+    ...nextState,
+    lastCashFlow: fullCashFlow,
+    cashFlowHistory:
+      !isQuarter || nextQuarter === 1
+        ? [fullCashFlow, ...(state.cashFlowHistory ?? [])].slice(0, 12)
+        : state.cashFlowHistory ?? [],
+  };
 
   const deathCause = rivalAssassinationCause ?? rollMortality(nextState, fraction);
   if (deathCause) {
@@ -10433,3 +10522,444 @@ export function resolvePoliticalDecision(state: GameState, optionId: string): Ga
     ],
   };
 }
+
+// ===== PERSONAL BUSINESS VENTURES (OUTSIDE MAIN CAREER) =====
+
+export function startPersonalBusiness(
+  state: GameState,
+  typeId: PersonalBusiness['typeId']
+): GameState {
+  const char0 = state.character;
+  if (char0.age < 18) {
+    return { ...state, lastActionFeedback: 'Minimal usia 18 tahun untuk mendirikan bisnis pribadi.' };
+  }
+  const existing = char0.personalBusinesses ?? [];
+  if (existing.length >= 3) {
+    return { ...state, lastActionFeedback: 'Maksimal 3 unit bisnis pribadi aktif bersamaan.' };
+  }
+  const def = PERSONAL_BUSINESS_CATALOG.find((d) => d.typeId === typeId);
+  if (!def) return state;
+  if (char0.money < def.startupCost) {
+    return { ...state, lastActionFeedback: `Modal tidak cukup (butuh $${def.startupCost.toLocaleString()}).` };
+  }
+
+  const biz: PersonalBusiness = {
+    id: `biz_${uid()}`,
+    typeId: def.typeId,
+    name: `${def.name} #${existing.length + 1}`,
+    sectorLabel: def.sectorLabel,
+    level: 1,
+    investedCapital: def.startupCost,
+    valuation: Math.round(def.startupCost * 0.95),
+    lastNetProfit: 0,
+    managedByPro: false,
+    blindTrust: false,
+    foundedYear: state.currentYear,
+  };
+
+  const char = {
+    ...char0,
+    money: char0.money - def.startupCost,
+    stress: clamp(char0.stress + 4, 0, 100),
+    personalBusinesses: [biz, ...existing],
+  };
+  const msg = `Bisnis pribadi "${biz.name}" resmi berdiri (-$${def.startupCost.toLocaleString()}). Laba/rugi akan masuk ke arus kas tahunan.`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'finance',
+        title: `Dirikan Bisnis: ${biz.name}`,
+        detail: msg,
+        mood: 'good',
+      },
+      ...state.timeline,
+    ],
+  };
+}
+
+export function managePersonalBusiness(
+  state: GameState,
+  businessId: string,
+  action: 'expand' | 'toggle_manager' | 'toggle_blind_trust' | 'sell'
+): GameState {
+  const char0 = state.character;
+  const list = (char0.personalBusinesses ?? []).map((b) => ({ ...b }));
+  const idx = list.findIndex((b) => b.id === businessId);
+  if (idx < 0) return state;
+
+  const b = list[idx];
+  const char = { ...char0, personalBusinesses: list };
+  let msg = '';
+
+  if (action === 'expand') {
+    if (b.level >= 3) {
+      return { ...state, lastActionFeedback: `${b.name} sudah mencapai skala maksimal (Level 3).` };
+    }
+    const expandCost = Math.round(b.investedCapital * 0.75);
+    if (char.money < expandCost) {
+      return { ...state, lastActionFeedback: `Dana ekspansi tidak cukup (butuh $${expandCost.toLocaleString()}).` };
+    }
+    char.money -= expandCost;
+    b.level = (b.level + 1) as 2 | 3;
+    b.investedCapital += expandCost;
+    b.valuation = Math.round(b.valuation + expandCost * 1.15);
+    char.stress = clamp(char.stress + 5, 0, 100);
+    msg = `${b.name} diekspansi ke Level ${b.level} (-$${expandCost.toLocaleString()}). Potensi laba & valuasi melonjak!`;
+  } else if (action === 'toggle_manager') {
+    b.managedByPro = !b.managedByPro;
+    msg = b.managedByPro
+      ? `${b.name} kini dikelola Manajer Profesional (bebas stres tahunan, potong 25% profit).`
+      : `${b.name} kini Anda kelola langsung (100% profit, stres +3/thn).`;
+  } else if (action === 'toggle_blind_trust') {
+    b.blindTrust = !b.blindTrust;
+    msg = b.blindTrust
+      ? `${b.name} dialihkan ke Blind Trust untuk menekan sorotan konflik kepentingan pejabat.`
+      : `${b.name} dikembalikan atas nama pribadi.`;
+  } else if (action === 'sell') {
+    const salePrice = b.valuation;
+    char.money += salePrice;
+    char.personalBusinesses = list.filter((x) => x.id !== businessId);
+    msg = `Bisnis ${b.name} berhasil dijual (Exit) senilai +$${salePrice.toLocaleString()}!`;
+  }
+
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+    timeline:
+      action === 'sell' || action === 'expand'
+        ? [
+            {
+              id: uid(),
+              year: state.currentYear,
+              age: char.age,
+              type: 'finance',
+              title: action === 'sell' ? `Exit Bisnis: ${b.name}` : `Ekspansi Bisnis: ${b.name}`,
+              detail: msg,
+              mood: 'good',
+            },
+            ...state.timeline,
+          ]
+        : state.timeline,
+  };
+}
+
+// ===== VIP COLLEAGUE NETWORKING (PRESIDEN, GUBERNUR, MENTERI, KONGLOMERAT) =====
+
+export function networkVipColleague(state: GameState): GameState {
+  const char0 = state.character;
+  const check = canNetworkVipColleague(char0);
+  if (!check.ok) {
+    return { ...state, lastActionFeedback: check.reason ?? 'Syarat jejaring VIP belum terpenuhi.' };
+  }
+  const friends = [...(char0.friends ?? [])];
+  if (friends.length >= 14) {
+    return { ...state, lastActionFeedback: 'Daftar kontak teman & kolega sudah penuh (maks 14 kontak).' };
+  }
+  if (char0.money < check.cost) {
+    return { ...state, lastActionFeedback: `Dana jamuan/forum elit tidak cukup (butuh $${check.cost.toLocaleString()}).` };
+  }
+
+  return guardedAction(state, 'social:vip_network', 1, 'Jejaring Kolega VIP', () => {
+    const country = state.countries[char0.countryId];
+    const vip = generateVipColleague(char0, country);
+    const char = {
+      ...char0,
+      money: char0.money - check.cost,
+      reputation: clamp(char0.reputation + 2, 0, 100),
+      prestige: clamp((char0.prestige ?? 10) + 2, 0, 100),
+      friends: [vip, ...friends].slice(0, 14),
+    };
+    const msg = `Jejaring Elit berhasil! Anda kini berteman & berkolega dengan ${vip.name} (${vip.jobTitle}).`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'politics',
+          title: `Kolega VIP Baru: ${vip.jobTitle}`,
+          detail: msg,
+          mood: 'good',
+        },
+        ...state.timeline,
+      ],
+    };
+  });
+}
+
+// ===== TWO-WAY ROMANCE & HOT SCANDAL ACTIONS =====
+
+export function initiateSecretAffair(state: GameState, friendId: string): GameState {
+  const char0 = state.character;
+  if (char0.age < 18) {
+    return { ...state, lastActionFeedback: 'Aksi ini hanya tersedia mulai usia 18 tahun.' };
+  }
+  const fr = (char0.friends ?? []).find((f) => f.id === friendId);
+  if (!fr) return state;
+  const affairs = [...(char0.secretAffairs ?? [])];
+  if (affairs.some((a) => a.npcId === friendId)) {
+    return { ...state, lastActionFeedback: `Anda sudah menjalin hubungan rahasia dengan ${fr.name}.` };
+  }
+  if (affairs.length >= 2) {
+    return { ...state, lastActionFeedback: 'Maksimal 2 hubungan rahasia aktif sekaligus.' };
+  }
+
+  const acceptChance = clamp(
+    0.25 + (fr.closeness * 0.35 + fr.attraction * 0.4 + char0.looks * 0.25 + char0.reputation * 0.15) / 140,
+    0.18,
+    0.88
+  );
+  const char = { ...char0 };
+  if (Math.random() < acceptChance) {
+    const newAffair = {
+      id: `aff_${uid()}`,
+      npcId: fr.id,
+      name: fr.name,
+      roleLabel: fr.jobTitle,
+      closeness: clamp(fr.closeness + 15, 50, 95),
+      heatRisk: char0.partner ? 26 : 14,
+      startedYear: state.currentYear,
+      lastSeenYear: state.currentYear,
+      isVip: fr.isVipColleague,
+    };
+    char.secretAffairs = [newAffair, ...affairs];
+    char.happiness = clamp(char.happiness + 10, 0, 100);
+    const msg = `Hubungan rahasia dimulai dengan ${fr.name} (${fr.jobTitle})! Sensasi tinggi, tapi hati-hati risiko skandal panas.`;
+    return {
+      ...state,
+      character: char,
+      lastActionFeedback: msg,
+      timeline: [
+        {
+          id: uid(),
+          year: state.currentYear,
+          age: char.age,
+          type: 'decision',
+          title: `Hubungan Rahasia: ${fr.name}`,
+          detail: msg,
+          mood: 'neutral',
+        },
+        ...state.timeline,
+      ],
+    };
+  }
+
+  char.reputation = clamp(char.reputation - 4, 0, 100);
+  char.stress = clamp(char.stress + 6, 0, 100);
+  const failMsg = `${fr.name} menolak keras ajakan hubungan rahasia Anda! Suasana jadi canggung (Rep -4, Stres +6).`;
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: failMsg,
+  };
+}
+
+export function secretAffairAction(
+  state: GameState,
+  affairId: string,
+  action: 'rendezvous' | 'hush_money' | 'end'
+): GameState {
+  const char0 = state.character;
+  const list = (char0.secretAffairs ?? []).map((a) => ({ ...a }));
+  const idx = list.findIndex((a) => a.id === affairId);
+  if (idx < 0) return state;
+
+  const af = list[idx];
+  const char = { ...char0, secretAffairs: list };
+  let msg = '';
+
+  if (action === 'rendezvous') {
+    const cost = af.isVip ? 4500 : 1800;
+    if (char.money < cost) {
+      return { ...state, lastActionFeedback: `Dana kencan rahasia tidak cukup (butuh $${cost.toLocaleString()}).` };
+    }
+    char.money -= cost;
+    char.happiness = clamp(char.happiness + 12, 0, 100);
+    char.stress = clamp(char.stress - 8, 0, 100);
+    af.closeness = clamp(af.closeness + 10, 0, 100);
+    af.heatRisk = clamp(af.heatRisk + randRange(12, 20), 0, 100);
+    af.lastSeenYear = state.currentYear;
+    msg = `Kencan rahasia di suite pribadi bersama ${af.name} (-$${cost.toLocaleString()}). Bahagia +12, tapi Risiko Skandal kini ${af.heatRisk}%!`;
+  } else if (action === 'hush_money') {
+    const cost = af.isVip ? 18000 : 8000;
+    if (char.money < cost) {
+      return { ...state, lastActionFeedback: `Dana pengamanan tidak cukup (butuh $${cost.toLocaleString()}).` };
+    }
+    char.money -= cost;
+    af.heatRisk = clamp(af.heatRisk - 28, 5, 100);
+    msg = `Anda membayar pengamanan & uang tutup mulut (-$${cost.toLocaleString()}). Risiko skandal dengan ${af.name} turun ke ${af.heatRisk}%.`;
+  } else {
+    char.secretAffairs = list.filter((x) => x.id !== affairId);
+    char.stress = clamp(char.stress + 3, 0, 100);
+    msg = `Anda mengakhiri hubungan rahasia dengan ${af.name}. Risiko skandal dari hubungan ini mereda.`;
+  }
+
+  return {
+    ...state,
+    character: char,
+    lastActionFeedback: msg,
+  };
+}
+
+export function resolveScandalEvent(state: GameState, optionId: string): GameState {
+  const ev = state.pendingScandalEvent;
+  if (!ev) return state;
+
+  const country = state.countries[state.character.countryId];
+  const char = {
+    ...state.character,
+    partner: state.character.partner ? { ...state.character.partner } : null,
+    secretAffairs: (state.character.secretAffairs ?? []).map((a) => ({ ...a })),
+    socialMedia: state.character.socialMedia ? { ...state.character.socialMedia } : undefined,
+  };
+  let nextNews = state.news ?? [];
+  let msg = '';
+  let mood: 'good' | 'bad' | 'neutral' = 'neutral';
+
+  const triggerPublicExplosion = (headline: string, severe: boolean) => {
+    const repDrop = severe ? 18 : 10;
+    const appDrop = severe ? 16 : 9;
+    char.reputation = clamp(char.reputation - repDrop, 0, 100);
+    char.publicEthics = clamp((char.publicEthics ?? 75) - (severe ? 16 : 8), 0, 100);
+    char.heat = clamp(char.heat + (severe ? 14 : 6), 0, 100);
+    if (char.approvalRating !== undefined) {
+      char.approvalRating = clamp(char.approvalRating - appDrop, 0, 100);
+    }
+    const art: NewsArticle = {
+      id: `news_${uid()}`,
+      year: state.currentYear,
+      kind: 'current',
+      category: char.careerId === 'politician' ? 'politics' : 'public',
+      headline,
+      summary: `Skandal hubungan panas melibatkan ${char.name} dan ${ev.npcName} (${ev.npcRole}) menjadi perbincangan nasional.`,
+      source: getCountryFlavor(country.id).newspaperTitle,
+    };
+    nextNews = [art, ...nextNews].slice(0, 16);
+    const spill = applyNewsToSocialSpillover(char, state.currentYear, headline, false);
+    if (char.partner) {
+      char.partner.affection = clamp(char.partner.affection - (severe ? 45 : 28), 0, 100);
+      if (char.partner.affection <= 15 || (severe && Math.random() < 0.65)) {
+        const alimony = char.partner.status === 'married' ? Math.round(Math.max(0, char.money) * 0.25) : 0;
+        char.money -= alimony;
+        const exName = char.partner.name;
+        char.partner = null;
+        return `${spill.note} ${exName} menggugat pisah/cerai karena skandal panas${alimony > 0 ? ` (gono-gini -$${alimony.toLocaleString()})` : ''}!`;
+      }
+    }
+    return spill.note;
+  };
+
+  if (ev.kind === 'npc_advance') {
+    if (optionId === 'accept_affair') {
+      char.secretAffairs = [
+        {
+          id: `aff_${uid()}`,
+          npcId: ev.npcId,
+          name: ev.npcName,
+          roleLabel: ev.npcRole,
+          closeness: 72,
+          heatRisk: char.partner ? 30 : 18,
+          startedYear: state.currentYear,
+          lastSeenYear: state.currentYear,
+          isVip: ev.isVip,
+        },
+        ...char.secretAffairs,
+      ].slice(0, 2);
+      char.happiness = clamp(char.happiness + 10, 0, 100);
+      msg = `Anda menyambut godaan ${ev.npcName} (${ev.npcRole}) dan memulai hubungan rahasia! Bahagia +10, risiko skandal panas mulai berjalan.`;
+    } else if (optionId === 'flirt_back_safe') {
+      char.happiness = clamp(char.happiness + 4, 0, 100);
+      msg = `Anda membalas pesan ${ev.npcName} secara menggoda namun tetap menjaga jarak aman (Bahagia +4).`;
+      mood = 'good';
+    } else {
+      char.publicEthics = clamp((char.publicEthics ?? 75) + 5, 0, 100);
+      char.reputation = clamp(char.reputation + 2, 0, 100);
+      msg = `Anda menolak tegas godaan ${ev.npcName} dan menjaga integritas pribadi (Etika +5, Rep +2).`;
+      mood = 'good';
+    }
+  } else if (ev.kind === 'extortion') {
+    if (optionId === 'pay_hush') {
+      char.money -= 25000;
+      char.secretAffairs = char.secretAffairs.map((a) =>
+        a.id === ev.affairId ? { ...a, heatRisk: clamp(a.heatRisk - 30, 5, 100) } : a
+      );
+      msg = `Anda membayar uang tutup mulut -$25.000. Foto mesra dengan ${ev.npcName} ditarik dari peredaran.`;
+    } else if (optionId === 'deny_counter') {
+      if (Math.random() < 0.45) {
+        char.stress = clamp(char.stress + 8, 0, 100);
+        msg = `Bantahan tegas & somasi Anda berhasil mematahkan pemerasan! Isu tidak jadi menyebar.`;
+        mood = 'good';
+      } else {
+        const extra = triggerPublicExplosion(
+          `SKANDAL PANAS! Foto Mesra ${char.name} & ${ev.npcName} Bocor Setelah Tolak Pemerasan`,
+          true
+        );
+        msg = `Pemeras membocorkan seluruh bukti ke media! Skandal panas meledak nasional!${extra}`;
+        mood = 'bad';
+      }
+    } else {
+      char.secretAffairs = char.secretAffairs.filter((a) => a.id !== ev.affairId);
+      const extra = triggerPublicExplosion(
+        `${char.name} Akui Hubungan Rahasia dengan ${ev.npcName} & Minta Maaf`,
+        false
+      );
+      msg = `Anda mengakui dan memutus hubungan dengan ${ev.npcName} agar pemerasan berhenti.${extra}`;
+      mood = 'bad';
+    }
+  } else if (ev.kind === 'hot_scandal_leak') {
+    if (optionId === 'apologize_cut') {
+      char.secretAffairs = char.secretAffairs.filter((a) => a.id !== ev.affairId);
+      const extra = triggerPublicExplosion(
+        `Viral Skandal Panas: ${char.name} Minta Maaf Terbuka Soal ${ev.npcName}`,
+        false
+      );
+      msg = `Anda meminta maaf terbuka dan memutus hubungan dengan ${ev.npcName}.${extra}`;
+      mood = 'bad';
+    } else if (optionId === 'pr_spin') {
+      char.money -= 18000;
+      char.reputation = clamp(char.reputation - 6, 0, 100);
+      char.secretAffairs = char.secretAffairs.map((a) =>
+        a.id === ev.affairId ? { ...a, heatRisk: clamp(a.heatRisk - 20, 10, 100) } : a
+      );
+      msg = `Tim PR Krisis (-$18.000) berhasil meredam sebagian besar kegaduhan media soal ${ev.npcName} (Rep -6).`;
+    } else {
+      const extra = triggerPublicExplosion(
+        `HEBOH! ${char.name} Acuhkan Kritik & Pertahankan Skandal Panas Bersama ${ev.npcName}`,
+        true
+      );
+      msg = `Sikap tak peduli Anda memicu badai kritik publik dan media sosial!${extra}`;
+      mood = 'bad';
+    }
+  }
+
+  return {
+    ...state,
+    character: char,
+    news: nextNews,
+    pendingScandalEvent: null,
+    lastActionFeedback: msg,
+    timeline: [
+      {
+        id: uid(),
+        year: state.currentYear,
+        age: char.age,
+        type: 'decision',
+        title: ev.badge,
+        detail: msg,
+        mood,
+      },
+      ...state.timeline,
+    ],
+  };
+}
+

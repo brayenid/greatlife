@@ -12,6 +12,10 @@ import {
   isCareerActionFutureLocked,
   isDeputyPoliticalTier,
 } from '@/engine/politicalMechanics';
+import {
+  PERSONAL_BUSINESS_CATALOG,
+  canNetworkVipColleague,
+} from '@/engine/businessAndScandal';
 
 import { randomFullName } from '@/engine/names';
 import React, { useEffect, useState } from 'react';
@@ -172,6 +176,12 @@ import {
   rebalanceStateBudget,
   attemptPartyPromotion,
   resolvePoliticalDecision,
+  startPersonalBusiness,
+  managePersonalBusiness,
+  networkVipColleague,
+  initiateSecretAffair,
+  secretAffairAction,
+  resolveScandalEvent,
   isEligibleForMediaShow,
   requestMediaShow,
   SHOW_META,
@@ -1415,17 +1425,82 @@ export function GameApp() {
                   </div>
                 ) : (
                 <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
                     <div className="flex items-center gap-2">
                       <Users className="w-4 h-4 text-sky-700" />
                       <h2 className="text-sm font-semibold text-stone-900">
-                        Pertemanan ({(character.friends ?? []).length})
+                        Pertemanan &amp; Kolega ({(character.friends ?? []).length})
                       </h2>
                     </div>
-                    <span className="text-[11px] font-medium text-stone-500">
-                      Muncul seiring sekolah & karier
-                    </span>
+                    {character.age >= 21 && (() => {
+                      const vipCheck = canNetworkVipColleague(character);
+                      return (
+                        <button
+                          onClick={() => setGame((g) => (g ? networkVipColleague(g) : g))}
+                          title={vipCheck.ok ? 'Kenalan dengan Presiden, Gubernur, Menteri, atau Konglomerat' : vipCheck.reason}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition tabular-nums ${
+                            vipCheck.ok
+                              ? 'bg-amber-50 border-amber-400 text-amber-950 hover:bg-amber-100'
+                              : 'bg-stone-50 border-stone-200 text-stone-400'
+                          }`}
+                        >
+                          + Kolega VIP ({formatMoney(vipCheck.cost)})
+                        </button>
+                      );
+                    })()}
                   </div>
+
+                  {/* HUBUNGAN RAHASIA & SKANDAL PANAS */}
+                  {(character.secretAffairs ?? []).length > 0 && (
+                    <div className="rounded-xl border border-rose-300 bg-rose-50/70 p-2.5 space-y-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-900">
+                          Hubungan Rahasia ({(character.secretAffairs ?? []).length})
+                        </span>
+                        <span className="text-[10px] text-rose-700">Rawan Skandal Panas</span>
+                      </div>
+                      <div className="space-y-1.5">
+                        {(character.secretAffairs ?? []).map((af) => (
+                          <div key={af.id} className="rounded-lg bg-white border border-rose-200 p-2 space-y-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold text-stone-900 truncate">
+                                  {af.name}{' '}
+                                  <span className="font-normal text-stone-500">· {af.roleLabel}</span>
+                                </div>
+                                <div className="text-[10px] text-stone-500 tabular-nums">
+                                  Kedekatan {af.closeness}% · Risiko Bocor{' '}
+                                  <strong className={af.heatRisk >= 50 ? 'text-rose-700' : 'text-amber-700'}>
+                                    {af.heatRisk}%
+                                  </strong>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'rendezvous') : g))}
+                                className="px-2 py-1 rounded-lg bg-rose-700 text-white text-[10px] font-semibold hover:bg-rose-800"
+                              >
+                                Kencan Rahasia ({formatMoney(af.isVip ? 4500 : 1800)})
+                              </button>
+                              <button
+                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'hush_money') : g))}
+                                className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-semibold"
+                              >
+                                Tutup Mulut ({formatMoney(af.isVip ? 18000 : 8000)})
+                              </button>
+                              <button
+                                onClick={() => setGame((g) => (g ? secretAffairAction(g, af.id, 'end') : g))}
+                                className="px-2 py-1 rounded-lg bg-stone-100 text-stone-700 text-[10px] font-medium hover:bg-stone-200"
+                              >
+                                Akhiri
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
                   {(character.friends ?? []).length === 0 ? (
                     <p className="text-xs text-stone-500">
@@ -1458,11 +1533,15 @@ export function GameApp() {
                           <div className="min-w-0">
                             <div className="font-semibold text-xs text-stone-900 truncate flex items-center gap-1.5">
                               <span className="truncate">{fr.name} ({fr.age} thn)</span>
-                              {isOfficial && (
+                              {fr.isVipColleague ? (
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-stone-900 text-amber-200 shrink-0">
+                                  VIP
+                                </span>
+                              ) : isOfficial ? (
                                 <span className="text-[11px] font-medium px-1.5 py-0.5 rounded bg-amber-200 text-amber-950 shrink-0">
                                   Pejabat
                                 </span>
-                              )}
+                              ) : null}
                             </div>
                             <div className="text-[11px] text-stone-500 truncate">
                               {fr.jobTitle} · Akrab {fr.closeness}%
@@ -4200,12 +4279,12 @@ export function GameApp() {
                   </div>
                 </div>
 
-                {/* COMPLETE CASH FLOW BREAKDOWN */}
+                {/* COMPLETE CASH FLOW BREAKDOWN + MULTI-YEAR HISTORY */}
                 {game.lastCashFlow && (
-                  <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2">
+                  <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
                     <div className="flex items-center justify-between">
                       <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
-                        Arus Kas Siklus Terakhir
+                        Arus Kas Siklus Terakhir {game.lastCashFlow.year ? `(${game.lastCashFlow.year})` : ''}
                       </h2>
                       <span
                         className={`text-xs font-semibold tabular-nums ${
@@ -4216,6 +4295,13 @@ export function GameApp() {
                         {Math.abs(game.lastCashFlow.netCashFlow).toLocaleString()}
                       </span>
                     </div>
+                    {game.lastCashFlow.openingBalance !== undefined && game.lastCashFlow.closingBalance !== undefined && (
+                      <div className="flex items-center justify-between text-[11px] bg-[#FAF7F0] border border-stone-200 rounded-lg px-2.5 py-1 text-stone-600 tabular-nums">
+                        <span>Saldo Awal: {formatMoney(game.lastCashFlow.openingBalance)}</span>
+                        <span>→</span>
+                        <span className="font-semibold text-stone-900">Akhir: {formatMoney(game.lastCashFlow.closingBalance)}</span>
+                      </div>
+                    )}
                     <div className="space-y-1 text-xs">
                       {game.lastCashFlow.grossSalary > 0 && (
                         <div className="flex justify-between">
@@ -4230,6 +4316,19 @@ export function GameApp() {
                           <span className="text-stone-500">Pajak Penghasilan</span>
                           <span className="font-medium text-rose-700 tabular-nums">
                             -${game.lastCashFlow.taxPaid.toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+                      {(game.lastCashFlow.businessNet ?? 0) !== 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-stone-500">Laba/Rugi Bisnis Pribadi</span>
+                          <span
+                            className={`font-medium tabular-nums ${
+                              (game.lastCashFlow.businessNet ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                          >
+                            {(game.lastCashFlow.businessNet ?? 0) >= 0 ? '+' : '-'}$
+                            {Math.abs(game.lastCashFlow.businessNet ?? 0).toLocaleString()}
                           </span>
                         </div>
                       )}
@@ -4263,11 +4362,223 @@ export function GameApp() {
                           -${game.lastCashFlow.livingCost.toLocaleString()}
                         </span>
                       </div>
+                      {(game.lastCashFlow.assetMaintenance ?? 0) < 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-stone-500">Perawatan Aset &amp; Keamanan</span>
+                          <span className="font-medium text-rose-700 tabular-nums">
+                            -${Math.abs(game.lastCashFlow.assetMaintenance ?? 0).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+                      {(game.lastCashFlow.otherNetDelta ?? 0) !== 0 && (
+                        <div className="flex justify-between">
+                          <span className="text-stone-500">Aksi / Belanja / Event Sepanjang Tahun</span>
+                          <span
+                            className={`font-medium tabular-nums ${
+                              (game.lastCashFlow.otherNetDelta ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                            }`}
+                          >
+                            {(game.lastCashFlow.otherNetDelta ?? 0) >= 0 ? '+' : '-'}$
+                            {Math.abs(game.lastCashFlow.otherNetDelta ?? 0).toLocaleString()}
+                          </span>
+                        </div>
+                      )}
                     </div>
+
+                    {/* RIWAYAT ARUS KAS MULTI-TAHUN */}
+                    {(game.cashFlowHistory ?? []).length > 1 && (
+                      <details className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5">
+                        <summary className="text-[11px] font-semibold text-stone-700 cursor-pointer select-none">
+                          Riwayat Arus Kas ({(game.cashFlowHistory ?? []).length} Tahun Terakhir)
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          {(game.cashFlowHistory ?? []).map((cf, i) => (
+                            <details
+                              key={`${cf.year ?? i}_${i}`}
+                              className="rounded-lg bg-white border border-stone-200 px-2.5 py-1.5"
+                            >
+                              <summary className="flex items-center justify-between text-[11px] cursor-pointer select-none tabular-nums">
+                                <span className="font-medium text-stone-800">
+                                  {cf.year ?? '—'} (Usia {cf.age ?? '—'})
+                                </span>
+                                <span
+                                  className={`font-semibold ${
+                                    cf.netCashFlow >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                                  }`}
+                                >
+                                  {cf.netCashFlow >= 0 ? '+' : '-'}${Math.abs(cf.netCashFlow).toLocaleString()}
+                                </span>
+                              </summary>
+                              <div className="mt-1.5 pt-1.5 border-t border-stone-100 space-y-0.5 text-[10px] text-stone-600 tabular-nums">
+                                {cf.openingBalance !== undefined && cf.closingBalance !== undefined && (
+                                  <div className="flex justify-between text-stone-500">
+                                    <span>Saldo</span>
+                                    <span>
+                                      {formatMoney(cf.openingBalance)} → {formatMoney(cf.closingBalance)}
+                                    </span>
+                                  </div>
+                                )}
+                                {cf.netSalary > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Gaji Bersih</span>
+                                    <span className="text-emerald-700">+${cf.netSalary.toLocaleString()}</span>
+                                  </div>
+                                )}
+                                {(cf.businessNet ?? 0) !== 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Bisnis Pribadi</span>
+                                    <span className={(cf.businessNet ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                                      {(cf.businessNet ?? 0) >= 0 ? '+' : '-'}${Math.abs(cf.businessNet ?? 0).toLocaleString()}
+                                    </span>
+                                  </div>
+                                )}
+                                {cf.sideHustleIncome > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Side Hustle</span>
+                                    <span className="text-emerald-700">+${cf.sideHustleIncome.toLocaleString()}</span>
+                                  </div>
+                                )}
+                                {cf.investmentYield > 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Dividen/Investasi</span>
+                                    <span className="text-emerald-700">+${cf.investmentYield.toLocaleString()}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between">
+                                  <span>Biaya Hidup</span>
+                                  <span className="text-rose-700">-${cf.livingCost.toLocaleString()}</span>
+                                </div>
+                                {(cf.assetMaintenance ?? 0) < 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Perawatan Aset</span>
+                                    <span className="text-rose-700">-${Math.abs(cf.assetMaintenance ?? 0).toLocaleString()}</span>
+                                  </div>
+                                )}
+                                {(cf.otherNetDelta ?? 0) !== 0 && (
+                                  <div className="flex justify-between">
+                                    <span>Aksi / Event / Belanja</span>
+                                    <span className={(cf.otherNetDelta ?? 0) >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                                      {(cf.otherNetDelta ?? 0) >= 0 ? '+' : '-'}${Math.abs(cf.otherNetDelta ?? 0).toLocaleString()}
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </details>
+                          ))}
+                        </div>
+                      </details>
+                    )}
+
                     {game.lastCashFlow.netCashFlow < 0 && (
                       <p className="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5 font-medium">
-                        Arus kas negatif! Ubah gaya hidup ke <strong>Hemat</strong>, aktifkan <strong>Side Hustle</strong>, atau daftar pekerjaan utama agar saldo tidak terus minus.
+                        Arus kas negatif! Cek rincian pos di atas, ubah gaya hidup ke <strong>Hemat</strong>, atau bangun <strong>Bisnis Pribadi</strong> / pekerjaan utama.
                       </p>
+                    )}
+                  </div>
+                )}
+
+                {/* BISNIS PRIBADI DI LUAR PEKERJAAN UTAMA */}
+                {character.age >= 18 && (
+                  <div className="bg-white border border-stone-300 rounded-2xl p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-xs font-semibold uppercase tracking-wider text-stone-700">
+                        Bisnis Pribadi ({(character.personalBusinesses ?? []).length}/3)
+                      </h2>
+                      <span className="text-[11px] text-stone-500">Di luar pekerjaan utama</span>
+                    </div>
+
+                    {(character.personalBusinesses ?? []).length > 0 && (
+                      <div className="space-y-2">
+                        {(character.personalBusinesses ?? []).map((biz) => {
+                          const expandCost = Math.round(biz.investedCapital * 0.75);
+                          const isOfficial = character.careerId === 'politician' && character.careerTier >= 2;
+                          return (
+                            <div key={biz.id} className="rounded-xl border border-stone-200 bg-[#FAF7F0] p-2.5 space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-semibold text-stone-900 truncate">
+                                    {biz.name}{' '}
+                                    <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-stone-200 text-stone-700">
+                                      Lv.{biz.level}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-stone-500 tabular-nums">
+                                    Valuasi {formatMoney(biz.valuation)} · Laba Terakhir:{' '}
+                                    <strong className={biz.lastNetProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                                      {biz.lastNetProfit >= 0 ? '+' : '-'}{formatMoney(Math.abs(biz.lastNetProfit))}
+                                    </strong>
+                                  </div>
+                                </div>
+                                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-white border border-stone-200 text-stone-600 shrink-0">
+                                  {biz.managedByPro ? 'Manajer' : 'Kelola Sendiri'}
+                                </span>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5">
+                                {biz.level < 3 && (
+                                  <button
+                                    onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'expand') : g))}
+                                    className="px-2 py-1 rounded-lg bg-stone-900 text-white text-[10px] font-semibold hover:bg-stone-800 tabular-nums"
+                                  >
+                                    Ekspansi ({formatMoney(expandCost)})
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'toggle_manager') : g))}
+                                  className="px-2 py-1 rounded-lg bg-white border border-stone-300 text-stone-800 text-[10px] font-medium hover:border-stone-700"
+                                >
+                                  {biz.managedByPro ? 'Kelola Sendiri' : 'Sewa Manajer (-25%)'}
+                                </button>
+                                {isOfficial && (
+                                  <button
+                                    onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'toggle_blind_trust') : g))}
+                                    className={`px-2 py-1 rounded-lg border text-[10px] font-medium ${
+                                      biz.blindTrust
+                                        ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                                        : 'bg-amber-50 border-amber-300 text-amber-900'
+                                    }`}
+                                  >
+                                    {biz.blindTrust ? '✓ Blind Trust' : 'Set Blind Trust'}
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setGame((g) => (g ? managePersonalBusiness(g, biz.id, 'sell') : g))}
+                                  className="px-2 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[10px] font-semibold hover:border-rose-500 tabular-nums"
+                                >
+                                  Jual ({formatMoney(biz.valuation)})
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {(character.personalBusinesses ?? []).length < 3 && (
+                      <details className="rounded-xl border border-stone-200 bg-stone-50/70 p-2.5">
+                        <summary className="text-[11px] font-semibold text-stone-800 cursor-pointer select-none">
+                          + Dirikan Bisnis Pribadi Baru
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          {PERSONAL_BUSINESS_CATALOG.map((def) => (
+                            <div
+                              key={def.typeId}
+                              className="flex items-center justify-between gap-2 rounded-lg bg-white border border-stone-200 p-2"
+                            >
+                              <div className="min-w-0">
+                                <div className="text-xs font-medium text-stone-900">{def.name}</div>
+                                <div className="text-[10px] text-stone-500">{def.description}</div>
+                              </div>
+                              <button
+                                disabled={character.money < def.startupCost}
+                                onClick={() => setGame((g) => (g ? startPersonalBusiness(g, def.typeId) : g))}
+                                className="px-2.5 py-1 rounded-lg bg-[#B91C1C] text-white text-[10px] font-semibold hover:bg-[#991B1B] disabled:opacity-40 shrink-0 tabular-nums"
+                              >
+                                {formatMoney(def.startupCost)}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     )}
                   </div>
                 )}
@@ -5325,6 +5636,54 @@ export function GameApp() {
                     <button
                       key={opt.id}
                       onClick={() => setGame((g) => (g ? resolvePoliticalDecision(g, opt.id) : g))}
+                      className={`w-full text-left p-3 rounded-2xl border transition ${
+                        opt.tone === 'primary'
+                          ? 'bg-stone-900 text-[#FAF7F0] border-stone-900 hover:bg-stone-800'
+                          : opt.tone === 'danger'
+                            ? 'bg-rose-50 text-rose-950 border-rose-300 hover:border-rose-600'
+                            : 'bg-white text-stone-900 border-stone-300 hover:border-stone-900'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{opt.label}</div>
+                      <div
+                        className={`text-[11px] mt-0.5 ${
+                          opt.tone === 'primary' ? 'text-stone-300' : 'text-stone-600'
+                        }`}
+                      >
+                        {opt.hint}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TWO-WAY ROMANCE & HOT SCANDAL MODAL */}
+        {game.pendingScandalEvent && isAlive && !activeCrisis && !game.pendingPoliticalOffer && !game.pendingPoliticalDecision && (
+          <div className="fixed inset-0 z-[63] bg-stone-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="w-full max-w-md max-h-[86dvh] overflow-y-auto bg-[#FAF7F0] rounded-t-3xl sm:rounded-2xl border-t sm:border border-rose-300 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+              <div className="bg-rose-950 text-rose-50 px-4 py-3 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-widest text-rose-200">
+                  {game.pendingScandalEvent.badge}
+                </span>
+                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white/10 text-rose-100">
+                  {game.pendingScandalEvent.kind === 'npc_advance' ? 'Pendekatan NPC' : 'Skandal Panas'}
+                </span>
+              </div>
+              <div className="p-5 space-y-3">
+                <h3 className="text-lg font-medium text-stone-900 leading-tight">
+                  {game.pendingScandalEvent.title}
+                </h3>
+                <p className="text-sm text-stone-700 leading-relaxed">
+                  {game.pendingScandalEvent.description}
+                </p>
+                <div className="space-y-2 pt-1">
+                  {game.pendingScandalEvent.options.map((opt) => (
+                    <button
+                      key={opt.id}
+                      onClick={() => setGame((g) => (g ? resolveScandalEvent(g, opt.id) : g))}
                       className={`w-full text-left p-3 rounded-2xl border transition ${
                         opt.tone === 'primary'
                           ? 'bg-stone-900 text-[#FAF7F0] border-stone-900 hover:bg-stone-800'
@@ -6882,6 +7241,17 @@ export function GameApp() {
                         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                       </svg>
                       Ajak Jadian
+                    </button>
+                  )}
+                  {isOppositeGender && character.age >= 18 && fr.age >= 18 && (
+                    <button
+                      onClick={() => {
+                        setGame((g) => (g ? initiateSecretAffair(g, fr.id) : g));
+                        setSelectedFriendId(null);
+                      }}
+                      className="py-2 px-2.5 rounded-xl bg-rose-900 text-rose-50 text-xs font-semibold hover:bg-rose-950 flex items-center justify-center gap-1.5"
+                    >
+                      Hubungan Rahasia
                     </button>
                   )}
                   {isOppositeGender && character.age >= 18 && (
